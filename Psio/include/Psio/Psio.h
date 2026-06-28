@@ -47,6 +47,20 @@ namespace psio
 		} backend;
 	};	
 
+	enum class Cursor
+	{
+		Default,
+		Pointer,
+		Text,
+		ResizeHorizontal,
+		ResizeVertical,
+		ResizeDiagonal1,
+		ResizeDiagonal2,
+		Move,
+		Wait,
+		Forbidden
+	};
+
 	class Engine
 	{
 	public:
@@ -87,6 +101,9 @@ namespace psio
 
 		// return the kind of backend in use
 		const char* getBackendName();
+
+		// set the cursor type
+		void setCursor(Cursor cursor);
 
 	protected:
 		std::unique_ptr<IBackend> m_backend;

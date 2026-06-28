@@ -34,6 +34,7 @@ namespace psio
         virtual std::unique_ptr<IO> CreateIO(Engine* engine) = 0;
         virtual std::unique_ptr<Fs> CreateFs(Engine* engine) = 0;
 		virtual std::unique_ptr<Clipboard> CreateClipboard(Engine* engine) = 0;
+		virtual void SetCursor(Cursor cursor) = 0;
 
         virtual uint64_t GetTicks() = 0;
     };

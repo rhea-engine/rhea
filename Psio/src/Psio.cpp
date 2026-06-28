@@ -148,4 +148,11 @@ namespace psio
 	{
 		return m_backend ? m_backend->GetName() : "No Backend";
 	}
+
+	void Engine::setCursor(Cursor cursor)
+	{
+		if (m_backend) {
+			m_backend->SetCursor(cursor);
+		}
+	}
 }

@@ -26,8 +26,14 @@ namespace psio
 		std::unique_ptr<IO> CreateIO(Engine* engine) override;
 		std::unique_ptr<Fs> CreateFs(Engine* engine) override;
 		std::unique_ptr<Clipboard> CreateClipboard(Engine* engine) override;
+		void SetCursor(Cursor cursor) override;
+		void ApplyCurrentCursor();
 
         uint64_t GetTicks() override;
+
+	private:
+		uint64_t m_start_ticks;
+        Cursor  m_current_cursor = Cursor::Default;
     };
 }
 #endif // !PSIO_WIN32_BACKEND_H

@@ -17,12 +17,25 @@
 #include "Layout/LayoutAlignment.h"
 #include "Styles/Property.h"
 #include "Styles/StyleEngine.h"
+#include <Rhea/Input/InputEvent.h>
 
 using math::Vector2;
 
 namespace rhea
 {
 	class Event;
+
+	enum class MouseCursor {
+		Default,
+		Pointer,
+		Text,
+		ResizeHorizontal,
+		ResizeVertical,
+		Move,
+		Dragging,
+		Forbidden
+	};
+
 
 	/**
 	 * @class Widget
@@ -154,6 +167,8 @@ namespace rhea
 		 * @return The outer size.
 		 */
 		Vector2 getOuterSize() { return m_outer_size; }
+
+		virtual MouseCursor getMouseCursor(const InputEvent &e) const { return MouseCursor::Default; }
 
 		/**
 		 * @brief Gets the containing block size of the widget.

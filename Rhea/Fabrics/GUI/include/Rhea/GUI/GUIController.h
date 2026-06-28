@@ -132,6 +132,8 @@ namespace rhea
 		// gui fabric function
 		static void Register(Application* app);
 
+		bool onMouseMove(Event* ev, Unit* u) override;
+
 	protected:
 
 		// the currently focused widget that receives user input

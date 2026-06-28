@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <Psio/Input/Keyboard.h>
 #include <Psio/Input/InputEvent.h>
+#include "../Win32Backend.h"
 
 #include <D2d1.h>
 #include <comutil.h>
@@ -185,7 +186,7 @@ namespace psio
 			const bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
 			const bool alt = (GetKeyState(VK_MENU) & 0x8000) != 0;
 			const bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
-			
+
 			int wheelX = 0;
 			int wheelY = 0;
 			if (uMsg == WM_MOUSEHWHEEL)
@@ -208,6 +209,12 @@ namespace psio
 				ctrl);
 			win->addInputEvent(evt);
 			break;
+		}
+		case WM_SETCURSOR:
+		{
+			// Set the cursor to the default arrow cursor
+			win->ApplyCurrentCursor();
+			return TRUE; // Indicate that we handled the cursor setting
 		}
 		}
 

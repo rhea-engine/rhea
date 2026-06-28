@@ -8,18 +8,20 @@
 #include <Windows.h>
 #include <Psio/Psio.h>
 #include <Psio/Window/Window.h>
+#include "../Win32Backend.h"
 
 namespace psio
 {
 	class Win32Window : public psio::Window
 	{
 	public:
-		Win32Window(WindowDesc desc) :
+		Win32Window(WindowDesc desc, Win32Backend* backend) :
 			m_name(desc.name),
 			m_close(false),
 			m_HWnd(nullptr),
 			m_HInstance(nullptr),
 			m_wp{},
+			m_backend(backend),
 			desc(desc),
 			Window(desc.width, desc.height)
 		{}
@@ -33,6 +35,11 @@ namespace psio
 		}
 		HINSTANCE get_instance() { return m_HInstance; };
 
+		void ApplyCurrentCursor() {
+			if (m_backend)
+				m_backend->ApplyCurrentCursor();
+		}
+
 	protected:
 		int m_close = false;
 		HWND m_HWnd = 0;
@@ -40,5 +47,6 @@ namespace psio
 		WINDOWPLACEMENT m_wp;
 		std::string m_name;
 		WindowDesc desc;
+		Win32Backend* m_backend = nullptr;
 	};
 }

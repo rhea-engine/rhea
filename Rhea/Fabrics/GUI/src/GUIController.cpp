@@ -33,6 +33,8 @@
 #include <Psio/Input/Keyboard.h>
 #include <Rhea/GUI/Styles/DefaultStyleSheet.h>
 #include <Psio/ScopedTimer.h>
+#include <Rhea/Platform/PlatformService.h>
+#include <Psio/Psio.h>
 #include <algorithm>
 
 namespace rhea
@@ -828,5 +830,52 @@ namespace rhea
 
 		// 3. render sync pass
 		syncRenderTree();
+	}
+
+	bool GUIController::onMouseMove(Event* ev, Unit* u)
+	{
+		MouseCursor cursor = MouseCursor::Default;
+		InputEvent e = static_cast<EventInput*>(ev)->getEvent();
+
+		if (m_dragging && m_drag_widget) {
+			//cursor = m_drag_widget->getDragCursor();
+			cursor = MouseCursor::Dragging;
+		}
+		else if (m_captured) {
+			cursor = m_captured->getMouseCursor(e);
+		}
+
+		auto platformService = doCast<PlatformService>(m_app->getService("platform"));
+		psio::Cursor psio_cursor = psio::Cursor::Default;
+		switch (cursor) {
+		case MouseCursor::Default:
+			psio_cursor = psio::Cursor::Default;
+			break;
+		case MouseCursor::Pointer:
+			psio_cursor = psio::Cursor::Pointer;
+			break;
+		case MouseCursor::Text:
+			psio_cursor = psio::Cursor::Text;
+			break;
+		case MouseCursor::ResizeHorizontal:
+			psio_cursor = psio::Cursor::ResizeHorizontal;
+			break;
+		case MouseCursor::ResizeVertical:
+			psio_cursor = psio::Cursor::ResizeVertical;
+			break;
+		case MouseCursor::Dragging:
+			psio_cursor = psio::Cursor::Move;
+			break;
+		case MouseCursor::Forbidden:
+			psio_cursor = psio::Cursor::Forbidden;
+			break;
+		default:
+			psio_cursor = psio::Cursor::Default;
+			break;
+		}
+
+		platformService->getEngine()->setCursor(psio_cursor);
+
+		return false;
 	}
 }

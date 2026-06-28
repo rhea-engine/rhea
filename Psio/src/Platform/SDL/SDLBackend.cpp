@@ -32,10 +32,30 @@ namespace psio
         {
             throw std::runtime_error(SDL_GetError());
         }
+        m_cursor_default = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_DEFAULT);
+        m_cursor_pointer = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_POINTER);
+        m_cursor_text = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_TEXT);
+        m_cursor_resize_horizontal = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_EW_RESIZE);
+        m_cursor_resize_vertical = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_NS_RESIZE);
+        m_cursor_resize_diagonal1 = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_NWSE_RESIZE);
+        m_cursor_resize_diagonal2 = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_NESW_RESIZE);
+        m_cursor_move = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_MOVE);
+        m_cursor_wait = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_WAIT);
+        m_cursor_forbidden = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_NOT_ALLOWED);
     }
 
     SDLBackend::~SDLBackend()
     {
+        SDL_DestroyCursor(m_cursor_default);
+        SDL_DestroyCursor(m_cursor_pointer);
+        SDL_DestroyCursor(m_cursor_text);
+        SDL_DestroyCursor(m_cursor_resize_horizontal);
+        SDL_DestroyCursor(m_cursor_resize_vertical);
+        SDL_DestroyCursor(m_cursor_resize_diagonal1);
+        SDL_DestroyCursor(m_cursor_resize_diagonal2);
+        SDL_DestroyCursor(m_cursor_move);
+        SDL_DestroyCursor(m_cursor_wait);
+        SDL_DestroyCursor(m_cursor_forbidden);
         SDL_Quit();
     }
 
@@ -81,5 +101,26 @@ namespace psio
     uint64_t SDLBackend::GetTicks()
     {
         return SDL_GetTicksNS() / 1000;
+    }
+
+    void SDLBackend::SetCursor(Cursor cursor)
+    {
+        SDL_Cursor* c = nullptr;
+
+        switch (cursor)
+        {
+        case Cursor::Default:  c = m_cursor_default; break;
+        case Cursor::Pointer:   c = m_cursor_pointer; break;
+        case Cursor::Text:  c = m_cursor_text; break;
+        case Cursor::ResizeHorizontal: c = m_cursor_resize_horizontal; break;
+        case Cursor::ResizeVertical: c = m_cursor_resize_vertical; break;
+        case Cursor::ResizeDiagonal1: c = m_cursor_resize_diagonal1; break;
+        case Cursor::ResizeDiagonal2: c = m_cursor_resize_diagonal2; break;
+        case Cursor::Move: c = m_cursor_move; break;
+        case Cursor::Wait: c = m_cursor_wait; break;
+        case Cursor::Forbidden: c = m_cursor_forbidden; break;
+        }
+
+        SDL_SetCursor(c);
     }
 }

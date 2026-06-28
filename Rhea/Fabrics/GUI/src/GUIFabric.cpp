@@ -25,6 +25,7 @@
 #include <Rhea/GUI/Spacer.h>
 #include <Rhea/GUI/ScrollView.h>
 #include <Rhea/GUI/Toolbar.h>
+#include <Rhea/GUI/Docking.h>
 
 namespace rhea
 {
@@ -39,6 +40,7 @@ namespace rhea
 		simpleparser::Type::registerType<RowWidget>("//meworla/gui/row");
 		simpleparser::Type::registerType<SpacerWidget>("//meworla/gui/spacer");
 		ScrollView::_register_ScrollView();
+		rhea::DockNode::_registerDocking();
 
 		// basic widgets
 		simpleparser::Type::registerType<Label>("//meworla/gui/label");

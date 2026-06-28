@@ -129,6 +129,7 @@ namespace rhea
 		split->setup(m_app, {}, {});
 		split->setOrientation(node.orientation);
 		split->setSizing(node.sizing);
+		split->setSplitMode(m_split_mode);
 
 		// Build first child
 		rhea::Widget* first = buildDockNode(node.children[0], nr * 2);

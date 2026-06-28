@@ -122,7 +122,7 @@ namespace rhea
 	Vector2 DockingTabContainer::innerSize(Vector2 size_constraints)
 	{
 		m_tab_header->setSize(Vector2(size_constraints.x, m_tab_header_height));
-		m_tab_header_title->setSize(Vector2(size_constraints.x, m_tab_header_height));
+		m_tab_header->size(Vector2(size_constraints.x, m_tab_header_height));
 		m_content_area->setSize(Vector2(size_constraints.x, size_constraints.y - m_tab_header_height));
 		m_content_area->size(Vector2(size_constraints.x, size_constraints.y - m_tab_header_height));
 		return size_constraints;

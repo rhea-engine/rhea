@@ -29,6 +29,12 @@ namespace rhea
 		int minSecond = 0;
 	};
 
+	enum class SplitMode {
+		None,
+		Gap
+		// Handle - not implemented yet
+	};
+
 	struct DockNode {
 		enum class Kind { Split, Tabs, Panel };
 		enum class Orientation { Horizontal, Vertical };

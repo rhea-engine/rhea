@@ -6,6 +6,9 @@
  */
 #include <Rhea/GUI/DockingSplitContainer.h>
 #include <Psio/Log.h>
+#include <Rhea/Input/InputEvent.h>
+#include <Rhea/EventInput.h>
+
 namespace rhea
 {
 	void DockingSplitContainer::setFirstChild(rhea::Widget* child)
@@ -54,6 +57,9 @@ namespace rhea
 		if (m_orientation == DockNode::Orientation::Horizontal) {
 			// Horizontal split: divide width
 			float total_width = size_constraints.x;
+			if (m_split_mode == SplitMode::Gap) {
+				total_width -= m_split_gap;
+			}
 
 			switch (m_sizing.mode) {
 			case SplitSizing::Mode::FirstFixed:
@@ -79,6 +85,9 @@ namespace rhea
 		else {
 			// Vertical split: divide height
 			float total_height = size_constraints.y;
+			if (m_split_mode == SplitMode::Gap) {
+				total_height -= m_split_gap;
+			}
 
 			switch (m_sizing.mode) {
 			case SplitSizing::Mode::FirstFixed:
@@ -116,16 +125,175 @@ namespace rhea
 		if (m_orientation == DockNode::Orientation::Horizontal) {
 			// Horizontal split: divide width
 			Vector2 first_size_vec = m_first_child->getSize();
-
 			m_first_child->setPosition(cur_position + Vector2(0.0f, 0.0f));
-			m_second_child->setPosition(cur_position + Vector2(first_size_vec.x, 0.0f));
+			if (m_split_mode == SplitMode::Gap) {
+				m_second_child->setPosition(cur_position + Vector2(first_size_vec.x + m_split_gap, 0.0f));
+			}
+			else {
+				m_second_child->setPosition(cur_position + Vector2(first_size_vec.x, 0.0f));
+			}
 		}
 		else {
 			// Vertical split: divide height
 			Vector2 first_size_vec = m_first_child->getSize();
 
 			m_first_child->setPosition(cur_position + Vector2(0.0f, 0.0f));
-			m_second_child->setPosition(cur_position + Vector2(0.0f, first_size_vec.y));
+			if (m_split_mode == SplitMode::Gap) {
+				m_second_child->setPosition(cur_position + Vector2(0.0f, first_size_vec.y + m_split_gap));
+			}
+			else {
+				m_second_child->setPosition(cur_position + Vector2(0.0f, first_size_vec.y));
+			}
 		}
+	}
+
+	MouseCursor DockingSplitContainer::getMouseCursor(const InputEvent& e) const
+	{
+		if (m_first_child && m_second_child) {
+			Vector2 mouse_pos;
+			mouse_pos.x = (float)e.x;
+			mouse_pos.y = (float)e.y;
+			Vector2 first_size_vec = m_first_child->getSize();
+			Vector2 second_size_vec = m_second_child->getSize();
+			if (m_orientation == DockNode::Orientation::Horizontal) {
+				// Check if the mouse is near the split line
+				float split_line_x = m_position.x + first_size_vec.x;
+				if (m_split_mode == SplitMode::Gap) {
+					split_line_x += m_split_gap / 2.0f; // Adjust for gap
+				}
+				if (std::abs(mouse_pos.x - split_line_x) < 5.0f) { // 5 pixels threshold
+					return MouseCursor::ResizeHorizontal;
+				}
+			}
+			else {
+				// Check if the mouse is near the split line
+				float split_line_y = m_position.y + first_size_vec.y;
+				if (m_split_mode == SplitMode::Gap) {
+					split_line_y += m_split_gap / 2.0f; // Adjust for gap
+				}
+				if (std::abs(mouse_pos.y - split_line_y) < 5.0f) { // 5 pixels threshold
+					return MouseCursor::ResizeVertical;
+				}
+			}
+		}
+		return MouseCursor::Default;
+	}
+
+	bool DockingSplitContainer::onDragStart(Event* ev, Unit* sender) {
+		EventInput* input = static_cast<EventInput*>(ev);
+		ev->stopPropagation();
+		float mouse_x = input->getEvent().x;
+		float mouse_y = input->getEvent().y;
+
+		if (m_first_child && m_second_child) {
+			m_dragging = true;
+			if (m_orientation == DockNode::Orientation::Horizontal) {
+				m_drag_offset = mouse_x - (m_position.x + m_first_child->getSize().x);
+			} else {
+				m_drag_offset = mouse_y - (m_position.y + m_first_child->getSize().y);
+			}
+			return true;
+		}
+		return false;
+	}
+
+	bool DockingSplitContainer::onDragMove(Event* ev, Unit* sender) {
+		if (!m_dragging) return false;
+		
+		ev->stopPropagation();
+
+		if (m_orientation == DockNode::Orientation::Horizontal) {
+			EventInput* input = static_cast<EventInput*>(ev);
+			float mouse_x = input->getEvent().x;
+
+			float first_x = m_first_child->getSize().x;
+			float second_x = m_second_child->getSize().x;
+
+			float delta = mouse_x - (m_position.x + first_x + m_drag_offset);
+
+			first_x += delta;
+			if (m_sizing.mode == SplitSizing::Mode::FirstFixed) {
+				float new_first = first_x + delta;
+				float max_first = m_size.x - m_sizing.minSecond;
+
+				m_sizing.fixedPixels = std::max(
+					(float)m_sizing.minFirst,
+					std::min(new_first, max_first)
+				);
+			}
+			else if (m_sizing.mode == SplitSizing::Mode::SecondFixed) {
+				float new_second = second_x - delta;
+				float max_second = m_size.x - m_sizing.minFirst;
+
+				m_sizing.fixedPixels = std::max(
+					(float)m_sizing.minSecond,
+					std::min(new_second, max_second)
+				);
+			}
+			else {
+				float new_first = first_x + delta;
+				float max_first = m_size.x - m_sizing.minSecond;
+
+				new_first = std::max(
+					(float)m_sizing.minFirst,
+					std::min(new_first, max_first)
+				);
+
+				m_sizing.ratio = new_first / m_size.x;
+			}
+			invalidateLayout();
+			return true;
+		}
+		else {
+			EventInput* input = static_cast<EventInput*>(ev);
+			float mouse_y = input->getEvent().y;
+			
+			float first_y = m_first_child->getSize().y;
+			float second_y = m_second_child->getSize().y;
+
+			float delta = mouse_y - (m_position.y + first_y + m_drag_offset);
+
+			first_y += delta;
+			if (m_sizing.mode == SplitSizing::Mode::FirstFixed) {
+				float new_first = first_y + delta;
+				float max_first = m_size.y - m_sizing.minSecond;
+
+				m_sizing.fixedPixels = std::max(
+					(float)m_sizing.minFirst,
+					std::min(new_first, max_first)
+				);
+			}
+			else if (m_sizing.mode == SplitSizing::Mode::SecondFixed) {
+				float new_second = second_y - delta;
+				float max_second = m_size.y - m_sizing.minFirst;
+
+				m_sizing.fixedPixels = std::max(
+					(float)m_sizing.minSecond,
+					std::min(new_second, max_second)
+				);
+			}
+			else {
+				float new_first = first_y + delta;
+				float max_first = m_size.y - m_sizing.minSecond;
+
+				new_first = std::max(
+					(float)m_sizing.minFirst,
+					std::min(new_first, max_first)
+				);
+
+				m_sizing.ratio = new_first / m_size.y;
+			}
+			invalidateLayout();
+			return true;
+		}
+	}
+
+	bool DockingSplitContainer::onDragEnd(Event* ev, Unit* sender) {
+		if (m_dragging) {
+			ev->stopPropagation();
+			m_dragging = false;
+			return true;
+		}
+		return false;
 	}
 }

@@ -12,7 +12,6 @@
 
 namespace rhea
 {
-
 	class DockingSplitContainer : public rhea::Widget
 	{
 		RECLASS(DockingSplitContainer, rhea::Widget, "//rhea/editor/dockingsplitcontainer")
@@ -21,7 +20,8 @@ namespace rhea
 			Widget(name, type_name),
 			m_orientation(DockNode::Orientation::Horizontal),
 			m_first_child(nullptr),
-			m_second_child(nullptr)
+			m_second_child(nullptr),
+			m_split_mode(SplitMode::Gap)
 		{}
 
 		void setOrientation(DockNode::Orientation orientation) { m_orientation = orientation; }
@@ -37,11 +37,23 @@ namespace rhea
 
 		const std::string getSelector() override { return "DockSplit"; }
 
+		void setSplitMode(SplitMode mode) { m_split_mode = mode; }
+
+		bool onDragStart(Event* ev, Unit* u) override;
+		bool onDragMove(Event* ev, Unit* u) override;
+		bool onDragEnd(Event* ev, Unit* u) override;
+
+		MouseCursor getMouseCursor(const InputEvent& e) const override;
+
 	private:
 		DockNode::Orientation m_orientation;
 		SplitSizing m_sizing;
 		rhea::Widget* m_first_child;
 		rhea::Widget* m_second_child;
+		SplitMode m_split_mode;
+		float m_split_gap = 6.0f;
+		bool m_dragging = false;
+		float m_drag_offset = 0.0f;
 	};
 }
 #endif // !RHEA_GUI_DOCKINGSPLITCONTAINER_H

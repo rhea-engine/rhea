@@ -45,6 +45,8 @@ namespace rhea
 
 		const std::string getSelector() override { return "DockArea"; }
 
+		void setSplitMode(SplitMode mode) { m_split_mode = mode; }
+
 	private:
 
 		void clearDockingWidgets();
@@ -57,6 +59,7 @@ namespace rhea
 		DockNode m_docking;
 		rhea::Widget* m_root_widget;
 		std::unordered_map<std::string, PanelInfo> m_panels;
+		SplitMode m_split_mode = SplitMode::Gap;
 	};
 }
 #endif // !RHEA_DOCKINGAREA_H

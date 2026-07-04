@@ -153,30 +153,32 @@ namespace rhea
 			Vector2 mouse_pos;
 			mouse_pos.x = (float)e.x;
 			mouse_pos.y = (float)e.y;
-			Vector2 first_size_vec = m_first_child->getSize();
-			Vector2 second_size_vec = m_second_child->getSize();
-			if (m_orientation == DockNode::Orientation::Horizontal) {
-				// Check if the mouse is near the split line
-				float split_line_x = m_position.x + first_size_vec.x;
-				if (m_split_mode == SplitMode::Gap) {
-					split_line_x += m_split_gap / 2.0f; // Adjust for gap
-				}
-				if (std::abs(mouse_pos.x - split_line_x) < 5.0f) { // 5 pixels threshold
+			if (m_split_mode == SplitMode::Gap && isOverSplitLine(mouse_pos, m_position + m_first_child->getSize())) {
+				if (m_orientation == DockNode::Orientation::Horizontal) {
 					return MouseCursor::ResizeHorizontal;
 				}
-			}
-			else {
-				// Check if the mouse is near the split line
-				float split_line_y = m_position.y + first_size_vec.y;
-				if (m_split_mode == SplitMode::Gap) {
-					split_line_y += m_split_gap / 2.0f; // Adjust for gap
-				}
-				if (std::abs(mouse_pos.y - split_line_y) < 5.0f) { // 5 pixels threshold
+				else {
 					return MouseCursor::ResizeVertical;
 				}
 			}
 		}
 		return MouseCursor::Default;
+	}
+
+	bool DockingSplitContainer::isOverSplitLine(const Vector2& mouse_pos, Vector2& split_line_pos, float threshold) const
+	{
+		if (m_orientation == DockNode::Orientation::Horizontal) {
+			// adjust for gap if in gap mode
+			if (m_split_mode == SplitMode::Gap)
+				split_line_pos.x += m_split_gap / 2.0f;
+			return std::abs(mouse_pos.x - split_line_pos.x) < threshold;
+		}
+		else {
+			// adjust for gap if in gap mode
+			if (m_split_mode == SplitMode::Gap)
+				split_line_pos.y += m_split_gap / 2.0f;
+			return std::abs(mouse_pos.y - split_line_pos.y) < threshold;
+		}
 	}
 
 	bool DockingSplitContainer::onDragStart(Event* ev, Unit* sender) {
@@ -186,6 +188,9 @@ namespace rhea
 		float mouse_y = input->getEvent().y;
 
 		if (m_first_child && m_second_child) {
+			if (!isOverSplitLine(Vector2(mouse_x, mouse_y), m_position + m_first_child->getSize())) {
+				return false;
+			}
 			m_dragging = true;
 			if (m_orientation == DockNode::Orientation::Horizontal) {
 				m_drag_offset = mouse_x - (m_position.x + m_first_child->getSize().x);

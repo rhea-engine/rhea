@@ -853,7 +853,7 @@ namespace rhea
 
 		const std::string shader_id = skinned
 			? "//rhea/shaders/skeletal"
-			: "//rhea/shaders/standard";
+			: "//rhea/shaders/pbr";
 
 		return m_app->getUnitTree()->resolve(Ref<Shader>(shader_id));
 	}

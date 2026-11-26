@@ -1,0 +1,175 @@
+// Light types.
+#define DIRECTIONAL_LIGHT 0
+#define POINT_LIGHT 1
+#define SPOT_LIGHT 2
+    
+struct Light
+{
+    float3 Direction;
+    float Type;
+    float4 Position;
+    float4 Color;
+    float4 Diffuse;
+    float4 Specular;
+    
+    float SpotAngle;
+    float ConstantAttenuation;
+    float LinearAttenuation;
+    float QuadraticAttenuation;
+};
+
+cbuffer cbPerFrame : register(b0)
+{
+    float4x4 V;
+    float4x4 P;
+    float4x4 VP;
+    float4 cameraPosition;
+    float4 frameTime;
+};
+
+cbuffer cbPerObject : register(b1)
+{
+    float4x4 worldMatrix;
+    float4x4 invModel;
+};
+
+cbuffer cbLight : register(b2)
+{
+    Light lights[8];
+    float4 ambient;
+    float lightCount;
+};
+
+cbuffer cbMaterial : register(b3)
+{
+    float4 mat_diffuse;
+    float4 mat_ambient;
+    float4 mat_specular;
+    float4 mat_emissive;
+    float mat_shininess;
+    float has_normal_map;
+    int num_textures;
+    float double_sided;
+}
+
+Texture2D BaseColorTexture : register(t0);
+Texture2D NormalMap : register(t1);
+Texture2D EmissiveTexture : register(t2);
+SamplerState ObjSamplerState;
+
+struct VS_OUTPUT
+{
+    float4 position : SV_POSITION;
+    float3 normal : NORMAL;
+    float2 tex : TEXCOORD;
+    float4 positionWS : TEXCOORD1;
+    float3 tangent : TANGENT;
+    float3 bitangent : BITANGENT;
+};
+
+VS_OUTPUT VShader(float4 position : POSITION, float3 normal : NORMAL, float2 tex : TEXCOORD, float3 tangent : TANGENT)
+{
+    VS_OUTPUT output;
+
+    float3 worldPos = mul(position, worldMatrix);
+    // The CPU supplies the inverse-transpose normal matrix.
+    output.normal = normalize(mul(normal, (float3x3) invModel));
+    output.position = mul(float4(worldPos, 1.0), VP);
+    output.tex = tex;
+    output.positionWS = float4(worldPos, 1.0);
+    
+    output.tangent = normalize(mul(tangent, (float3x3) worldMatrix)).xyz;
+    // Compute binormal (cross product of normal and tangent)
+    output.bitangent = normalize(cross(output.tangent, output.normal));
+    
+    return output;
+}
+
+float3 DoPbrDirectionalLight(float3 baseColor, float3 N, float3 L, float3 V, float3 lightRGB)
+{
+    const float PI = 3.14159265f;
+    const float roughness = 0.5f;
+
+    float NdotL = saturate(dot(N, L));
+    float NdotV = saturate(dot(N, V));
+    if (NdotL <= 0.0f || NdotV <= 0.0f)
+        return float3(0.0f, 0.0f, 0.0f);
+
+    float3 H = normalize(L + V);
+    float NdotH = saturate(dot(N, H));
+    float VdotH = saturate(dot(V, H));
+
+    // GGX: microfacet distribution.
+    float alpha = roughness * roughness;
+    float alphaSquared = alpha * alpha;
+    float d = NdotH * NdotH * (alphaSquared - 1.0f) + 1.0f;
+    float distribution = alphaSquared / (PI * d * d);
+
+    // Smith: microfacet visibility from light and view direction.
+    float visibilityL = NdotL + sqrt(alphaSquared + (1.0f - alphaSquared) * NdotL * NdotL);
+    float visibilityV = NdotV + sqrt(alphaSquared + (1.0f - alphaSquared) * NdotV * NdotV);
+    float visibility = 1.0f / (visibilityL * visibilityV);
+
+    // Schlick Fresnel for a non-metal with F0 = 0.04.
+    float fresnel = 0.04f + 0.96f * pow(1.0f - VdotH, 5.0f);
+    float3 diffuse = (1.0f - fresnel) * baseColor / PI;
+    float specular = fresnel * distribution * visibility;
+
+    return (diffuse + specular) * lightRGB * NdotL;
+}
+
+float3 ComputePbrLighting(float4 P, float3 N, float3 baseColor)
+{
+    float3 View = normalize(cameraPosition - P).xyz;   
+    float3 result = float3(0.0f, 0.0f, 0.0f);
+    
+    for (int i = 0; i < lightCount; i++)
+    {
+        switch (lights[i].Type)
+        {
+            case DIRECTIONAL_LIGHT:
+                float3 L = normalize(-lights[i].Direction.xyz);
+                float3 lightRGB = lights[i].Color.rgb;
+
+                result += DoPbrDirectionalLight(baseColor, N, L, View, lightRGB);
+                break;
+            case POINT_LIGHT:
+                //single_result = DoPointLight(lights[i], View, P, N);
+                break;
+            case SPOT_LIGHT:
+                //single_result = DoSpotLight(lights[i], View, P, N);
+                break;
+        }
+    }
+    
+    return result;
+}
+
+
+float4 PShader(VS_OUTPUT input, bool is_front_face : SV_IsFrontFace) : SV_TARGET
+{
+    float3 finalNormal = normalize(input.normal);
+    float4 diffuseSample = BaseColorTexture.Sample(ObjSamplerState, input.tex);
+    
+    if (has_normal_map > 0.0f)
+    {
+       // Sample normal map
+        float3 normalMapSample = NormalMap.Sample(ObjSamplerState, input.tex).xyz * 2.0f - 1.0f;
+
+        // Transform normal map sample to tangent space
+        float3x3 TBN = float3x3(input.tangent, input.bitangent, input.normal);
+        float3 normalMapSampleTangentSpace = mul(normalMapSample, TBN);
+
+        // Apply normal map to interpolated normal
+        finalNormal = normalize(normalMapSampleTangentSpace);
+    }
+    if (double_sided > 0.0f && !is_front_face)
+        finalNormal = -finalNormal;
+    
+    float3 baseColor = mat_diffuse.rgb * diffuseSample.rgb;
+    float3 finalColor = ComputePbrLighting(input.positionWS, finalNormal, baseColor);
+    
+    finalColor += mat_emissive.rgb * EmissiveTexture.Sample(ObjSamplerState, input.tex).rgb;
+
+    return float4(finalColor, diffuseSample.a);
+}

@@ -128,7 +128,7 @@ void main()
     
     vec3 emissive = mat_emissive.rgb * texture(EmissiveTexture, v_tex).rgb;
 
-    if (has_normal_map > 0.0)
+    if (has_normal_map > 0.0 && dot(v_bitangent, v_bitangent) > 1e-8)
     {
         vec3 normalMapSample = texture(NormalMap, v_tex).xyz * 2.0 - 1.0;
         mat3 TBN = mat3(v_tangent, v_bitangent, v_normal);

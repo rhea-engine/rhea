@@ -74,7 +74,7 @@ struct VS_OUTPUT
 
 #define MAX_BONES 100
 
-VS_OUTPUT VShader(float4 position : POSITION, float3 normal: NORMAL, float2 tex : TEXCOORD, float3 tangent : TANGENT,
+VS_OUTPUT VShader(float4 position : POSITION, float3 normal: NORMAL, float2 tex : TEXCOORD, float4 tangent : TANGENT,
 uint4 jointIndices : JOINTS, float4 jointWeights : WEIGHTS)
 {
 	VS_OUTPUT output;
@@ -118,7 +118,7 @@ uint4 jointIndices : JOINTS, float4 jointWeights : WEIGHTS)
     // Transform position and normal using skinning transform
     float4 skinnedPosition = mul(skinningTransform, position);
     float3 skinnedNormal = mul((float3x3) skinningTransform, normal);
-    float3 skinnedTangent = mul((float3x3) skinningTransform, tangent);
+    float3 skinnedTangent = mul((float3x3) skinningTransform, tangent.xyz);
         
     // Transform to world space
     float4 worldPos = mul(skinnedPosition, worldMatrix);

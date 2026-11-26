@@ -67,7 +67,7 @@ struct VS_OUTPUT
     float3 bitangent : BITANGENT;
 };
 
-VS_OUTPUT VShader(float4 position : POSITION, float3 normal: NORMAL, float2 tex : TEXCOORD, float3 tangent : TANGENT)
+VS_OUTPUT VShader(float4 position : POSITION, float3 normal: NORMAL, float2 tex : TEXCOORD, float4 tangent : TANGENT)
 {
 	VS_OUTPUT output;
 
@@ -78,9 +78,9 @@ VS_OUTPUT VShader(float4 position : POSITION, float3 normal: NORMAL, float2 tex 
 	output.tex = tex;
     output.positionWS = float4(worldPos, 1.0);
     
-    output.tangent = normalize(mul(tangent, (float3x3) worldMatrix)).xyz;
+    output.tangent = normalize(mul(tangent.xyz, (float3x3) worldMatrix)).xyz;
     // Compute binormal (cross product of normal and tangent)
-    output.bitangent = normalize(cross(output.tangent, output.normal));
+    output.bitangent = normalize(cross(output.normal, output.tangent)) * tangent.w;
     
 	return output;
 }

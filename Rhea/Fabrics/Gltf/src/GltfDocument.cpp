@@ -585,6 +585,7 @@ namespace rhea
 			const float* positions = nullptr;
 			const float* normals = nullptr;
 			const float* texcoords = nullptr;
+			const float* tangents = nullptr;
 			size_t vertex_count = 0;
 
 			// position
@@ -612,6 +613,16 @@ namespace rhea
 				const tinygltf::Buffer& normal_buffer = m_model.buffers[normal_bufferView.buffer];
 
 				normals = reinterpret_cast<const float*>(&normal_buffer.data[normal_accessor.byteOffset + normal_bufferView.byteOffset]);
+			}
+
+			// tangents
+
+			if (primitive.attributes.find("TANGENT") != primitive.attributes.end()) {
+				int tangent_index = primitive.attributes.find("TANGENT")->second;
+				const tinygltf::Accessor& tangent_accessor = m_model.accessors[tangent_index];
+				const tinygltf::BufferView& tangent_bufferView = m_model.bufferViews[tangent_accessor.bufferView];
+				const tinygltf::Buffer& tangent_buffer = m_model.buffers[tangent_bufferView.buffer];
+				tangents = reinterpret_cast<const float*>(&tangent_buffer.data[tangent_accessor.byteOffset + tangent_bufferView.byteOffset]);
 			}
 
 			// texcoords
@@ -652,6 +663,13 @@ namespace rhea
 					vertex.normal.z = normals[j * 3 + 2];
 				}
 
+				if (tangents) {
+					vertex.tangent.x = tangents[j * 4 + 0];
+					vertex.tangent.y = tangents[j * 4 + 1];
+					vertex.tangent.z = tangents[j * 4 + 2];
+					vertex.tangent.w = tangents[j * 4 + 3];
+				}
+
 				if (texcoords) {
 					vertex.uv.x = texcoords[j * 2 + 0];
 					vertex.uv.y = texcoords[j * 2 + 1];
@@ -662,7 +680,7 @@ namespace rhea
 					v.position = vertex.position;
 					v.normal = vertex.normal;
 					v.texcoord = vertex.uv;
-					v.tangent = { 0.0f, 0.0f, 0.0f };
+					v.tangent = vertex.tangent;
 					//vertices->push_back((float*)&v);
 					((VertexBufferStandard*)vertices)->push_back(v);
 				}
@@ -671,7 +689,7 @@ namespace rhea
 					v.position = vertex.position;
 					v.normal = vertex.normal;
 					v.texcoord = vertex.uv;
-					v.tangent = { 0.0f, 0.0f, 0.0f };
+					v.tangent = vertex.tangent;
 					for (int b = 0; b < 4; ++b) {
 						v.jointIndices[b] = 0; // Default to first joint
 						v.weights[b] = (b == 0) ? 1.0f : 0.0f; // Full influence from the first joint
@@ -917,7 +935,7 @@ namespace rhea
 		// prepare materials
 
 		const int basecolor_id = shader->getTextureSlotId("BASECOLOR");
-		const int normal_id = shader->getTextureSlotId("NORMAL");
+		const int normal_id = shader->getTextureSlotId("NORMALMAP");
 		const int emissive_texture_id = shader->getTextureSlotId("EMISSIVE");
 		const int metallic_roughness_id = shader->getTextureSlotId("METALLICROUGHNESS");
 

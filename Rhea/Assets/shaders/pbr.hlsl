@@ -69,7 +69,7 @@ struct VS_OUTPUT
     float3 bitangent : BITANGENT;
 };
 
-VS_OUTPUT VShader(float4 position : POSITION, float3 normal : NORMAL, float2 tex : TEXCOORD, float3 tangent : TANGENT)
+VS_OUTPUT VShader(float4 position : POSITION, float3 normal : NORMAL, float2 tex : TEXCOORD, float4 tangent : TANGENT)
 {
     VS_OUTPUT output;
 
@@ -80,9 +80,9 @@ VS_OUTPUT VShader(float4 position : POSITION, float3 normal : NORMAL, float2 tex
     output.tex = tex;
     output.positionWS = float4(worldPos, 1.0);
     
-    output.tangent = normalize(mul(tangent, (float3x3) worldMatrix)).xyz;
-    // Compute binormal (cross product of normal and tangent)
-    output.bitangent = normalize(cross(output.tangent, output.normal));
+    float3 T = mul(tangent.xyz, (float3x3) worldMatrix);
+    output.tangent = dot(T, T) > 0.0f ? normalize(T) : float3(0.0f, 0.0f, 0.0f);
+    output.bitangent = cross(output.normal, output.tangent) * tangent.w;
     
     return output;
 }
@@ -156,7 +156,7 @@ float4 PShader(VS_OUTPUT input, bool is_front_face : SV_IsFrontFace) : SV_TARGET
     float3 finalNormal = normalize(input.normal);
     float4 diffuseSample = BaseColorTexture.Sample(ObjSamplerState, input.tex);
     
-    if (has_normal_map > 0.0f)
+    if (has_normal_map > 0.0f && dot(input.bitangent, input.bitangent) > 1e-8f)
     {
        // Sample normal map
         float3 normalMapSample = NormalMap.Sample(ObjSamplerState, input.tex).xyz * 2.0f - 1.0f;

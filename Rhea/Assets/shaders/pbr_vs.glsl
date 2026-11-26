@@ -3,7 +3,7 @@
 layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec3 a_normal;
 layout(location = 2) in vec2 a_texcoord;
-layout(location = 3) in vec3 a_tangent;
+layout(location = 3) in vec4 a_tangent;
 
 layout(std140) uniform cbPerFrame
 {
@@ -35,8 +35,9 @@ void main()
 
     // The CPU supplies the inverse-transpose normal matrix.
     v_normal = normalize(mat3(inverse_matrix) * a_normal);
-    v_tangent = normalize(mat3(world_matrix) * a_tangent);
-    v_bitangent = normalize(cross(v_tangent, v_normal));
+    vec3 T = mat3(world_matrix) * a_tangent.xyz;
+    v_tangent = dot(T, T) > 0.0 ? normalize(T) : vec3(0.0);
+    v_bitangent = cross(v_normal, v_tangent) * a_tangent.w;
 
     v_tex = a_texcoord;
     v_positionWS = worldPos;

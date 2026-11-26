@@ -11,6 +11,7 @@
 #include "VertexBuffer.h"
 #include <Math/Vector3.h>
 #include <Math/Vector2.h>
+#include <Math/Vector4.h>
 
 namespace rhea
 {
@@ -22,7 +23,7 @@ namespace rhea
 			math::Vector3 position;
 			math::Vector3 normal;
 			math::Vector2 texcoord;
-			math::Vector3 tangent;
+			math::Vector4 tangent;
 		};
 
 		VertexBufferStandard() : VertexBuffer(sizeof(VertexStandard)) {}
@@ -40,7 +41,7 @@ namespace rhea
 		void SetPosition(int index, const math::Vector3& position);
 		void SetNormal(int index, const math::Vector3& normal);
 		void SetTexcoord(int index, const math::Vector2& texcoord);
-		void SetTangent(int index, const math::Vector3& tangent);
+		void SetTangent(int index, const math::Vector4& tangent);
 	};
 }
 #endif // !RHEA_VERTEXBUFFER_STANDARD_H

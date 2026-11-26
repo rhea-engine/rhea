@@ -41,7 +41,7 @@ namespace rhea
 		v->texcoord = uv;
 	}
 
-	void VertexBufferSkeletal::SetTangent(int index, const math::Vector3& tangent)
+	void VertexBufferSkeletal::SetTangent(int index, const math::Vector4& tangent)
 	{
 		if (index > m_vertex_count) {
 			reserve(index);

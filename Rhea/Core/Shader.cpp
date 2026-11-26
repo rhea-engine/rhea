@@ -47,8 +47,8 @@ namespace rhea
 			m_vertex_layout.push_back({ "NORMAL", VertexAttributeType::NORMAL, 4, 3, 12, 12, 1 });
 			// TEXCOORD: vec2 (2 floats), offset 24
 			m_vertex_layout.push_back({ "TEXCOORD", VertexAttributeType::TEXCOORD, 4, 2, 8, 24, 2 });
-			// TANGENT: vec3 (3 floats), offset 32
-			m_vertex_layout.push_back({ "TANGENT", VertexAttributeType::TANGENT, 4, 3, 12, 32, 3 });
+			// TANGENT: vec4 (4 floats), offset 32
+			m_vertex_layout.push_back({ "TANGENT", VertexAttributeType::TANGENT, 4, 4, 16, 32, 3 });
 		}
 		else if (vertex_layout_name == "skeletal") {
 			// POSITION: vec3 (3 floats), offset 0
@@ -57,12 +57,12 @@ namespace rhea
 			m_vertex_layout.push_back({ "NORMAL", VertexAttributeType::NORMAL, 4, 3, 12, 12, 1 });
 			// TEXCOORD: vec2 (2 floats), offset 24
 			m_vertex_layout.push_back({ "TEXCOORD", VertexAttributeType::TEXCOORD, 4, 2, 8, 24, 2 });
-			// TANGENT: vec3 (3 floats), offset 32
-			m_vertex_layout.push_back({ "TANGENT", VertexAttributeType::TANGENT, 4, 3, 12, 32, 3 });
-			// JOINTS_0: uvec4 (4 unsigned integers for joint indices), offset 44
-			m_vertex_layout.push_back({ "JOINTS", VertexAttributeType::JOINTS, 2, 4, 8, 44, 4 });
-			// WEIGHTS_0: vec4 (4 floats for joint weights), offset 60
-			m_vertex_layout.push_back({ "WEIGHTS", VertexAttributeType::WEIGHTS, 4, 4, 16, 52, 5 });
+			// TANGENT: vec4 (4 floats), offset 32
+			m_vertex_layout.push_back({ "TANGENT", VertexAttributeType::TANGENT, 4, 4, 16, 32, 3 });
+			// JOINTS_0: uvec4 (4 unsigned integers for joint indices), offset 48
+			m_vertex_layout.push_back({ "JOINTS", VertexAttributeType::JOINTS, 2, 4, 8, 48, 4 });
+			// WEIGHTS_0: vec4 (4 floats for joint weights), offset 56
+			m_vertex_layout.push_back({ "WEIGHTS", VertexAttributeType::WEIGHTS, 4, 4, 16, 56, 5 });
 		}
 		else if (vertex_layout_name == "color") {
 			m_vertex_layout.push_back({ "POSITION", VertexAttributeType::POSITION, 4, 3, 12, 0, 0 });

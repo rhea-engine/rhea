@@ -105,7 +105,7 @@ namespace rhea
 			math::Vector3 normal;
 			math::Vector3 color;
 			math::Vector2 uv;
-			math::Vector3 tangent;
+			math::Vector4 tangent;
 
 			bool operator==(const Vertex& other) const {
 				return position.equals(other.position)/* && normal.equals(other.normal)*/ && uv.equals(other.uv)/* && color.equals(other.color) */;

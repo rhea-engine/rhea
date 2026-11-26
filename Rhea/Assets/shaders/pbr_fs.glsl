@@ -44,6 +44,7 @@ layout(std140) uniform cbMaterial
     float has_normal_map;
     int num_textures;
     float double_sided;
+    vec4 mat_pbr;
 };
 
 uniform sampler2D BaseColorTexture;
@@ -61,7 +62,7 @@ out vec4 FragColor;
 vec3 DoPbrDirectionalLight(vec3 baseColor, vec3 N, vec3 L, vec3 V, vec3 lightRGB)
 {
     const float PI = 3.14159265;
-    const float roughness = 0.5;
+    float roughness = max(mat_pbr.x, 0.045);
 
     float NdotL = clamp(dot(N, L), 0.0, 1.0);
     float NdotV = clamp(dot(N, V), 0.0, 1.0);
@@ -86,11 +87,14 @@ vec3 DoPbrDirectionalLight(vec3 baseColor, vec3 N, vec3 L, vec3 V, vec3 lightRGB
     float visibility = 1.0 / (visibilityL * visibilityV);
 
     // Schlick Fresnel for a non-metal
-    float fresnel = 0.04 + 0.96 * pow(1.0 - VdotH, 5.0);
-    vec3 diffuse = (1.0 - fresnel) * baseColor / PI;
-    float specular = fresnel * distribution * visibility;
+    float metallic = clamp(mat_pbr.y, 0.0, 1.0);
+    vec3 f0 = mix(vec3(0.04), baseColor, metallic);
+    vec3 fresnel = f0 + (vec3(1.0) - f0) * pow(1.0 - VdotH, 5.0);
 
-    return (diffuse + vec3(specular)) * lightRGB * NdotL;
+    vec3 diffuse = (vec3(1.0) - fresnel) * baseColor * (1.0 - metallic) / PI;
+    vec3 specular = fresnel * distribution * visibility;
+
+    return (diffuse + specular) * lightRGB * NdotL;
 }
 
 vec3 ComputePbrLighting(vec4 P, vec3 N, vec3 baseColor)
@@ -138,6 +142,6 @@ void main()
     vec3 finalColor = ComputePbrLighting(v_positionWS, finalNormal, baseColor);
 
     finalColor += emissive;
-
+    //FragColor = vec4(mat_pbr.yyy, 1.0);
     FragColor = vec4(finalColor, diffuseSample.a);
 }

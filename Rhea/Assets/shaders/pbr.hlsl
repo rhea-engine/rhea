@@ -50,6 +50,7 @@ cbuffer cbMaterial : register(b3)
     float has_normal_map;
     int num_textures;
     float double_sided;
+    float4 mat_pbr;
 }
 
 Texture2D BaseColorTexture : register(t0);
@@ -88,7 +89,7 @@ VS_OUTPUT VShader(float4 position : POSITION, float3 normal : NORMAL, float2 tex
 float3 DoPbrDirectionalLight(float3 baseColor, float3 N, float3 L, float3 V, float3 lightRGB)
 {
     const float PI = 3.14159265f;
-    const float roughness = 0.5f;
+    const float roughness = max(mat_pbr.x, 0.045);
 
     float NdotL = saturate(dot(N, L));
     float NdotV = saturate(dot(N, V));
@@ -111,9 +112,12 @@ float3 DoPbrDirectionalLight(float3 baseColor, float3 N, float3 L, float3 V, flo
     float visibility = 1.0f / (visibilityL * visibilityV);
 
     // Schlick Fresnel for a non-metal with F0 = 0.04.
-    float fresnel = 0.04f + 0.96f * pow(1.0f - VdotH, 5.0f);
-    float3 diffuse = (1.0f - fresnel) * baseColor / PI;
-    float specular = fresnel * distribution * visibility;
+    float metallic = saturate(mat_pbr.y);
+    float3 f0 = lerp(float3(0.04f, 0.04f, 0.04f), baseColor, metallic);
+    float3 fresnel = f0 + (1.0f - f0) * pow(1.0f - VdotH, 5.0f);
+
+    float3 diffuse = (1.0f - fresnel) * baseColor * (1.0f - metallic) / PI;
+    float3 specular = fresnel * distribution * visibility;
 
     return (diffuse + specular) * lightRGB * NdotL;
 }

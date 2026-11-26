@@ -208,7 +208,7 @@ namespace poseidon
 		m_matbuf_size = 0; 
 		m_matbuf_layout_map.clear();
 		for (size_t i = 0; i < m_matbuf_layout.size(); i++) {
-			m_matbuf_size += layout[i].size;
+			m_matbuf_size = std::max(m_matbuf_size, layout[i].offset + layout[i].size);
 			m_matbuf_layout_map[layout[i].name] = static_cast<int>(i);
 		}
 	}

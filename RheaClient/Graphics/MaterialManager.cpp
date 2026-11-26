@@ -195,7 +195,16 @@ namespace rhea::client {
 				{ poseidon::Shader::MatBufferLayoutElementType::VECTOR4, "EMISSIVE", 48, sizeof(math::Vector4) },
 				{ poseidon::Shader::MatBufferLayoutElementType::FLOAT, "SHININESS", 64, sizeof(float) }
 			};
-
+			size_t base_offset = 80; // 16 + 16 + 16 + 16 + 4 (3*4 internal) = 80
+			if (shader_res->getNumInputSlots() > 5) {
+				if (shader_res->getInputSlotId("ROUGHNESS") >= 0) {
+					elements.push_back({ poseidon::Shader::MatBufferLayoutElementType::FLOAT, "ROUGHNESS", base_offset, sizeof(float) });
+				}
+				if (shader_res->getInputSlotId("METALLIC") >= 0) {
+					elements.push_back({ poseidon::Shader::MatBufferLayoutElementType::FLOAT, "METALLIC", base_offset + sizeof(float), sizeof(float) });
+				}
+				// TODO: add support for other material slots (iterate over shader_res->getInputSlotNames() and add to elements)
+			}
 			shader->setMatBufLayout(elements);
 		}
 		else if (shader_res->getNumInputSlots()) {
@@ -280,6 +289,18 @@ namespace rhea::client {
 			int slot_res = shader_res->getInputSlotId("SHININESS");
 			if (slot_res >= 0) {
 				int slot = out_mat->getShader()->getMatBufLayoutMap("SHININESS");
+				if (slot != -1)
+					out_mat->SetFloat(slot, material_res->getFloat(slot_res));
+			}
+			slot_res = shader_res->getInputSlotId("ROUGHNESS");
+			if (slot_res >= 0) {
+				int slot = out_mat->getShader()->getMatBufLayoutMap("ROUGHNESS");
+				if (slot != -1)
+					out_mat->SetFloat(slot, material_res->getFloat(slot_res));
+			}
+			slot_res = shader_res->getInputSlotId("METALLIC");
+			if (slot_res >= 0) {
+				int slot = out_mat->getShader()->getMatBufLayoutMap("METALLIC");
 				if (slot != -1)
 					out_mat->SetFloat(slot, material_res->getFloat(slot_res));
 			}

@@ -167,6 +167,12 @@ namespace poseidon
 		switch (slot) {
 		case 4:
 			per_mat_buf.shininess = value;
+			break;
+		case 5:
+			per_mat_buf.roughness = value;
+			break;
+		case 6:
+			per_mat_buf.metallic = value;
 		}
 
 	//	if (m_mat_buffer)

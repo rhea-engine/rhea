@@ -85,11 +85,12 @@ namespace rhea
 			m_input_slots["EMISSIVE"] = 4;
 			m_num_input_slots = 5;
 		}
-		else if (m_values.find("material_slots_ps") != m_values.end() && m_values["material_slots_ps"].isArray()) {
+		if (m_values.find("material_slots_ps") != m_values.end() && m_values["material_slots_ps"].isArray()) {
+			int base_index = m_num_input_slots;
 			for (int i = 0; i < m_values["material_slots_ps"].size(); i++) {
 				m_property_names.push_back(m_values["material_slots_ps"][i].toString());
-				m_input_slots[m_values["material_slots_ps"][i].toString()] = i;
-				m_num_input_slots = i + 1;
+				m_input_slots[m_values["material_slots_ps"][i].toString()] = base_index + i;
+				m_num_input_slots = base_index + i + 1;
 			}
 		}
 		if (m_values.find("material_slots_vs") != m_values.end() && m_values["material_slots_vs"].isArray()) {

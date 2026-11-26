@@ -878,6 +878,8 @@ namespace rhea
 		const int specular_id = shader->getInputSlotId("SPECULAR");
 		const int emissive_id = shader->getInputSlotId("EMISSIVE");
 		const int shininess_id = shader->getInputSlotId("SHININESS");
+		const int roughness_id = shader->getInputSlotId("ROUGHNESS");
+		const int metallic_id = shader->getInputSlotId("METALLIC");
 
 		std::string suffix = skinned ? "_skinned" : "_static";
 
@@ -901,6 +903,13 @@ namespace rhea
 
 			if (shininess_id >= 0)
 				fallback->setFloat(shininess_id, 1.0f);
+
+			if (roughness_id >= 0)
+				fallback->setFloat(roughness_id, 1.0f);
+
+			if (metallic_id >= 0)
+				fallback->setFloat(metallic_id, 1.0f);
+
 			addChild(fallback);
 			material_set.fallback = fallback;
 		}
@@ -939,6 +948,9 @@ namespace rhea
 				(float)material.emissiveFactor[2]
 			);
 			mat->setColor(emissive_id, emmissive);
+
+			mat->setFloat(roughness_id, static_cast<float>(material.pbrMetallicRoughness.roughnessFactor));
+			mat->setFloat(metallic_id, static_cast<float>(material.pbrMetallicRoughness.metallicFactor));
 
 			// file baseColor texture
 			if (material.pbrMetallicRoughness.baseColorTexture.index >= 0) {

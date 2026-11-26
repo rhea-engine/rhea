@@ -198,6 +198,7 @@ type="//meworla/item"
 type="//meworla/camera"
 player_slot=1
 forward_axis="-z"
+near_clip=0.001f
 
 [ground]
 type="//meworla/item"

@@ -104,10 +104,12 @@ namespace rhea
 		
 		// setup texture slots
 		std::string texture_type = getValueString("texture_type", "none");
-		if (texture_type == "standard") {
+		if (texture_type == "standard" || texture_type == "pbr") {
 			m_texture_slot_descs.push_back({ "BASECOLOR", "BaseColorTexture", 0 });
 			m_texture_slot_descs.push_back({ "NORMALMAP", "NormalMap", 1 });
 			m_texture_slot_descs.push_back({ "EMISSIVE", "EmissiveTexture", 2 });
+			if (texture_type == "pbr")
+				m_texture_slot_descs.push_back({ "METALLICROUGHNESS", "MetallicRoughnessTexture", 3 });
 		}
 		else if (texture_type == "terrain") {
 			m_texture_slot_descs.push_back({ "BLENDMAP", "Texture0", 0 });

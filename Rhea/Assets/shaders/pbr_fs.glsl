@@ -50,6 +50,7 @@ layout(std140) uniform cbMaterial
 uniform sampler2D BaseColorTexture;
 uniform sampler2D NormalMap;
 uniform sampler2D EmissiveTexture;
+uniform sampler2D MetallicRoughnessTexture;
 
 in vec3 v_normal;
 in vec2 v_tex;
@@ -59,10 +60,10 @@ in vec3 v_bitangent;
 
 out vec4 FragColor;
 
-vec3 DoPbrDirectionalLight(vec3 baseColor, vec3 N, vec3 L, vec3 V, vec3 lightRGB)
+vec3 DoPbrDirectionalLight(vec3 baseColor, vec3 N, vec3 L, vec3 V, vec3 lightRGB, vec2 roughnessMetallic)
 {
     const float PI = 3.14159265;
-    float roughness = max(mat_pbr.x, 0.045);
+    float roughness = max(roughnessMetallic.x, 0.045);
 
     float NdotL = clamp(dot(N, L), 0.0, 1.0);
     float NdotV = clamp(dot(N, V), 0.0, 1.0);
@@ -87,7 +88,7 @@ vec3 DoPbrDirectionalLight(vec3 baseColor, vec3 N, vec3 L, vec3 V, vec3 lightRGB
     float visibility = 1.0 / (visibilityL * visibilityV);
 
     // Schlick Fresnel for a non-metal
-    float metallic = clamp(mat_pbr.y, 0.0, 1.0);
+    float metallic = clamp(roughnessMetallic.y, 0.0, 1.0);
     vec3 f0 = mix(vec3(0.04), baseColor, metallic);
     vec3 fresnel = f0 + (vec3(1.0) - f0) * pow(1.0 - VdotH, 5.0);
 
@@ -97,7 +98,7 @@ vec3 DoPbrDirectionalLight(vec3 baseColor, vec3 N, vec3 L, vec3 V, vec3 lightRGB
     return (diffuse + specular) * lightRGB * NdotL;
 }
 
-vec3 ComputePbrLighting(vec4 P, vec3 N, vec3 baseColor)
+vec3 ComputePbrLighting(vec4 P, vec3 N, vec3 baseColor, vec2 roughnessMetallic)
 {
     vec3 View = normalize((cameraPosition - P).xyz);
     vec3 result = vec3(0.0);
@@ -108,7 +109,7 @@ vec3 ComputePbrLighting(vec4 P, vec3 N, vec3 baseColor)
 
         if (type == DIRECTIONAL_LIGHT) {
             vec3 L = normalize(-lights[i].DirectionType.xyz);
-            result += DoPbrDirectionalLight(baseColor, N, L, View, lights[i].Color.rgb);
+            result += DoPbrDirectionalLight(baseColor, N, L, View, lights[i].Color.rgb, roughnessMetallic);
         }
 //        else if (type == POINT_LIGHT)
            // singleResult = DoPointLight(lights[i], View, P, N);
@@ -139,9 +140,10 @@ void main()
         finalNormal = -finalNormal;
 
     vec3 baseColor = mat_diffuse.rgb * diffuseSample.rgb;
-    vec3 finalColor = ComputePbrLighting(v_positionWS, finalNormal, baseColor);
+    // glTF packs roughness in green and metallic in blue.
+    vec2 roughnessMetallic = mat_pbr.xy * texture(MetallicRoughnessTexture, v_tex).gb;
+    vec3 finalColor = ComputePbrLighting(v_positionWS, finalNormal, baseColor, roughnessMetallic);
 
     finalColor += emissive;
-    //FragColor = vec4(mat_pbr.yyy, 1.0);
     FragColor = vec4(finalColor, diffuseSample.a);
 }

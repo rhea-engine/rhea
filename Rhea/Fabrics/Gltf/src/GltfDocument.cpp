@@ -919,6 +919,7 @@ namespace rhea
 		const int basecolor_id = shader->getTextureSlotId("BASECOLOR");
 		const int normal_id = shader->getTextureSlotId("NORMAL");
 		const int emissive_texture_id = shader->getTextureSlotId("EMISSIVE");
+		const int metallic_roughness_id = shader->getTextureSlotId("METALLICROUGHNESS");
 
 		// create the materials from gltf file
 		for (const auto& material : m_model.materials) {
@@ -951,6 +952,21 @@ namespace rhea
 
 			mat->setFloat(roughness_id, static_cast<float>(material.pbrMetallicRoughness.roughnessFactor));
 			mat->setFloat(metallic_id, static_cast<float>(material.pbrMetallicRoughness.metallicFactor));
+
+			const auto& metallic_roughness = material.pbrMetallicRoughness.metallicRoughnessTexture;
+			if (metallic_roughness_id >= 0 && metallic_roughness.index >= 0 &&
+				static_cast<size_t>(metallic_roughness.index) < m_model.textures.size()) {
+				if (metallic_roughness.texCoord == 0) {
+					const int image_index = m_model.textures[metallic_roughness.index].source;
+					const auto image = m_images.find(image_index);
+					if (image != m_images.end())
+						mat->setTexture(metallic_roughness_id, image->second);
+				}
+				else {
+					LOG(LOG_WARNING) << "glTF metallic-roughness texture requires unsupported TEXCOORD_"
+						<< metallic_roughness.texCoord << " for material " << material.name;
+				}
+			}
 
 			// file baseColor texture
 			if (material.pbrMetallicRoughness.baseColorTexture.index >= 0) {

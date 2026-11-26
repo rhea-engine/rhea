@@ -7,4 +7,4 @@ code_glsl_fs="//rhea/shaders/pbr_fs.glsl"
 input="standard"
 light_type="vertex"
 material_slots_ps=("ROUGHNESS", "METALLIC")
-texture_type="standard"
+texture_type="pbr"

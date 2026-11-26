@@ -56,6 +56,7 @@ cbuffer cbMaterial : register(b3)
 Texture2D BaseColorTexture : register(t0);
 Texture2D NormalMap : register(t1);
 Texture2D EmissiveTexture : register(t2);
+Texture2D MetallicRoughnessTexture : register(t3);
 SamplerState ObjSamplerState;
 
 struct VS_OUTPUT
@@ -86,10 +87,10 @@ VS_OUTPUT VShader(float4 position : POSITION, float3 normal : NORMAL, float2 tex
     return output;
 }
 
-float3 DoPbrDirectionalLight(float3 baseColor, float3 N, float3 L, float3 V, float3 lightRGB)
+float3 DoPbrDirectionalLight(float3 baseColor, float3 N, float3 L, float3 V, float3 lightRGB, float2 roughnessMetallic)
 {
     const float PI = 3.14159265f;
-    const float roughness = max(mat_pbr.x, 0.045);
+    const float roughness = max(roughnessMetallic.x, 0.045f);
 
     float NdotL = saturate(dot(N, L));
     float NdotV = saturate(dot(N, V));
@@ -112,7 +113,7 @@ float3 DoPbrDirectionalLight(float3 baseColor, float3 N, float3 L, float3 V, flo
     float visibility = 1.0f / (visibilityL * visibilityV);
 
     // Schlick Fresnel for a non-metal with F0 = 0.04.
-    float metallic = saturate(mat_pbr.y);
+    float metallic = saturate(roughnessMetallic.y);
     float3 f0 = lerp(float3(0.04f, 0.04f, 0.04f), baseColor, metallic);
     float3 fresnel = f0 + (1.0f - f0) * pow(1.0f - VdotH, 5.0f);
 
@@ -122,7 +123,7 @@ float3 DoPbrDirectionalLight(float3 baseColor, float3 N, float3 L, float3 V, flo
     return (diffuse + specular) * lightRGB * NdotL;
 }
 
-float3 ComputePbrLighting(float4 P, float3 N, float3 baseColor)
+float3 ComputePbrLighting(float4 P, float3 N, float3 baseColor, float2 roughnessMetallic)
 {
     float3 View = normalize(cameraPosition - P).xyz;   
     float3 result = float3(0.0f, 0.0f, 0.0f);
@@ -135,7 +136,7 @@ float3 ComputePbrLighting(float4 P, float3 N, float3 baseColor)
                 float3 L = normalize(-lights[i].Direction.xyz);
                 float3 lightRGB = lights[i].Color.rgb;
 
-                result += DoPbrDirectionalLight(baseColor, N, L, View, lightRGB);
+            result += DoPbrDirectionalLight(baseColor, N, L, View, lightRGB, roughnessMetallic);
                 break;
             case POINT_LIGHT:
                 //single_result = DoPointLight(lights[i], View, P, N);
@@ -171,7 +172,9 @@ float4 PShader(VS_OUTPUT input, bool is_front_face : SV_IsFrontFace) : SV_TARGET
         finalNormal = -finalNormal;
     
     float3 baseColor = mat_diffuse.rgb * diffuseSample.rgb;
-    float3 finalColor = ComputePbrLighting(input.positionWS, finalNormal, baseColor);
+    // glTF packs roughness in green and metallic in blue.
+    float2 roughnessMetallic = mat_pbr.xy * MetallicRoughnessTexture.Sample(ObjSamplerState, input.tex).gb;
+    float3 finalColor = ComputePbrLighting(input.positionWS, finalNormal, baseColor, roughnessMetallic);
     
     finalColor += mat_emissive.rgb * EmissiveTexture.Sample(ObjSamplerState, input.tex).rgb;
 

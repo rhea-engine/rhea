@@ -15,7 +15,8 @@ target_include_directories(RheaGltf PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-target_link_libraries(RheaGltf PRIVATE Meworla::Math rhea::TinyGltf Rhea::Core Meworla::Orion Rhea::Animation Meworla::StbImage nlohmann_json::nlohmann_json)
+target_link_libraries(RheaGltf PRIVATE Meworla::Math rhea::TinyGltf Rhea::Core Meworla::Orion Rhea::Animation Meworla::StbImage nlohmann_json::nlohmann_json 
+Rhea::MikktSpace)
 
 # register for auto registry generation
 rhea_register_fabric("${CMAKE_CURRENT_SOURCE_DIR}/fabric.json")

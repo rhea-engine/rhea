@@ -66,6 +66,9 @@ void ViewerSession::activateScene(rhea::Scene* scene)
 	m_preview_controller = nullptr;
     m_selected_camera = nullptr;
     m_initial_camera_position_set = false;
+	m_preview_light = nullptr;
+	m_content_root = nullptr;
+	m_grid_root = nullptr;
 
     if (scene->getValueString("ceto_view_mode", "") == "asset") {
         m_mode = ViewerSession::Mode::AssetPreview;

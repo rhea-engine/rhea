@@ -21,6 +21,13 @@ namespace rhea
 	class TextResource;
 	class Shader;
 
+	enum class BlendType
+	{
+		Opaque,
+		Mask,
+		Blend
+	};
+
 	class Material : public Unit
 	{
 		MECLASS(Material, Unit)
@@ -136,6 +143,9 @@ namespace rhea
 		bool isDoubleSided() const { return m_double_sided; }
 		bool hasDoubleSidedOverride() const { return m_has_double_sided_override; }
 
+		void setBlendMode(BlendType type) { m_blend_type = type; }
+		BlendType getBlendMode() const { return m_blend_type; }
+
 	protected:		
 		Shader* m_shader;
 		std::vector<ImageResource*> m_textures;
@@ -149,6 +159,7 @@ namespace rhea
 		std::vector<int> m_ints_vs;
 		bool m_double_sided = false;
 		bool m_has_double_sided_override = false;
+		BlendType m_blend_type = BlendType::Opaque;
 
 		Ref<Shader> m_shader_ref;
 		std::map<std::string, Ref<ImageResource>> m_texture_refs;

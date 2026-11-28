@@ -1075,7 +1075,8 @@ namespace rhea
 			math::Color diffuse(
 				(float)material.pbrMetallicRoughness.baseColorFactor[0],
 				(float)material.pbrMetallicRoughness.baseColorFactor[1],
-				(float)material.pbrMetallicRoughness.baseColorFactor[2]
+				(float)material.pbrMetallicRoughness.baseColorFactor[2],
+				(float)material.pbrMetallicRoughness.baseColorFactor[3]
 			);
 			mat->setColor(diffuse_id, diffuse);
 			math::Color emmissive(
@@ -1087,6 +1088,15 @@ namespace rhea
 
 			mat->setFloat(roughness_id, static_cast<float>(material.pbrMetallicRoughness.roughnessFactor));
 			mat->setFloat(metallic_id, static_cast<float>(material.pbrMetallicRoughness.metallicFactor));
+			if (material.alphaMode == "BLEND")
+				mat->setBlendMode(BlendType::Blend);
+			else if (material.alphaMode == "MASK") {
+				mat->setBlendMode(BlendType::Mask);
+				const int cutoff_id = shader->getInputSlotId("ALPHA_CUTOFF");
+				mat->setFloat(cutoff_id, static_cast<float>(material.alphaCutoff));
+			}
+			else
+				mat->setBlendMode(BlendType::Opaque);
 
 			const auto& metallic_roughness = material.pbrMetallicRoughness.metallicRoughnessTexture;
 			if (metallic_roughness_id >= 0 && metallic_roughness.index >= 0 &&

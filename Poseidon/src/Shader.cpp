@@ -105,7 +105,7 @@ namespace poseidon
 		m_default_pso = getOrCreatePipelineState(m_cull_mode, hippios::WindingOrder::CLOCKWISE);
 	}
 
-	std::unique_ptr<hippios::PipelineStateObject> Shader::createPipelineState(CullMode cull_mode, hippios::WindingOrder front_face)
+	std::unique_ptr<hippios::PipelineStateObject> Shader::createPipelineState(CullMode cull_mode, hippios::WindingOrder front_face, bool transparent)
 	{
 		//  no compiled shader program, skipping PSO creation
 		if (!m_shader) {
@@ -140,6 +140,10 @@ namespace poseidon
 				m_depth_write ? hippios::DepthWriteMask::DEPTH_WRITE_ALL
 				: hippios::DepthWriteMask::DEPTH_WRITE_ZERO;
 		}
+		if (transparent) {
+			pso_desc.depthStencilState.depth_enable = true;
+			pso_desc.depthStencilState.depth_write_mask = hippios::DepthWriteMask::DEPTH_WRITE_ZERO;
+		}
 
 		// defaults
 		pso_desc.blendState.renderTarget[0].src_blend = hippios::BlendFactor::BLEND_SRC_ALPHA;//hippios::BlendFactor::BLEND_ONE;
@@ -149,7 +153,7 @@ namespace poseidon
 		pso_desc.blendState.renderTarget[0].dest_blend_alpha = hippios::BlendFactor::BLEND_ZERO;
 		pso_desc.blendState.renderTarget[0].blend_op_alpha = hippios::BlendOp::BLEND_ADD;
 		pso_desc.blendState.renderTarget[0].render_target_write_mask = 0x0f;
-		if (m_alpha_blending) {
+		if (m_alpha_blending || transparent) {
 			pso_desc.blendState.renderTarget[0].blend_enable = true;
 		}
 
@@ -244,11 +248,11 @@ namespace poseidon
 		}
 	}
 
-	hippios::PipelineStateObject* Shader::getOrCreatePipelineState(Shader::CullMode cull_mode, hippios::WindingOrder front_face)
+	hippios::PipelineStateObject* Shader::getOrCreatePipelineState(Shader::CullMode cull_mode, hippios::WindingOrder front_face, bool transparent)
 	{
-		auto& pipeline_state = m_pipeline_states.at(static_cast<std::size_t>(cull_mode)).at(static_cast<std::size_t>(front_face));
+		auto& pipeline_state = m_pipeline_states.at(static_cast<std::size_t>(cull_mode)).at(static_cast<std::size_t>(front_face)).at(static_cast<std::size_t>(transparent));
 		if (!pipeline_state)
-			pipeline_state = createPipelineState(cull_mode, front_face);
+			pipeline_state = createPipelineState(cull_mode, front_face, transparent);
 
 		return pipeline_state.get();
 	}

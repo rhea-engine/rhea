@@ -158,6 +158,8 @@ void main()
         finalNormal = -finalNormal;
 
     vec3 baseColor = mat_diffuse.rgb * diffuseSample.rgb;
+    float alpha = mat_diffuse.a * diffuseSample.a;
+    if (mat_pbr.z == 1.0 && alpha < mat_pbr.w) discard;
     // glTF packs roughness in green and metallic in blue.
     vec2 roughnessMetallic = mat_pbr.xy * texture(MetallicRoughnessTexture, v_tex).gb;
     vec3 finalColor = ComputePbrLighting(v_positionWS, finalNormal, baseColor, roughnessMetallic);
@@ -180,5 +182,6 @@ void main()
     vec2 brdf = textureLod(BrdfLut, vec2(NdotV, roughness), 0.0).rg;
     finalColor += (f0 * brdf.x + brdf.y) * environment;
     
-    FragColor = vec4(linearToSrgb(finalColor), diffuseSample.a);    
+    float outputAlpha = mat_pbr.z == 2.0 ? alpha : 1.0;
+    FragColor = vec4(linearToSrgb(finalColor), outputAlpha);    
 }

@@ -79,6 +79,9 @@ namespace poseidon
 
 		void setCullMode(std::optional<Shader::CullMode> cull_mode) { m_cull_mode_override = cull_mode; }
 
+		void setBlendMode(BlendType blend_mode);
+		BlendType getBlendMode() const { return m_blend_mode; }
+
 	protected:
 		Core* m_grahpics_core;
 		Shader* m_shader;
@@ -99,7 +102,8 @@ namespace poseidon
 			float double_sided;
 			float roughness;
 			float metallic;
-			float padding[2];
+			float blend_mode;
+			float alpha_cutoff;
 		} per_mat_buf;
 		hippios::GraphicsBuffer* m_material_buffer;
 		// VS Buffer
@@ -109,6 +113,7 @@ namespace poseidon
 		hippios::GraphicsBuffer* m_material_buffer_vs;
 		bool m_mat_buf_vs_dirty;
 		std::optional<Shader::CullMode> m_cull_mode_override;
+		BlendType m_blend_mode = BlendType::Opaque;
 	};
 }
 

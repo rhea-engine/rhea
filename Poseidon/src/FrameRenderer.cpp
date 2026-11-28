@@ -24,6 +24,7 @@
 
 #include <Psio/Log.h>
 #include <algorithm>
+#include <vector>
 
 namespace poseidon
 {
@@ -132,9 +133,6 @@ namespace poseidon
 		// cull pass	
 		m_rend_queue->clear();
 		context->cullObjects(m_rend_queue, world);
-
-		// sort renderables by phase
-		m_rend_queue->sortPhase(world);
 
 		// render pass
 		
@@ -245,173 +243,188 @@ namespace poseidon
 		m_light_buffer->update((void*)&light_buf);
 		m_renderer->bindGPUBuffer(m_light_buffer.get(), 2, hippios::ShaderStage::Fragment);
 
-		for (RenderableHandle handle = m_rend_queue->first(); handle != InvalidRenderable; handle = m_rend_queue->next())
-		{
-			poseidon::Renderable* renderable = world->resolveRenderable(handle);
-			if (!renderable)
+		struct SubmeshDraw {
+			Renderable* renderable;
+			size_t submesh_index;
+			Material* material;
+			RenderPhase phase;
+			float depth;
+		};
+
+		std::vector<SubmeshDraw> draws;
+		const float depth_sign = camera->usesReversedWinding() ? -1.0f : 1.0f;
+		for (auto handle = m_rend_queue->first(); handle != InvalidRenderable; handle = m_rend_queue->next()) {
+			auto* renderable = world->resolveRenderable(handle);
+			if (!renderable || !renderable->visible || !renderable->mesh)
 				continue;
 
-			if (!renderable->visible)
-				continue;
+			const float depth = depth_sign * (frameSrc[0] * renderable->worldTransform.getTranslation()).z;
+			for (size_t i = 0; i < renderable->mesh->getMeshCount(); ++i) {
+				auto* submesh = renderable->mesh->getSubMesh(i);
+				if (!submesh || !submesh->material)
+					continue;
 
-			// fill per object buffer 
-			
-			// transform preparation for shader (e.g. convert to column-major if needed)
-			math::Matrix4 objectSrc[2];
+				auto phase = renderable->renderPhase;
+				if (phase == RenderPhase::Opaque && submesh->material->getBlendMode() == BlendType::Blend)
+					phase = RenderPhase::Transparent;
 
-			objectSrc[0] = renderable->worldTransform;
-			objectSrc[1] = renderable->inverseTranspose;
-
-			math::Matrix4 objectDst[2];
-			m_renderer->prepareMatricesForShader(objectDst, objectSrc, 2);
-
-			per_obj_buf.world_matrix = objectDst[0];
-			// used for lighting							
-			per_obj_buf.inverse = objectDst[1];
-
-			m_object_buffer->update((void*)&per_obj_buf);
-			m_renderer->bindGPUBuffer(m_object_buffer.get(), 1, hippios::ShaderStage::Vertex);
-			
-			// get render mesh
-			// Ensure GPU mesh is available
-			poseidon::Mesh* mesh = renderable->mesh;
-			if (!mesh) {
-				continue;
+				draws.push_back({renderable, i, submesh->material, phase, depth});
 			}
+		}
 
-			if (renderable->skinned) {
+		std::stable_sort(draws.begin(), draws.end(), [](const SubmeshDraw& a, const SubmeshDraw& b) {
+			if (a.phase != b.phase)
+				return a.phase < b.phase;
+			return a.phase == RenderPhase::Transparent && a.depth > b.depth;
+		});
 
-				// Fill the bone buffer
-				BoneBuffer boneBuffer{};
-				for (auto& matrix : boneBuffer.boneMatrices)
-					matrix = math::Matrix4::IDENTITY;
+		Renderable* current_renderable = nullptr;
+		for (const auto& draw : draws) {
+			auto* renderable = draw.renderable;
+			auto* mesh = renderable->mesh;
+			auto* mat = draw.material;
+			const auto i = draw.submesh_index;
 
-				if (renderable->skeleton_pose != InvalidSkeletonPoseHandle)
-				{
-					auto* pose = world->getSkeletonPose(renderable->skeleton_pose);
+			if (renderable != current_renderable) {
+				current_renderable = renderable;
+				// fill per object buffer 
 
-					if (pose)
+				// transform preparation for shader (e.g. convert to column-major if needed)
+				math::Matrix4 objectSrc[2];
+
+				objectSrc[0] = renderable->worldTransform;
+				objectSrc[1] = renderable->inverseTranspose;
+
+				math::Matrix4 objectDst[2];
+				m_renderer->prepareMatricesForShader(objectDst, objectSrc, 2);
+
+				per_obj_buf.world_matrix = objectDst[0];
+				// used for lighting							
+				per_obj_buf.inverse = objectDst[1];
+
+				m_object_buffer->update((void*)&per_obj_buf);
+				m_renderer->bindGPUBuffer(m_object_buffer.get(), 1, hippios::ShaderStage::Vertex);
+
+				if (renderable->skinned) {
+
+					// Fill the bone buffer
+					BoneBuffer boneBuffer{};
+					for (auto& matrix : boneBuffer.boneMatrices)
+						matrix = math::Matrix4::IDENTITY;
+
+					if (renderable->skeleton_pose != InvalidSkeletonPoseHandle)
 					{
-						for (int i = 0; i < 100; ++i)
+						auto* pose = world->getSkeletonPose(renderable->skeleton_pose);
+
+						if (pose)
 						{
-							boneBuffer.boneMatrices[i] = math::Matrix4::IDENTITY;
+							for (int i = 0; i < 100; ++i)
+							{
+								boneBuffer.boneMatrices[i] = math::Matrix4::IDENTITY;
+							}
+							const auto& boneMatrices = pose->getBoneMatrices();
+							size_t max_bones = std::min(boneMatrices.size(), static_cast<size_t>(100)); // Ensure we do not exceed buffer capacity.
+							for (size_t i = 0; i < max_bones; ++i)
+								boneBuffer.boneMatrices[i] = boneMatrices[i];
+
+
 						}
-						const auto& boneMatrices = pose->getBoneMatrices();
-						size_t max_bones = std::min(boneMatrices.size(), static_cast<size_t>(100)); // Ensure we do not exceed buffer capacity.
-						for (size_t i = 0; i < max_bones; ++i)
-							boneBuffer.boneMatrices[i] = boneMatrices[i];
-
-
 					}
-				}
 
-				// Update the bone matrix buffer
-				m_bone_buffer->update((void*)&boneBuffer);
-				m_renderer->bindGPUBuffer(m_bone_buffer.get(), 4, hippios::ShaderStage::Vertex); // Bind bone buffer to slot 4 for vertex shader
+					// Update the bone matrix buffer
+					m_bone_buffer->update((void*)&boneBuffer);
+					m_renderer->bindGPUBuffer(m_bone_buffer.get(), 4, hippios::ShaderStage::Vertex); // Bind bone buffer to slot 4 for vertex shader
+				}
 			}
 
-			// iterate over submeshes
-			for (size_t i = 0; i < mesh->getMeshCount(); ++i) {
-				// access submesh i
-				Mesh::SubMesh* submesh = mesh->getSubMesh(i);
-				if (!submesh)
+			if (mat != m_current_material) {
+				if (!mat->activate(3, 5, front_face))
 					continue;
+				m_current_material = mat;
+			}
 
-				Material* mat = submesh->material;
+			// set texture(s)
 
-				if (!mat) {
-					DLOG(LOG_DEBUG) << "FrameRenderer::render: submesh " << i << " has no material - SKIPPING";
-					continue;
-				}				
-				if (mat != m_current_material) {
-					if (!mat->activate(3, 5, front_face))
-						continue;
-					m_current_material = mat;
+			std::vector<poseidon::Texture*> texs = m_current_material->getTextures();
+			if (texs.size()) {
+				for (int i = 0; i < texs.size(); i++) {
+					m_renderer->setTexture(texs[i] ? texs[i]->get_texture() : nullptr, i);
 				}
-
-				// set texture(s)
-
-				std::vector<poseidon::Texture*> texs = m_current_material->getTextures();
-				if (texs.size()) {
-					for (int i = 0; i < texs.size(); i++) {
-						m_renderer->setTexture(texs[i] ? texs[i]->get_texture() : nullptr, i);
-					}
-				} else {
-					// if no textures, unbind any previously bound textures
-					for (int i = 0; i < 16; i++) {
-						m_renderer->setTexture(nullptr, i);
-					}
+			} else {
+				// if no textures, unbind any previously bound textures
+				for (int i = 0; i < 16; i++) {
+					m_renderer->setTexture(nullptr, i);
 				}
+			}
 
-				// set environment map
-				const int environment_slot = mat->getShader()->getEnvironmentSlot();
-				if (environment_slot >= 0) {
-					auto* environment = context->getEnvironmentMap();
-					m_renderer->setTexture(environment ? environment->get_texture() : nullptr, environment_slot);
-				}
+			// set environment map
+			const int environment_slot = mat->getShader()->getEnvironmentSlot();
+			if (environment_slot >= 0) {
+				auto* environment = context->getEnvironmentMap();
+				m_renderer->setTexture(environment ? environment->get_texture() : nullptr, environment_slot);
+			}
 
-				// set BRDF LUT
-				const int brdf_lut_slot = mat->getShader()->getBrdfLutSlot();
-				if (brdf_lut_slot >= 0) {
-					auto* brdf_lut = mat->getShader()->getBrdfLut();
-					m_renderer->setTexture(brdf_lut ? brdf_lut->get_texture() : nullptr, brdf_lut_slot);
-				}
+			// set BRDF LUT
+			const int brdf_lut_slot = mat->getShader()->getBrdfLutSlot();
+			if (brdf_lut_slot >= 0) {
+				auto* brdf_lut = mat->getShader()->getBrdfLut();
+				m_renderer->setTexture(brdf_lut ? brdf_lut->get_texture() : nullptr, brdf_lut_slot);
+			}
 
-				// get scissor information for renderable and set scissor rect if needed
-				ClipRect scissor = renderable->scissorRect;
-				if (m_clip_enabled != renderable->scissorEnabled || 
-					m_scissor_rect != scissor) {
-					m_clip_enabled = renderable->scissorEnabled;
-					if (m_clip_enabled) {
-						m_renderer->setScissor(scissor.x, scissor.y, scissor.width, scissor.height);
-					}
-					else {
-						m_renderer->setScissor(0, 0, 0, 0); // disable scissor
-					}
-				}
-
-				// draw the submesh - check if mesh is indexed
-
-				if (mesh->isIndexed()) {
-					// Indexed mesh: use index buffer
-					// bind the vertex and index buffer
-					hippios::VertexBuffer* vb;
-					hippios::IndexBuffer* ib;
-					int num_indices;
-
-					mesh->getRenderInput(i, &vb, &ib, num_indices);
-
-					if (!vb) {
-						DLOG(LOG_DEBUG) << "FrameRenderer::render: submesh " << i << " has no vertex buffer";
-						continue;
-					}
-
-
-					if (vb && ib && num_indices > 0) {
-						m_renderer->bindBuffers(vb, ib);
-						m_renderer->drawIndexed(num_indices, 0, 0);
-					}
-					else {
-						DLOG(LOG_DEBUG) << "FrameRenderer::render: indexed mesh but num_indices=0 or no vb";
-					}
+			// get scissor information for renderable and set scissor rect if needed
+			ClipRect scissor = renderable->scissorRect;
+			if (m_clip_enabled != renderable->scissorEnabled || 
+				m_scissor_rect != scissor) {
+				m_clip_enabled = renderable->scissorEnabled;
+				if (m_clip_enabled) {
+					m_renderer->setScissor(scissor.x, scissor.y, scissor.width, scissor.height);
 				}
 				else {
-					// Non-indexed mesh: draw vertices directly
-					hippios::VertexBuffer* vb = mesh->get_vbuffer();
-
-					if (!vb) {
-						DLOG(LOG_DEBUG) << "FrameRenderer::render: submesh " << i << " has no vertex buffer";
-						continue;
-					}
-
-					// For non-indexed meshes, we need to calculate how many vertices to draw
-					// This could be all vertices or a subset depending on the submesh
-					// For now, draw all vertices (we would need to add vertex offset/count to SubMesh)
-					int num_vertices = static_cast<int>(mesh->getNumVertices());
-
-					m_renderer->bindBuffers(vb, nullptr);
-					m_renderer->draw(num_vertices, 0);
+					m_renderer->setScissor(0, 0, 0, 0); // disable scissor
 				}
+			}
+
+			// draw the submesh - check if mesh is indexed
+
+			if (mesh->isIndexed()) {
+				// Indexed mesh: use index buffer
+				// bind the vertex and index buffer
+				hippios::VertexBuffer* vb;
+				hippios::IndexBuffer* ib;
+				int num_indices;
+
+				mesh->getRenderInput(i, &vb, &ib, num_indices);
+
+				if (!vb) {
+					DLOG(LOG_DEBUG) << "FrameRenderer::render: submesh " << i << " has no vertex buffer";
+					continue;
+				}
+
+
+				if (vb && ib && num_indices > 0) {
+					m_renderer->bindBuffers(vb, ib);
+					m_renderer->drawIndexed(num_indices, 0, 0);
+				}
+				else {
+					DLOG(LOG_DEBUG) << "FrameRenderer::render: indexed mesh but num_indices=0 or no vb";
+				}
+			}
+			else {
+				// Non-indexed mesh: draw vertices directly
+				hippios::VertexBuffer* vb = mesh->get_vbuffer();
+
+				if (!vb) {
+					DLOG(LOG_DEBUG) << "FrameRenderer::render: submesh " << i << " has no vertex buffer";
+					continue;
+				}
+
+				// For non-indexed meshes, we need to calculate how many vertices to draw
+				// This could be all vertices or a subset depending on the submesh
+				// For now, draw all vertices (we would need to add vertex offset/count to SubMesh)
+				int num_vertices = static_cast<int>(mesh->getNumVertices());
+
+				m_renderer->bindBuffers(vb, nullptr);
+				m_renderer->draw(num_vertices, 0);
 			}
 		}
 		return true;

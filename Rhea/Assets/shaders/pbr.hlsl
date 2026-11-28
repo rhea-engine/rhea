@@ -198,6 +198,9 @@ float4 PShader(VS_OUTPUT input, bool is_front_face : SV_IsFrontFace) : SV_TARGET
     
     //float3 baseColor = mat_diffuse.rgb * SrgbToLinear(diffuseSample.rgb);
     float3 baseColor = mat_diffuse.rgb * diffuseSample.rgb;
+    float alpha = mat_diffuse.a * diffuseSample.a;
+    if (mat_pbr.z == 1.0f)
+        clip(alpha - mat_pbr.w);
     // glTF packs roughness in green and metallic in blue.
     float2 roughnessMetallic = mat_pbr.xy * MetallicRoughnessTexture.Sample(ObjSamplerState, input.tex).gb;
     float3 finalColor = ComputePbrLighting(input.positionWS, finalNormal, baseColor, roughnessMetallic);
@@ -223,9 +226,10 @@ float4 PShader(VS_OUTPUT input, bool is_front_face : SV_IsFrontFace) : SV_TARGET
     float2 brdf = BrdfLut.SampleLevel(BrdfSampler, float2(NdotV, roughness), 0.0f).rg;
     finalColor += environment * (f0 * brdf.x + brdf.y);
         
+    float outputAlpha = mat_pbr.z == 2.0f ? alpha : 1.0f;
     return float4(
     LinearToSrgb(finalColor.r),
     LinearToSrgb(finalColor.g),
     LinearToSrgb(finalColor.b),
-    diffuseSample.a);
+    outputAlpha);
 }

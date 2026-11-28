@@ -14,7 +14,7 @@ environment="skytex"
 
 [sun]
 type="//meworla/directionallight"
-direction=(-0.5f, -1.0f, 0.4f)
+direction=(-0.5f, -1.0f, -0.4f)
 diffuse=(0.8f, 0.8f, 0.8f, 1.0f)
 
 [sky_mip0_X]

@@ -43,7 +43,7 @@ namespace poseidon
 			return false;
 
 		const auto cull_mode = m_cull_mode_override.value_or(m_shader->getCullMode());
-		auto* pso = m_shader->getOrCreatePipelineState(cull_mode, front_face);
+		auto* pso = m_shader->getOrCreatePipelineState(cull_mode, front_face, m_blend_mode==BlendType::Blend);
 		if (!pso)
 			return false;
 		m_shader->activate(pso);
@@ -173,6 +173,10 @@ namespace poseidon
 			break;
 		case 6:
 			per_mat_buf.metallic = value;
+			break;
+		case 7:
+			per_mat_buf.alpha_cutoff = value;
+			break;
 		}
 
 	//	if (m_mat_buffer)
@@ -221,5 +225,11 @@ namespace poseidon
 	{
 		if (m_material_buffer_vs)
 			m_material_buffer_vs->update(buf);
+	}
+
+	void Material::setBlendMode(BlendType blend_mode)
+	{
+		m_blend_mode = blend_mode;
+		per_mat_buf.blend_mode = static_cast<float>(blend_mode);
 	}
 }

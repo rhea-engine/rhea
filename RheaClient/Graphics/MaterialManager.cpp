@@ -203,6 +203,9 @@ namespace rhea::client {
 				if (shader_res->getInputSlotId("METALLIC") >= 0) {
 					elements.push_back({ poseidon::Shader::MatBufferLayoutElementType::FLOAT, "METALLIC", base_offset + sizeof(float), sizeof(float) });
 				}
+				if (shader_res->getInputSlotId("ALPHA_CUTOFF") >= 0) {
+					elements.push_back({ poseidon::Shader::MatBufferLayoutElementType::FLOAT, "ALPHA_CUTOFF", base_offset + 3 * sizeof(float), sizeof(float) });
+				}
 				// TODO: add support for other material slots (iterate over shader_res->getInputSlotNames() and add to elements)
 			}
 			shader->setMatBufLayout(elements);
@@ -309,7 +312,23 @@ namespace rhea::client {
 				if (slot != -1)
 					out_mat->SetFloat(slot, material_res->getFloat(slot_res));
 			}
+			slot_res = shader_res->getInputSlotId("ALPHA_CUTOFF");
+			if (slot_res >= 0) {
+				int slot = out_mat->getShader()->getMatBufLayoutMap("ALPHA_CUTOFF");
+				if (slot != -1)
+					out_mat->SetFloat(slot, material_res->getFloat(slot_res));
+			}
 		}
+		if (material_res->getBlendMode() == rhea::BlendType::Opaque) {
+			out_mat->setBlendMode(poseidon::BlendType::Opaque);
+		}
+		else if (material_res->getBlendMode() == rhea::BlendType::Mask) {
+			out_mat->setBlendMode(poseidon::BlendType::Mask);
+		}
+		else if (material_res->getBlendMode() == rhea::BlendType::Blend) {
+			out_mat->setBlendMode(poseidon::BlendType::Blend);
+		}
+
 		// vs props
 		std::vector<std::string> material_names = shader_res->getInputSlotNamesVS();
 		for (auto& name : material_names) {

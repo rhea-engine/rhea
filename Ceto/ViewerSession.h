@@ -9,6 +9,7 @@
 #include <Rhea/Animation/AnimationComponent.h>
 #include <Math/AABB.h>
 #include <Rhea/Core/Position.h>
+#include <Rhea/Core/Light.h>
 
 class ViewerSession
 {
@@ -55,6 +56,7 @@ public:
 	bool resetCamera();
 
 	void toggleGrid();
+	void toggleLight();
 
     bool orbitCamera(float dx, float dy);
 
@@ -70,6 +72,7 @@ private:
 	rhea::Unit* m_preview_root = nullptr;
 	rhea::Unit* m_grid_root = nullptr;
 	rhea::Controller* m_preview_controller = nullptr;
+	rhea::Light* m_preview_light = nullptr;
 
     rhea::Scene* m_current_scene = nullptr;
 
@@ -83,4 +86,5 @@ private:
 	bool m_initial_camera_position_set = false;
 
     bool m_show_grid = true;
+	bool m_show_light = true;
 };

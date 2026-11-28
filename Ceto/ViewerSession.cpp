@@ -73,6 +73,7 @@ void ViewerSession::activateScene(rhea::Scene* scene)
         const auto root_path = scene->getValueString("ceto_content_root", "");
 
 		m_grid_root = doCast<rhea::Unit>(scene->find("ground"));
+		m_preview_light = doCast<rhea::Light>(scene->find("sun"));
 
         m_content_root = doCast<rhea::Unit>(scene->find(root_path));
 
@@ -251,4 +252,17 @@ void ViewerSession::toggleGrid()
 		}
 	}
     
+}
+
+void ViewerSession::toggleLight()
+{
+	m_show_light = !m_show_light;
+	if (m_preview_light) {
+		if (m_show_light) {
+			m_preview_light->setEnabled(true);
+		}
+		else {
+			m_preview_light->setEnabled(false);
+		}
+	}
 }

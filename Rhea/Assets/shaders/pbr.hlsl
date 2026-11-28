@@ -201,6 +201,7 @@ float4 PShader(VS_OUTPUT input, bool is_front_face : SV_IsFrontFace) : SV_TARGET
     
     float metallic = saturate(roughnessMetallic.y);
     float3 f0 = lerp(float3(0.04f, 0.04f, 0.04f), baseColor, metallic);
+    finalColor += 0.2 * ambient.rgb * baseColor * (1.0 - metallic);
     finalColor += f0 * (0.9f * ambient.rgb);
     float3 emissiveSample = EmissiveTexture.Sample(ObjSamplerState, input.tex).rgb;
     //finalColor += mat_emissive.rgb * SrgbToLinear(emissiveSample);

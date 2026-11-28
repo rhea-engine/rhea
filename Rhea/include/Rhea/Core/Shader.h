@@ -165,7 +165,9 @@ namespace rhea
 		// texture slot descriptions
 		std::vector<TextureSlotDesc> m_texture_slot_descs;
 
-		Ref<TextResource> m_shader_code_hlsl;		
+		Ref<TextResource> m_shader_code_hlsl; // fallback
+		Ref<TextResource> m_shader_code_hlsl_vs;
+		Ref<TextResource> m_shader_code_hlsl_fs;
 		Ref<TextResource> m_shader_code_glsl_vs;
 		Ref<TextResource> m_shader_code_glsl_fs;
 		Ref<TextResource> m_code; // fallback if no hlsl or glsl code is provided

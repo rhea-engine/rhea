@@ -134,7 +134,15 @@ namespace rhea
 		std::string key;
 
 		if (backend == ShaderBackend::D3D11) {
-			return m_app->getUnitTree()->resolve(m_shader_code_hlsl);
+			if (!m_shader_code_hlsl.empty()) {
+				return m_app->getUnitTree()->resolve(m_shader_code_hlsl);
+			}
+			if (stage == ShaderStage::Vertex) {
+				return m_app->getUnitTree()->resolve(m_shader_code_hlsl_vs);
+			}
+			else {
+				return m_app->getUnitTree()->resolve(m_shader_code_hlsl_fs);
+			}
 		}
 		else if (backend == ShaderBackend::OpenGL) {
 			if (stage == ShaderStage::Vertex) {
@@ -162,7 +170,14 @@ namespace rhea
 	{
 		std::string key;
 		if (backend == ShaderBackend::D3D11) {
-			return !m_shader_code_hlsl.empty();
+			if (!m_shader_code_hlsl.empty()) {
+				return true;
+			}
+			if (stage == ShaderStage::Vertex) {
+				return !m_shader_code_hlsl_vs.empty();
+			} else {
+				return !m_shader_code_hlsl_fs.empty();
+			}
 		}
 		else if (backend == ShaderBackend::OpenGL) {
 			if (stage == ShaderStage::Vertex) {
@@ -204,6 +219,8 @@ namespace rhea
 	void Shader::initializeType(simpleparser::Type* type)
 	{
 		registerResourceProperty(type, "code_hlsl", &Shader::m_shader_code_hlsl, "//meworla/text", ResourceUsage::Load);
+		registerResourceProperty(type, "code_hlsl_vs", &Shader::m_shader_code_hlsl_vs, "//meworla/text", ResourceUsage::Load);
+		registerResourceProperty(type, "code_hlsl_fs", &Shader::m_shader_code_hlsl_fs, "//meworla/text", ResourceUsage::Load);
 		registerResourceProperty(type, "code_glsl_vs", &Shader::m_shader_code_glsl_vs, "//meworla/text", ResourceUsage::Load);
 		registerResourceProperty(type, "code_glsl_fs", &Shader::m_shader_code_glsl_fs, "//meworla/text", ResourceUsage::Load);
 		registerResourceProperty(type, "code", &Shader::m_code, "//meworla/text", ResourceUsage::Load);

@@ -163,6 +163,7 @@ void main()
     float metallic = clamp(roughnessMetallic.y, 0.0, 1.0);
     vec3 f0 = mix(vec3(0.04), baseColor, metallic);
     finalColor += f0 * (0.9 * ambient.rgb);
+    finalColor += 0.2 * ambient.rgb * baseColor * (1.0 - metallic);
     finalColor += emissive;
     FragColor = vec4(linearToSrgb(finalColor), diffuseSample.a);
 }

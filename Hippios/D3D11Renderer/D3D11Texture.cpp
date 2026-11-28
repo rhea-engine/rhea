@@ -22,7 +22,7 @@ namespace hippios
 		ZeroMemory(&desc, sizeof(desc));
 		desc.Width = m_desc.width;
 		desc.Height = m_desc.height;
-		desc.MipLevels = 1;
+		desc.MipLevels = tex_desc.generate_mipmaps ? 0 : 1;
 		desc.ArraySize = m_desc.array_size;
 		desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
 		if (tex_desc.color_space == ColorSpace::Srgb)
@@ -31,10 +31,15 @@ namespace hippios
 		desc.SampleDesc.Quality = 0;
 		desc.Usage = D3D11_USAGE_DEFAULT;
 		desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+		if (tex_desc.generate_mipmaps)
+			desc.BindFlags |= D3D11_BIND_RENDER_TARGET;
 		desc.CPUAccessFlags = 0;
 
 		if (m_desc.type == TextureDesc::TextureType::TEXTURE_CUBE || m_desc.type == TextureDesc::TextureType::TEXTURE_CUBE_ARRAY) {
 			desc.MiscFlags |= D3D11_RESOURCE_MISC_TEXTURECUBE;			
+		}
+		if (tex_desc.generate_mipmaps) {
+			desc.MiscFlags |= D3D11_RESOURCE_MISC_GENERATE_MIPS;
 		}
 
 		// create the texture
@@ -84,6 +89,10 @@ namespace hippios
 
 		unsigned int rowPitch = width * 4;
 
+		D3D11_TEXTURE2D_DESC desc;
+		m_texture->GetDesc(&desc);
+		UINT dest_index = D3D11CalcSubresource(0, index, desc.MipLevels);
+
 		D3D11_BOX destBox;
 		destBox.left = (UINT)0;
 		destBox.right = (UINT)(0 + width);
@@ -91,7 +100,7 @@ namespace hippios
 		destBox.bottom = (UINT)(0 + height);
 		destBox.front = 0;
 		destBox.back = 1; 
-		m_renderer->get_device_context()->UpdateSubresource(m_texture, index, &destBox, image_data, rowPitch, 0);
+		m_renderer->get_device_context()->UpdateSubresource(m_texture, dest_index, &destBox, image_data, rowPitch, 0);
 	}
 
 	void D3D11Texture::loadCubemapFace(int face_index, Texture* src_texture)
@@ -114,11 +123,18 @@ namespace hippios
 
 		m_renderer->get_device_context()->CopySubresourceRegion(
 			m_texture,          // Destination texture (cubemap)
-			D3D11CalcSubresource(0, face_index, 1), // Destination subresource index
+			D3D11CalcSubresource(0, face_index, destDesc.MipLevels), // Destination subresource index
 			0, 0, 0,            // Destination coordinates (left, top, front)
 			source_texture->m_texture,      // Source texture (face)
 			0,                  // Source subresource index
 			nullptr             // Source box (nullptr means the entire texture)
 		);
+	}
+
+	void D3D11Texture::generateMipmaps()
+	{
+		if (m_shader_resource_texture_view) {
+			m_renderer->get_device_context()->GenerateMips(m_shader_resource_texture_view);
+		} 
 	}
 }

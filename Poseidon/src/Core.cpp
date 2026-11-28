@@ -147,6 +147,22 @@ namespace poseidon
 			m_sampler_states["nearest"] = nearest_sampler;
 		else
 			LOG(LOG_ERROR) << "Could not create nearest sampler";
+
+		// bilinear_clamp sampler
+		memset(&sampler_desc, 0, sizeof(sampler_desc));
+		sampler_desc.filter = hippios::SamplerDesc::Filter::LINEAR;
+		sampler_desc.address_u = hippios::SamplerDesc::AddressMode::CLAMP;
+		sampler_desc.address_v = hippios::SamplerDesc::AddressMode::CLAMP;
+		sampler_desc.address_w = hippios::SamplerDesc::AddressMode::CLAMP;
+		sampler_desc.comparison_func = hippios::ComparisonFunction::COMPARE_NEVER;
+		sampler_desc.min_lod = 0;
+		sampler_desc.max_lod = FLT_MAX;
+
+		hippios::SamplerState* bilinear_sampler = m_renderer->createSampler(sampler_desc);
+		if (bilinear_sampler)
+			m_sampler_states["bilinear"] = bilinear_sampler;
+		else
+			LOG(LOG_ERROR) << "Could not create bilinear sampler";
 	}
 
 	hippios::WindowBackend Core::determineWindowBackend(const std::string& backend_name)

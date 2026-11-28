@@ -36,6 +36,7 @@ namespace hippios
 		uint32_t depth;
 		uint32_t array_size;
 		ColorSpace color_space = ColorSpace::Linear;
+		bool generate_mipmaps = false;
 	};
 }
 #endif // !HIPPIOS_TEXTURE_DESC_H

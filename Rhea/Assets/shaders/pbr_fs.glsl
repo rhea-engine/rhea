@@ -51,6 +51,8 @@ uniform sampler2D BaseColorTexture;
 uniform sampler2D NormalMap;
 uniform sampler2D EmissiveTexture;
 uniform sampler2D MetallicRoughnessTexture;
+uniform samplerCube EnvironmentMap;
+uniform sampler2D BrdfLut;
 
 in vec3 v_normal;
 in vec2 v_tex;
@@ -165,5 +167,16 @@ void main()
     finalColor += f0 * (0.9 * ambient.rgb);
     finalColor += 0.2 * ambient.rgb * baseColor * (1.0 - metallic);
     finalColor += emissive;
-    FragColor = vec4(linearToSrgb(finalColor), diffuseSample.a);
+
+    vec3 V = normalize(cameraPosition.xyz - v_positionWS.xyz);
+    vec3 R = reflect(-V, normalize(finalNormal));
+
+    float NdotV = clamp(dot(finalNormal, V), 0.0, 1.0);
+    float roughness = clamp(roughnessMetallic.x, 0.0, 1.0);
+
+    vec3 environment = textureLod(EnvironmentMap, R, roughness * 6.0).rgb;
+    vec2 brdf = textureLod(BrdfLut, vec2(NdotV, roughness), 0.0).rg;
+    finalColor += (f0 * brdf.x + brdf.y) * environment;
+    
+    FragColor = vec4(linearToSrgb(finalColor), diffuseSample.a);    
 }

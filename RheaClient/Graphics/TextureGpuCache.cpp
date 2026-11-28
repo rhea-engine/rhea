@@ -68,6 +68,7 @@ namespace rhea::client {
                     return nullptr;
                 }
             }
+			elem->get()->generateMipmaps();
         }
 
         auto* ret = elem.get();

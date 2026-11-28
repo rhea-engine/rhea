@@ -162,6 +162,13 @@ namespace poseidon
 
 		std::string getName() { return m_name; }
 
+		void setEnvironmentSlot(int slot) { m_environment_slot = slot; }
+		int getEnvironmentSlot() const { return m_environment_slot; }
+
+		void setBrdfLut(int slot, Texture* brdf_lut) { m_brdf_lut_slot = slot; m_brdf_lut = brdf_lut; }
+		int getBrdfLutSlot() const { return m_brdf_lut_slot; }
+		Texture* getBrdfLut() const { return m_brdf_lut; }
+
 		hippios::PipelineStateObject* getOrCreatePipelineState(Shader::CullMode cull_mode, hippios::WindingOrder front_face = hippios::WindingOrder::CLOCKWISE);
 
 	protected:
@@ -201,6 +208,10 @@ namespace poseidon
 		hippios::GraphicsBuffer* m_material_buffer_vs;
 
 		bool m_activate_error_logged = false;
+
+		int m_environment_slot = -1;
+		int m_brdf_lut_slot = -1;
+		Texture* m_brdf_lut = nullptr;
 	};
 }
 

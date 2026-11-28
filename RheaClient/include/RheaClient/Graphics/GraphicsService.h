@@ -100,6 +100,7 @@ namespace rhea::client {
 		MaterialGpuCache& materialCache() { return m_materialCache; }
 
 		poseidon::Texture* getWhiteFallbackTexture() { return m_white_fallback_texture.get(); }
+		poseidon::Texture* getBrdfLut() const { return m_brdf_lut; }
 
 		// register an item to the context
 		void registerItemToContext(rhea::Item* item, poseidon::RenderContext* context);
@@ -142,7 +143,8 @@ namespace rhea::client {
 		// Map context -> items for efficient lookup and cleanup
 		std::unordered_map<poseidon::RenderContext*, std::vector<rhea::Item*>> m_context_items;
 
-		std::unique_ptr<poseidon::Texture> m_white_fallback_texture; 
+		std::unique_ptr<poseidon::Texture> m_white_fallback_texture;
+		poseidon::Texture* m_brdf_lut = nullptr;
 	};
 }
 

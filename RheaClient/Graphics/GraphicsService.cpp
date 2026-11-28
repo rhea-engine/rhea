@@ -403,6 +403,7 @@ namespace rhea::client {
 		res_list.push("skeletal_shader", "//rhea/shaders/skeletal.shader", "//meworla/shader");
 		res_list.push("pbr_skeletal_shader", "//rhea/shaders/pbr_skeletal.shader", "//meworla/shader");
 		res_list.push("lines_shader", "//rhea/shaders/lines.shader", "//meworla/shader");
+		res_list.push("brdf_lut", "//rhea/shaders/brdf_lut.png", "//meworla/image");
 
 		// skybox		
 		hippios::DepthStencilStateDesc dss{};
@@ -424,6 +425,11 @@ namespace rhea::client {
 				LOG(LOG_INFO) << "Core shader resources loaded successfully.";
 			}
 		});
+		auto* brdf_lut_res = doCast<rhea::ImageResource>(res_list.get("brdf_lut"));
+		m_brdf_lut = textureCache().getPoseidonTexture(m_core.get(), brdf_lut_res, ColorSpace::Linear);
+		if (!m_brdf_lut)
+			LOG(LOG_ERROR) << "Could not create BRDF LUT texture";
+
 		// instantiate all shaders
 		Unit* parent = doCast<Unit>(m_app->getUnitTree()->find("//rhea/shaders", true));
 		for (auto& [key, res] : res_list.getAllComponents()) {

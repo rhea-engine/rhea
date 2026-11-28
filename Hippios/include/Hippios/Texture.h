@@ -27,6 +27,8 @@ namespace hippios
 
 		TextureDesc& getDesc() { return m_desc; }
 
+		virtual void generateMipmaps() = 0;
+
 	protected:
 		TextureDesc m_desc;
 	};

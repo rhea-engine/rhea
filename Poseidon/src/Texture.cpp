@@ -70,4 +70,10 @@ namespace poseidon
 			desc.color_space = hippios::ColorSpace::Srgb;
 		m_hw_texture = m_renderer->createTexture(desc);
 	}
+
+	void Texture::generateMipmaps()
+	{
+		if (m_hw_texture)
+			m_hw_texture->generateMipmaps();
+	}
 }

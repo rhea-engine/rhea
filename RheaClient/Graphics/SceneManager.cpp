@@ -21,6 +21,9 @@
 #include <RheaClient/Graphics/GraphicsService.h>
 #include <Psio/Log.h>
 #include <Rhea/Core/Lighting.h>
+#include <Rhea/Application.h>
+#include <Rhea/UnitTree.h>
+#include <Rhea/Resources/CubeMap.h>
 
 namespace rhea::client {
 	const std::vector<rhea::Item* >& SceneRenderState::getItems()
@@ -45,8 +48,20 @@ namespace rhea::client {
 			// Reset on activation so a scene does not inherit the previous ambient light.
 			context->setAmbient(math::Color(0.0f, 0.0f, 0.0f, 1.0f));
 			scene->children([&](std::string&, rhea::Component* component) {
-				if (auto* lighting = doCast<rhea::Lighting>(component))
-					context->setAmbient(lighting->getAmbient());
+				auto* lighting = doCast<rhea::Lighting>(component);
+				if (!lighting) 
+					return true;
+					
+				context->setAmbient(lighting->getAmbient());
+
+				const auto& environment_ref = lighting->getEnvironmentRef();
+				if (!environment_ref.empty()) {
+					auto* image = scene->getApplication()->getUnitTree()->resolve(environment_ref);
+					if (auto* cube_map = doCast<rhea::CubeMap>(image)) {
+						context->setEnvironmentMap(m_service->textureCache().getPoseidonTexture(core, cube_map, ColorSpace::Linear));
+					}
+				}
+
 				return true;
 			});
 		}

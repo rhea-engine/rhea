@@ -51,13 +51,16 @@ cbuffer cbMaterial : register(b3)
     int num_textures;
     float double_sided;
     float4 mat_pbr;
-}
+};
 
 Texture2D BaseColorTexture : register(t0);
 Texture2D NormalMap : register(t1);
 Texture2D EmissiveTexture : register(t2);
 Texture2D MetallicRoughnessTexture : register(t3);
-SamplerState ObjSamplerState;
+TextureCube EnvironmentMap : register(t4);
+Texture2D BrdfLut : register(t5);
+SamplerState ObjSamplerState : register(s0);
+SamplerState BrdfSampler : register(s1);
 
 struct VS_OUTPUT
 {
@@ -207,7 +210,22 @@ float4 PShader(VS_OUTPUT input, bool is_front_face : SV_IsFrontFace) : SV_TARGET
     //finalColor += mat_emissive.rgb * SrgbToLinear(emissiveSample);
     finalColor += mat_emissive.rgb * emissiveSample;
     
-    //return float4(finalColor, diffuseSample.a);
+    float3 N = normalize(finalNormal);
+    float3 V = normalize(cameraPosition.xyz - input.positionWS.xyz);
+    float3 R = reflect(-V, N);
+
+    float NdotV = saturate(dot(N, V));
+    float3 F = f0 + (1.0f - f0) * pow(1.0f - NdotV, 5.0f);
+   
+    const float maxEnvironmentLod = 6.0f;
+    float roughness = saturate(roughnessMetallic.x);
+    float lod = roughness * maxEnvironmentLod;
+
+    float3 environment = EnvironmentMap.SampleLevel(ObjSamplerState, R, lod).rgb;
+
+    float2 brdf = BrdfLut.Sample(BrdfSampler, float2(NdotV, roughness)).rg;
+    finalColor += environment * (f0 * brdf.x + brdf.y);
+        
     return float4(
     LinearToSrgb(finalColor.r),
     LinearToSrgb(finalColor.g),

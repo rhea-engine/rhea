@@ -6,19 +6,18 @@
  */
 
 #include "Poseidon/Cubemap.h"
+#include <Psio/Log.h>
 
 namespace poseidon
 {
     bool Cubemap::load(int index, unsigned char* buf, size_t buflen)
     {
         if (!m_hw_texture) {
-            hippios::TextureDesc desc;
-            desc.width = m_width;
-            desc.height = m_height;
-            desc.type = hippios::TextureDesc::TextureType::TEXTURE_CUBE;
-            desc.depth = 1;
-            desc.array_size = m_num_images;
-            m_hw_texture = m_renderer->createTexture(desc);
+            createTexture();
+			if (!m_hw_texture) {
+				LOG(LOG_ERROR) << "Failed to create cubemap texture";
+				return false;
+			}
         }
 
         Image* rgba = ConvertToRGBA();
@@ -35,6 +34,10 @@ namespace poseidon
 			m_width = tex->getWidth();
 			m_height = tex->getHeight();
             createTexture();
+            if (!m_hw_texture) {
+                LOG(LOG_ERROR) << "Failed to create cubemap texture";
+                return false;
+            }
         }
         m_hw_texture->loadCubemapFace(index, tex->get_texture());
         return true;
@@ -48,6 +51,7 @@ namespace poseidon
         desc.type = hippios::TextureDesc::TextureType::TEXTURE_CUBE;
         desc.depth = 1;
         desc.array_size = m_num_images;
+		desc.generate_mipmaps = true;
         m_hw_texture = m_renderer->createTexture(desc);
     }
 }

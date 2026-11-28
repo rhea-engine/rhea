@@ -133,4 +133,23 @@ namespace hippios
 			0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
 		glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
 	}
+
+	void GLTexture::generateMipmaps()
+	{
+		if (!m_texture || !m_desc.generate_mipmaps)
+			return;
+
+		const GLenum binding = m_gl_target == GL_TEXTURE_CUBE_MAP
+			? GL_TEXTURE_BINDING_CUBE_MAP
+			: GL_TEXTURE_BINDING_2D;
+
+		GLint previous_texture = 0;
+		glGetIntegerv(binding, &previous_texture);
+
+		glBindTexture(m_gl_target, m_texture);
+		glGenerateMipmap(m_gl_target);
+		glTexParameteri(m_gl_target, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+
+		glBindTexture(m_gl_target, static_cast<GLuint>(previous_texture));
+	}
 }

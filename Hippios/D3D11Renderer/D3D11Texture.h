@@ -28,6 +28,8 @@ namespace hippios
 		void loadImpl(int index, unsigned int width, unsigned int height, unsigned char* image_data) override;
 		void loadCubemapFace(int faceIndex, Texture* src_texture);
 		ID3D11ShaderResourceView* get() { return m_shader_resource_texture_view; };
+
+		void generateMipmaps() override;
 	};
 }
 

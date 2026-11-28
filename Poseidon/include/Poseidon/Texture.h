@@ -47,6 +47,9 @@ namespace poseidon
 
 		hippios::Texture* get_texture() { return m_hw_texture.get(); };
 		virtual void setNumImages(int num_images) {}
+
+		// generate mipmaps for the texture
+		void generateMipmaps();
 	};
 }
 #endif // !POSEIDON_TEXTURE_H

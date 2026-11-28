@@ -25,6 +25,8 @@ namespace hippios
 		GLuint get() const { return m_texture; }
 		GLenum getTarget() const { return m_gl_target; }
 
+		void generateMipmaps() override;
+
 	private:
 		GLuint m_texture = 0;
 		GLenum m_gl_target = GL_TEXTURE_2D;

@@ -6,6 +6,7 @@
  */
 
 #include "GLTexture.h"
+#include <algorithm>
 #include <cstdio>
 #include <Psio/Log.h>
 #include <vector>
@@ -39,9 +40,16 @@ namespace hippios
 		GLint internal_format = desc.color_space == ColorSpace::Linear ? GL_RGBA8 : GL_SRGB8_ALPHA8;
 
 		if (m_gl_target == GL_TEXTURE_CUBE_MAP) {
-			for (int i = 0; i < 6; ++i) {
-				glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, internal_format,
-					desc.width, desc.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+			for (std::uint32_t mip = 0; mip < desc.num_mip_levels; ++mip) {
+				const auto width = (std::max)(1u, desc.width >> mip);
+				const auto height = (std::max)(1u, desc.height >> mip);
+				for (int face = 0; face < 6; ++face) {
+					glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, mip, internal_format,
+						width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+				}
+			}
+			if (!desc.generate_mipmaps) {
+				glTexParameteri(m_gl_target, GL_TEXTURE_MAX_LEVEL, desc.num_mip_levels - 1);
 			}
 		}
 		else {
@@ -49,7 +57,9 @@ namespace hippios
 				desc.width, desc.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 		}
 		
-		glTexParameteri(m_gl_target, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		const GLint min_filter = m_gl_target == GL_TEXTURE_CUBE_MAP && desc.num_mip_levels > 1
+			? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR;
+		glTexParameteri(m_gl_target, GL_TEXTURE_MIN_FILTER, min_filter);
 		glTexParameteri(m_gl_target, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
 		if (m_gl_target == GL_TEXTURE_CUBE_MAP) {
@@ -88,50 +98,64 @@ namespace hippios
 		glBindTexture(m_gl_target, 0);
 	}
 
-	void GLTexture::loadCubemapFace(int faceIndex, Texture* src_texture)
+	bool GLTexture::loadCubemapFace(int mip, int faceIndex, Texture* src_texture)
 	{
 		GLTexture* source = static_cast<GLTexture*>(src_texture);
-		if (!source || !m_texture || !source->m_texture)
-			return;
+		if (!source || !m_texture || !source->m_texture ||
+			m_gl_target != GL_TEXTURE_CUBE_MAP || source->m_gl_target != GL_TEXTURE_2D)
+			return false;
 
-		if (faceIndex < 0 || faceIndex >= 6) {
-			LOG(LOG_ERROR) << "GLTexture::loadCubemapFace: invalid face index " << faceIndex;
-			return;
+		if (faceIndex < 0 || faceIndex >= 6 || mip < 0 ||
+			static_cast<std::uint32_t>(mip) >= m_desc.num_mip_levels) {
+			LOG(LOG_ERROR) << "GLTexture::loadCubemapFace: invalid mip or face index";
+			return false;
 		}
 
 		// Read pixel data from the source 2D texture and upload into the cubemap face.
 		// This avoids compatibility issues with glCopyImageSubData across different
 		// internal-format combinations and driver quirks.
-		GLsizei w = static_cast<GLsizei>(m_desc.width);
-		GLsizei h = static_cast<GLsizei>(m_desc.height);
+		const auto width = (std::max)(1u, m_desc.width >> mip);
+		const auto height = (std::max)(1u, m_desc.height >> mip);
+		if (source->m_desc.width != width || source->m_desc.height != height ||
+			source->m_desc.color_space != m_desc.color_space) {
+			LOG(LOG_ERROR) << "GLTexture::loadCubemapFace: Source dimensions and format must match the destination mip.";
+			return false;
+		}
+		const auto w = static_cast<GLsizei>(width);
+		const auto h = static_cast<GLsizei>(height);
 
 		std::vector<unsigned char> pixels(static_cast<size_t>(w) * h * 4);
 
 		// Read from source texture via FBO
 		GLuint fbo = 0;
+		GLint previous_read_fbo = 0;
+		glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previous_read_fbo);
 		glGenFramebuffers(1, &fbo);
-		glBindFramebuffer(GL_FRAMEBUFFER, fbo);
-		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, source->m_texture, 0);
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
+		glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, source->m_texture, 0);
 
-		GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+		GLenum status = glCheckFramebufferStatus(GL_READ_FRAMEBUFFER);
 		if (status != GL_FRAMEBUFFER_COMPLETE) {
 			LOG(LOG_ERROR) << "GLTexture::loadCubemapFace: framebuffer incomplete (status 0x"
 				<< std::hex << status << std::dec << ")";
-			glBindFramebuffer(GL_FRAMEBUFFER, 0);
+			glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previous_read_fbo));
 			glDeleteFramebuffers(1, &fbo);
-			return;
+			return false;
 		}
 
 		glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
 
-		glBindFramebuffer(GL_FRAMEBUFFER, 0);
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previous_read_fbo));
 		glDeleteFramebuffers(1, &fbo);
 
 		// Upload into the cubemap face
+		GLint previous_texture = 0;
+		glGetIntegerv(GL_TEXTURE_BINDING_CUBE_MAP, &previous_texture);
 		glBindTexture(GL_TEXTURE_CUBE_MAP, m_texture);
 		glTexSubImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + faceIndex,
-			0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-		glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
+			mip, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+		glBindTexture(GL_TEXTURE_CUBE_MAP, static_cast<GLuint>(previous_texture));
+		return true;
 	}
 
 	void GLTexture::generateMipmaps()

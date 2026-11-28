@@ -215,15 +215,12 @@ float4 PShader(VS_OUTPUT input, bool is_front_face : SV_IsFrontFace) : SV_TARGET
     float3 R = reflect(-V, N);
 
     float NdotV = saturate(dot(N, V));
-    float3 F = f0 + (1.0f - f0) * pow(1.0f - NdotV, 5.0f);
-   
     const float maxEnvironmentLod = 6.0f;
     float roughness = saturate(roughnessMetallic.x);
     float lod = roughness * maxEnvironmentLod;
 
     float3 environment = EnvironmentMap.SampleLevel(ObjSamplerState, R, lod).rgb;
-
-    float2 brdf = BrdfLut.Sample(BrdfSampler, float2(NdotV, roughness)).rg;
+    float2 brdf = BrdfLut.SampleLevel(BrdfSampler, float2(NdotV, roughness), 0.0f).rg;
     finalColor += environment * (f0 * brdf.x + brdf.y);
         
     return float4(

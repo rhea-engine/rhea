@@ -43,8 +43,12 @@ namespace rhea
 
 		Resource* getImage(int index) override;
 
+		int getMipLevelCount() override { return 1 + static_cast<int>(m_mip_refs.size()); }
+		Resource* getMipImage(int mip_level, int face_index) override;
+
 	protected:
 		std::array<Ref<ImageResource>, 6> m_cubemap_refs;
+		std::vector<std::array<Ref<ImageResource>, 6>> m_mip_refs;
 		std::vector<ImageResource*> m_images;
 		bool m_setup;
 	};

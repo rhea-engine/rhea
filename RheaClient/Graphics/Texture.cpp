@@ -13,7 +13,7 @@
 #include <Poseidon/Texture.h>
 
 namespace rhea::client {
-	GraphicsTexture::GraphicsTexture(poseidon::Core* core, rhea::ImageResource::TextureType texture_type, int num_textures, rhea::ColorSpace color_space) :
+	GraphicsTexture::GraphicsTexture(poseidon::Core* core, rhea::ImageResource::TextureType texture_type, int num_textures, int num_mip_levels, rhea::ColorSpace color_space) :
 		m_type(texture_type),
 		m_core(core),
 		m_img(nullptr),
@@ -22,8 +22,10 @@ namespace rhea::client {
 		if (num_textures > 0) {
 			if (texture_type == rhea::ImageResource::TextureType::TEXTURE_2D)
 				m_img = m_core->createTexture(0, num_textures);
-			else
+			else {
 				m_img = m_core->createTexture(1, num_textures);
+				m_img->setNumMipLevels(num_mip_levels);
+			}
 		}
 	}
 
@@ -34,18 +36,24 @@ namespace rhea::client {
 			color_space = poseidon::ColorSpace::Srgb;
 
 		m_img->setColorSpace(color_space);
-		m_img->load(index, (unsigned char*)buf, buflen);
+		if (!m_img->load(index, (unsigned char*)buf, buflen)) {
+			LOG(LOG_ERROR) << "GraphicsTexture::createTexture: could not load texture index " << index;
+			return nullptr;
+		}
 		return m_img;
 	}
 
-	poseidon::Texture* GraphicsTexture::createTexture(int index, GraphicsTexture* texture)
+	poseidon::Texture* GraphicsTexture::createTexture(int mip, int index, GraphicsTexture* texture)
 	{
 		poseidon::ColorSpace color_space = poseidon::ColorSpace::Linear;
 		if (m_color_space == ColorSpace::Srgb)
 			color_space = poseidon::ColorSpace::Srgb;
 
 		m_img->setColorSpace(color_space);
-		m_img->load(index, texture->m_img);
+		if (!m_img->load(mip, index, texture->m_img)) {
+			LOG(LOG_ERROR) << "GraphicsTexture::createTexture: could not load texture index " << index;
+			return nullptr;
+		}
 		return m_img;
 	}	
 }

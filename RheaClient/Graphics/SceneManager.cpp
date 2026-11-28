@@ -45,8 +45,9 @@ namespace rhea::client {
 
 		m_core = core;
 		if (auto* context = getRenderContext(core, "default")) {
-			// Reset on activation so a scene does not inherit the previous ambient light.
+			// Reset scene lighting before applying the active scene's settings.
 			context->setAmbient(math::Color(0.0f, 0.0f, 0.0f, 1.0f));
+			context->setEnvironmentMap(nullptr);
 			scene->children([&](std::string&, rhea::Component* component) {
 				auto* lighting = doCast<rhea::Lighting>(component);
 				if (!lighting) 

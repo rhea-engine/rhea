@@ -278,6 +278,7 @@ namespace hippios
 			// Unbind the texture slot
 			glActiveTexture(GL_TEXTURE0 + slot);
 			glBindTexture(GL_TEXTURE_2D, 0);
+			glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
 			if (slot == 0)
 				m_current_texture = nullptr;
 			return;

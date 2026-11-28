@@ -38,6 +38,11 @@ namespace rhea
 		virtual TextureType getTextureType() { return TEXTURE_2D; }
 
 		virtual int getNumImages() { return 1; }
+		virtual int getMipLevelCount() { return 1; }
+		virtual Resource* getMipImage(int mip, int image_index)
+		{
+			return mip == 0 ? getImage(image_index) : nullptr;
+		}
 
 		virtual Resource* getImage(int index) { if (!index) return this; else return nullptr; }
 

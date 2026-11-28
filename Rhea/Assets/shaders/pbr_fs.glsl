@@ -172,9 +172,11 @@ void main()
     vec3 R = reflect(-V, normalize(finalNormal));
 
     float NdotV = clamp(dot(finalNormal, V), 0.0, 1.0);
+    const float maxEnvironmentLod = 6.0;
     float roughness = clamp(roughnessMetallic.x, 0.0, 1.0);
+    float lod = roughness * maxEnvironmentLod;
 
-    vec3 environment = textureLod(EnvironmentMap, R, roughness * 6.0).rgb;
+    vec3 environment = textureLod(EnvironmentMap, R, lod).rgb;
     vec2 brdf = textureLod(BrdfLut, vec2(NdotV, roughness), 0.0).rg;
     finalColor += (f0 * brdf.x + brdf.y) * environment;
     

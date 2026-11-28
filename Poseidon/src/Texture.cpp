@@ -52,7 +52,7 @@ namespace poseidon
 		return true;
 	}
 
-	bool Texture::load(int index, Texture* tex)
+	bool Texture::load(int mip, int index, Texture* tex)
 	{
 		abort();
 	}

@@ -11,7 +11,7 @@
 namespace rhea::client {
     GraphicsTexture* TextureGpuCache::getOrCreate(poseidon::Core* core, rhea::ImageResource* img, ColorSpace color_space)
     {
-        if (!core || !img) return nullptr;
+        if (!core || !img || img->getNumImages() <= 0) return nullptr;
 
         CacheKey key = {
             img->getPath(),
@@ -23,8 +23,7 @@ namespace rhea::client {
             return it->second.get();
         }
 
-        auto elem = std::make_unique<GraphicsTexture>(core, img->getTextureType(), img->getNumImages(), color_space);       
-
+        auto elem = std::make_unique<GraphicsTexture>(core, img->getTextureType(), img->getNumImages(), img->getMipLevelCount(), color_space);       
 
         if (img->getNumImages() == 1) {
             
@@ -51,24 +50,26 @@ namespace rhea::client {
             }
         }
         else {
-            for (int index = 0; index < img->getNumImages(); index++) {
-                rhea::ImageResource* child_res = doCast<rhea::ImageResource>(img->getImage(index));
-                if (!child_res) {
-                    LOG(LOG_ERROR) << "TextureGpuCache::getOrCreate: image[" << index << "] is not an ImageResource " << img->getPath();
-                    return nullptr;
-                }
-                GraphicsTexture* childTex = getOrCreate(core, child_res, color_space);
-                if (!childTex) {
-                    LOG(LOG_ERROR) << "TextureGpuCache::getOrCreate: child texture build failed for index " << index << " of " << img->getPath();
-                    return nullptr;
-                }
-
-                if (!elem->createTexture(index, childTex)) {
-                    LOG(LOG_ERROR) << "TextureGpuCache::getOrCreate: could not add child texture index " << index << " for " << img->getPath();                    
-                    return nullptr;
-                }
-            }
-			elem->get()->generateMipmaps();
+			for (int mip = 0; mip < img->getMipLevelCount(); mip++) {
+				for (int face = 0; face < img->getNumImages(); face++) {
+					rhea::ImageResource* child_res = doCast<rhea::ImageResource>(img->getMipImage(mip, face));
+					if (!child_res) {
+						LOG(LOG_ERROR) << "TextureGpuCache::getOrCreate: mip[" << mip << "] face[" << face << "] is not an ImageResource " << img->getPath();
+						return nullptr;
+					}
+					GraphicsTexture* childTex = getOrCreate(core, child_res, color_space);
+					if (!childTex) {
+						LOG(LOG_ERROR) << "TextureGpuCache::getOrCreate: child texture build failed for mip " << mip << " face " << face << " of " << img->getPath();
+						return nullptr;
+					}
+					if (!elem->createTexture(mip, face, childTex)) {
+						LOG(LOG_ERROR) << "TextureGpuCache::getOrCreate: could not add child texture mip " << mip << " face " << face << " for " << img->getPath();
+						return nullptr;
+					}
+				}
+			}
+            if (img->getMipLevelCount()==1)
+    			elem->get()->generateMipmaps();
         }
 
         auto* ret = elem.get();

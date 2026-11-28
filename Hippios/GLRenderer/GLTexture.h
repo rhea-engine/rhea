@@ -20,7 +20,7 @@ namespace hippios
 		~GLTexture();
 
 		void loadImpl(int index, unsigned int width, unsigned int height, unsigned char* image_data) override;
-		void loadCubemapFace(int faceIndex, Texture* src_texture) override;
+		bool loadCubemapFace(int mip, int faceIndex, Texture* src_texture) override;
 
 		GLuint get() const { return m_texture; }
 		GLenum getTarget() const { return m_gl_target; }

@@ -36,14 +36,16 @@ namespace hippios
 
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
+		GLint internal_format = desc.color_space == ColorSpace::Linear ? GL_RGBA8 : GL_SRGB8_ALPHA8;
+
 		if (m_gl_target == GL_TEXTURE_CUBE_MAP) {
 			for (int i = 0; i < 6; ++i) {
-				glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGBA8,
+				glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, internal_format,
 					desc.width, desc.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 			}
 		}
 		else {
-			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8,
+			glTexImage2D(GL_TEXTURE_2D, 0, internal_format,
 				desc.width, desc.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 		}
 		

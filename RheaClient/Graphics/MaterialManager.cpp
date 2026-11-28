@@ -7,7 +7,6 @@
 
 #include "Poseidon/Material.h"
 #include "Poseidon/Shader.h"
-#include <Psio/Image/Image.h>
 #include <Poseidon/Texture.h>
 
 #include <Rhea/Resources/TextResource.h>
@@ -19,6 +18,7 @@
 #include <Psio/Log.h>
 #include <Rhea/Core/Shader.h>
 #include <RheaClient/Graphics/GraphicsService.h>
+#include <algorithm>
 
 namespace rhea::client {
 	static hippios::InputLayoutFormat ConvertVertexFormat(const rhea::VertexAttribute& a)
@@ -323,15 +323,22 @@ namespace rhea::client {
 
 		int realTextureCount = 0;
 
+		const auto& texture_slots = shader_res->getTextureSlots();
+
 		for (size_t slot = 0; slot < textures.size(); ++slot) {
 			ImageResource* image = textures[slot];
 
 			if (image)
 				++realTextureCount;
 
+			const auto desc = std::find_if(texture_slots.begin(), texture_slots.end(), [slot](const auto& entry) {
+					return entry.slot >= 0 && static_cast<std::size_t>(entry.slot) == slot;
+				});
+
+			const ColorSpace color_space = desc != texture_slots.end() ? desc->colorSpace : ColorSpace::Linear;
 
 			poseidon::Texture* texture = image
-				? m_service->textureCache().getPoseidonTexture(core, image)
+				? m_service->textureCache().getPoseidonTexture(core, image, color_space)
 				: m_service->getWhiteFallbackTexture();
 
 			out_mat->setTexture(slot, texture);

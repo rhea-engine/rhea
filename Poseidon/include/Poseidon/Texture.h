@@ -10,19 +10,28 @@
 
 #include "Hippios/Renderer.h"
 #include "Hippios/Texture.h"
+#include <Hippios/TextureDesc.h>
 
 #include <Psio/Image/Image.h>
 
 namespace poseidon
 {
+	enum class ColorSpace
+	{
+		Linear,
+		Srgb
+	};
+
 	class Texture : public Image
 	{
 	protected:
 		hippios::Renderer* m_renderer = 0;
 		std::unique_ptr<hippios::Texture> m_hw_texture;
 		virtual void createTexture();
+		ColorSpace m_color_space = ColorSpace::Linear;
 	public:
 		void bind(hippios::Renderer *engine);
+		void setColorSpace(ColorSpace color_space) { m_color_space = color_space; }
 		
 		// load an image from filesystem
 		bool load(const std::string& file_name) override;

@@ -120,6 +120,22 @@ vec3 ComputePbrLighting(vec4 P, vec3 N, vec3 baseColor, vec2 roughnessMetallic)
     return result;
 }
 
+float linearToSrgb(float value)
+{
+    value = clamp(value, 0.0, 1.0);
+    return value <= 0.0031308
+        ? 12.92 * value
+        : 1.055 * pow(value, 1.0 / 2.4) - 0.055;
+}
+
+vec3 linearToSrgb(vec3 color)
+{
+    return vec3(
+        linearToSrgb(color.r),
+        linearToSrgb(color.g),
+        linearToSrgb(color.b));
+}
+
 void main()
 {
     vec3 finalNormal = normalize(v_normal);
@@ -144,6 +160,9 @@ void main()
     vec2 roughnessMetallic = mat_pbr.xy * texture(MetallicRoughnessTexture, v_tex).gb;
     vec3 finalColor = ComputePbrLighting(v_positionWS, finalNormal, baseColor, roughnessMetallic);
 
+    float metallic = clamp(roughnessMetallic.y, 0.0, 1.0);
+    vec3 f0 = mix(vec3(0.04), baseColor, metallic);
+    finalColor += f0 * (0.9 * ambient.rgb);
     finalColor += emissive;
-    FragColor = vec4(finalColor, diffuseSample.a);
+    FragColor = vec4(linearToSrgb(finalColor), diffuseSample.a);
 }

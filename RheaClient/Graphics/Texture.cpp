@@ -13,10 +13,11 @@
 #include <Poseidon/Texture.h>
 
 namespace rhea::client {
-	GraphicsTexture::GraphicsTexture(poseidon::Core* core, rhea::ImageResource::TextureType texture_type, int num_textures) :
+	GraphicsTexture::GraphicsTexture(poseidon::Core* core, rhea::ImageResource::TextureType texture_type, int num_textures, rhea::ColorSpace color_space) :
 		m_type(texture_type),
 		m_core(core),
-		m_img(nullptr)
+		m_img(nullptr),
+		m_color_space(color_space)
 	{
 		if (num_textures > 0) {
 			if (texture_type == rhea::ImageResource::TextureType::TEXTURE_2D)
@@ -28,12 +29,22 @@ namespace rhea::client {
 
 	poseidon::Texture* GraphicsTexture::createTexture(int index, unsigned char* buf, size_t buflen)
 	{		
+		poseidon::ColorSpace color_space = poseidon::ColorSpace::Linear;
+		if (m_color_space == ColorSpace::Srgb)
+			color_space = poseidon::ColorSpace::Srgb;
+
+		m_img->setColorSpace(color_space);
 		m_img->load(index, (unsigned char*)buf, buflen);
 		return m_img;
 	}
 
 	poseidon::Texture* GraphicsTexture::createTexture(int index, GraphicsTexture* texture)
 	{
+		poseidon::ColorSpace color_space = poseidon::ColorSpace::Linear;
+		if (m_color_space == ColorSpace::Srgb)
+			color_space = poseidon::ColorSpace::Srgb;
+
+		m_img->setColorSpace(color_space);
 		m_img->load(index, texture->m_img);
 		return m_img;
 	}	

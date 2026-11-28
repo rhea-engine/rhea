@@ -12,14 +12,17 @@
 #include <Poseidon/Core.h>
 #include <Rhea/Resources/ImageResource.h>
 #include <RheaClient/Graphics/Texture.h>
+#include <Rhea/Core/Shader.h>
+#include <functional>
+#include <unordered_map>
 
 namespace rhea::client {
     class TextureGpuCache {
     public:
-        GraphicsTexture* getOrCreate(poseidon::Core* core, rhea::ImageResource* img);
+        GraphicsTexture* getOrCreate(poseidon::Core* core, rhea::ImageResource* img, ColorSpace color_space);
 
-        poseidon::Texture* getPoseidonTexture(poseidon::Core* core, rhea::ImageResource* img) {
-            auto* gt = getOrCreate(core, img);
+        poseidon::Texture* getPoseidonTexture(poseidon::Core* core, rhea::ImageResource* img, ColorSpace color_space) {
+            auto* gt = getOrCreate(core, img, color_space);
             return gt ? (poseidon::Texture*)gt->get() : nullptr;
         }
 
@@ -27,7 +30,22 @@ namespace rhea::client {
         void clear();
 
     private:
-        std::unordered_map<std::string, std::unique_ptr<GraphicsTexture>> m_cache;
+        struct CacheKey {
+            std::string name;
+            ColorSpace color_space;
+
+            bool operator==(const CacheKey& other) const {
+                return name == other.name && color_space == other.color_space;
+            }
+        };
+        struct CacheKeyHash {
+            std::size_t operator()(const CacheKey& key) const {
+                const auto name_hash = std::hash<std::string>{}(key.name);
+                const auto color_space_hash = std::hash<ColorSpace>{}(key.color_space);
+                return name_hash ^ (color_space_hash << 1);
+            }
+        };
+        std::unordered_map<CacheKey, std::unique_ptr<GraphicsTexture>, CacheKeyHash> m_cache;
     };
 }
 #endif // !RHEA_TEXTUREGPUCACHE_H

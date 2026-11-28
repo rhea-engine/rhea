@@ -27,11 +27,18 @@ namespace rhea
 		Fragment
 	};
 
+	enum class ColorSpace
+	{
+		Linear,
+		Srgb
+	};
+
 	struct TextureSlotDesc
 	{
 		std::string propertyName;   // e.g. "BASECOLOR"
 		std::string shaderName;     // e.g. "BaseColorTexture"
-		int slot;                   // e.g. 0
+		int slot = 0;              
+		ColorSpace colorSpace = ColorSpace::Linear;
 	};
 
 	class Shader : public Unit

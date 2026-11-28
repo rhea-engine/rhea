@@ -150,6 +150,28 @@ float3 ComputePbrLighting(float4 P, float3 N, float3 baseColor, float2 roughness
     return result;
 }
 
+float LinearToSrgb(float value)
+{
+    value = saturate(value);
+    return value <= 0.0031308f
+        ? 12.92f * value
+        : 1.055f * pow(value, 1.0f / 2.4f) - 0.055f;
+}
+
+float SrgbToLinear(float value)
+{
+    return value <= 0.04045f
+        ? value / 12.92f
+        : pow((value + 0.055f) / 1.055f, 2.4f);
+}
+
+float3 SrgbToLinear(float3 color)
+{
+    return float3(
+        SrgbToLinear(color.r),
+        SrgbToLinear(color.g),
+        SrgbToLinear(color.b));
+}
 
 float4 PShader(VS_OUTPUT input, bool is_front_face : SV_IsFrontFace) : SV_TARGET
 {
@@ -171,12 +193,23 @@ float4 PShader(VS_OUTPUT input, bool is_front_face : SV_IsFrontFace) : SV_TARGET
     if (double_sided > 0.0f && !is_front_face)
         finalNormal = -finalNormal;
     
+    //float3 baseColor = mat_diffuse.rgb * SrgbToLinear(diffuseSample.rgb);
     float3 baseColor = mat_diffuse.rgb * diffuseSample.rgb;
     // glTF packs roughness in green and metallic in blue.
     float2 roughnessMetallic = mat_pbr.xy * MetallicRoughnessTexture.Sample(ObjSamplerState, input.tex).gb;
     float3 finalColor = ComputePbrLighting(input.positionWS, finalNormal, baseColor, roughnessMetallic);
     
-    finalColor += mat_emissive.rgb * EmissiveTexture.Sample(ObjSamplerState, input.tex).rgb;
-
-    return float4(finalColor, diffuseSample.a);
+    float metallic = saturate(roughnessMetallic.y);
+    float3 f0 = lerp(float3(0.04f, 0.04f, 0.04f), baseColor, metallic);
+    finalColor += f0 * (0.9f * ambient.rgb);
+    float3 emissiveSample = EmissiveTexture.Sample(ObjSamplerState, input.tex).rgb;
+    //finalColor += mat_emissive.rgb * SrgbToLinear(emissiveSample);
+    finalColor += mat_emissive.rgb * emissiveSample;
+    
+    //return float4(finalColor, diffuseSample.a);
+    return float4(
+    LinearToSrgb(finalColor.r),
+    LinearToSrgb(finalColor.g),
+    LinearToSrgb(finalColor.b),
+    diffuseSample.a);
 }

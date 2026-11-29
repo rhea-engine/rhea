@@ -45,7 +45,7 @@ namespace rhea
 
 	private:
 		float m_vertical_fov_degrees = 45.0f;
-		enum class CameraForwardAxis m_forward_axis = CameraForwardAxis::PositiveZ;
+		CameraForwardAxis m_forward_axis = CameraForwardAxis::PositiveZ;
 		float m_near_clip = 0.1f;
 		float m_far_clip = 1000.0f;
 		bool m_has_far_clip = false;

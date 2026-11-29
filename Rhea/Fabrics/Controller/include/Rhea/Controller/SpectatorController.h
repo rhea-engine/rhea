@@ -29,6 +29,7 @@ namespace rhea
 
 		void ready() override;
 
+		void onActivate() override;
 		void onDeactivate() override;
 
 		void setCamera(Camera* camera);
@@ -43,11 +44,17 @@ namespace rhea
 		void onFrame(float delta) override;
 
 		// input event handler
+		bool onUnhandledInput(Event* ev, Unit* unit) override;
 		bool onInput(Event* ev, Unit* unit);
 
 		math::Vector3 getFollowOffset() const { return m_follow_offset; }
 
 		bool setCameraWorldPose(const Position& pose) override;
+
+		// note: his has to be called before the controller is activated, otherwise it will be ignored
+		void enableOrbit(bool enabled) { m_orbit_enabled = enabled; }
+		bool isOrbitEnabled() const { return m_orbit_enabled; }
+		void recenterOrbit();
 
 	protected:
 		Camera* m_view;
@@ -57,6 +64,8 @@ namespace rhea
 		math::Vector3 m_follow_offset;
 
 		void updateCamera(float delta);
+		bool orbitCamera(float dx, float dy);
+		void updateOrbitRecenter(float delta);
 
 		math::Vector3 getCameraLocalOffset() const;
 
@@ -75,6 +84,14 @@ namespace rhea
 		float m_zoom_min = 0.5f;
 		float m_zoom_max = 12.0f;
 		float m_zoom_step = 0.5f;
+
+		bool m_orbit_enabled = false;
+		float m_orbit_yaw = 0.0f;
+		float m_orbit_pitch = 0.0f;
+		bool m_orbit_dragging = false;
+		int m_orbit_mouse_x = 0;
+		int m_orbit_mouse_y = 0;
+		bool m_orbit_recentering = false;
 	};
 }
 

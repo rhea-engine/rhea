@@ -39,7 +39,7 @@ namespace rhea
 		// Controller functions
 
 		// input event handler
-		bool onInput(Event* ev, Unit* unit);
+		virtual bool onUnhandledInput(Event* ev, Unit* unit);
 
 		void onFrame(float delta) override {};
 

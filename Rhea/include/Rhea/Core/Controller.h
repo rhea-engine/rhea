@@ -24,10 +24,7 @@ namespace rhea
 		Controller(std::string path_name, std::string type_name) :
 			m_target(NULL),
 			ActiveUnit(path_name, type_name)
-		{}
-		
-		// handle input event (after Input Map was applied)
-		virtual bool onInput(Event* ev, Unit* unit) = 0;
+		{}		
 
 		// set the controlled unit
 		virtual void connect(Item* target) { m_target = target; }

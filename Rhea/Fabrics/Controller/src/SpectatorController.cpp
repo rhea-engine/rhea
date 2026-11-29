@@ -14,7 +14,9 @@
 #include <Psio/Log.h>
 #include <Rhea/Physics/PhysicsService.h>
 #include <Rhea/Physics/PhysicsManagerService.h>
+#include <Math/Math.h>
 #include <algorithm>
+#include <cmath>
 
 namespace rhea
 {
@@ -31,34 +33,53 @@ namespace rhea
 		BasicController::setup(app, attributes, values);
 
 		m_side_step = getValue("side_step", 0.5f);
+		m_orbit_enabled = getValue("orbit_enabled", false);
+	}
+
+	void SpectatorController::onActivate()
+	{
+		BasicController::onActivate();
+		if (m_orbit_enabled) {
+			// register event handler for input
+			if (!m_app->getUnitTree()->hasEventHandler("input", this)) {
+				m_app->getUnitTree()->registerEventHandler("input", this, [this](Event* e, Unit* u) {
+					return onInput(e, u);
+					});
+			}
+		}
 	}
 
 	void SpectatorController::onDeactivate()
 	{
 		setCamera(nullptr);
-		BasicController::onDeactivate();		
+		BasicController::onDeactivate();
+		if (m_orbit_enabled && m_app->getUnitTree()->hasEventHandler("input", this)) {
+			m_app->getUnitTree()->unregisterEventHandler("input", this);
+		}
 	}
 
-	bool SpectatorController::onInput(Event* ev, Unit* unit)
+	bool SpectatorController::onUnhandledInput(Event* ev, Unit* unit)
 	{
 		// safety check
 		if (!m_target)
 			return false;
 
-		EventInput* e = (EventInput*)ev;
-		InputEventType id = e->getEvent().type;
+		EventInput* e = (EventInput*)ev;		
+		const auto& input_event = e->getEvent();
 
 		// handle actions for the camera (if the camera moves independend of the target)
 
 		if (e->isAction("cam_move_left")) {
 			m_camera_slide = -m_side_step;
+			m_orbit_recentering = false;
 		}
 		else if (e->isAction("cam_move_right")) {
 			m_camera_slide = m_side_step;
+			m_orbit_recentering = false;
 		}
-		else if (id == InputEventType::MouseWheel) {
+		else if (input_event.type == InputEventType::MouseWheel) {
 			// mouse wheel zoom
-			float wheel = static_cast<float>(e->getEvent().wheelY);
+			float wheel = static_cast<float>(input_event.wheelY);
 
 			if (wheel != 0.0f)
 			{
@@ -68,9 +89,51 @@ namespace rhea
 				m_zoom_distance = std::clamp(m_zoom_distance + direction * m_zoom_step, m_zoom_min, m_zoom_max);
 			}
 		}
+		else if (m_orbit_enabled && m_view && !m_orbit_dragging &&
+			!e->getTarget() && input_event.isMousePressed(MouseButton::Left)) {
+			// start orbit drag
+			m_orbit_dragging = true;
+			m_orbit_mouse_x = input_event.x;
+			m_orbit_mouse_y = input_event.y;
+			m_orbit_recentering = false;
+			ev->stopPropagation();
+			return false;
+		}
+		return BasicController::onUnhandledInput(ev, unit);
+	}
 
-		//BasicController::onInput(action, evt);
-		return BasicController::onInput(ev, unit);
+	bool SpectatorController::orbitCamera(float dx, float dy)
+	{
+		if (dx == 0.0f && dy == 0.0f)
+			return false;
+
+		constexpr float radians_per_pixel = 0.005f;
+		constexpr float max_pitch = 85.0f * math::degToRad;
+		m_orbit_yaw = std::remainder(m_orbit_yaw - dx * radians_per_pixel, 2.0f * math::pi);
+		m_orbit_pitch = std::clamp(m_orbit_pitch + dy * radians_per_pixel, -max_pitch, max_pitch);
+		return true;
+	}
+
+	bool SpectatorController::onInput(Event* ev, Unit*)
+	{
+		if (!m_orbit_dragging)
+			return false;
+
+		const auto& input_event = static_cast<EventInput*>(ev)->getEvent();
+		if (!m_orbit_enabled || !m_target || !m_view || input_event.isMouseReleased(MouseButton::Left)) {
+			m_orbit_dragging = false;
+			return false;
+		}
+		if (!input_event.isMouseMoved())
+			return false;
+
+		const int dx = input_event.x - m_orbit_mouse_x;
+		const int dy = input_event.y - m_orbit_mouse_y;
+		m_orbit_mouse_x = input_event.x;
+		m_orbit_mouse_y = input_event.y;
+		if (orbitCamera(static_cast<float>(dx), static_cast<float>(dy)))
+			ev->stopPropagation();
+		return false;
 	}
 
 	void SpectatorController::ready()
@@ -94,6 +157,12 @@ namespace rhea
 
 	void SpectatorController::setCamera(Camera* camera)
 	{
+		if (m_view != camera) {
+			m_orbit_dragging = false;
+			m_orbit_yaw = 0.0f;
+			m_orbit_pitch = 0.0f;
+			m_orbit_recentering = false;
+		}
 		if (m_view)
 			m_view->unregisterEventHandler("delete", this);
 		m_view = camera;
@@ -101,6 +170,7 @@ namespace rhea
 			m_view->registerEventHandler("delete", this, [this](Event*, Unit*) {
 			// targets gets destroyed
 			m_view = nullptr;
+			m_orbit_dragging = false;
 			return false;
 				});
 	}
@@ -129,11 +199,29 @@ namespace rhea
 		Position camera_world_pose;
 		math::Vector3 camera_world;
 		math::Vector3 camera_pivot;
+		math::Vector3 orbit_direction;
 
 		// camera zoom
 		const math::Vector3 local_offset = getCameraLocalOffset();
 
-		if (m_follow_rotation) {		
+		if (m_orbit_enabled) {
+			math::Vector3 follow_arm(m_follow_offset.x, 0.0f, m_follow_offset.z);
+			if (follow_arm == math::Vector3::ZERO)
+				follow_arm = -math::Vector3::UNIT_Z;
+			if (m_follow_rotation)
+				follow_arm = target_rot * follow_arm;
+
+			// Apply the mouse yaw relative to the current follow direction.
+			const float yaw = std::atan2(follow_arm.x, follow_arm.z) + m_orbit_yaw;
+			const float sin_yaw = std::sin(yaw);
+			const float cos_yaw = std::cos(yaw);
+			const float horizontal = std::cos(m_orbit_pitch);
+			orbit_direction = math::Vector3(horizontal * sin_yaw, std::sin(m_orbit_pitch), horizontal * cos_yaw);
+			const math::Vector3 camera_right(-cos_yaw, 0.0f, sin_yaw);
+			camera_pivot = target_world + math::Vector3(0.0f, m_follow_offset.y, 0.0f);
+			camera_world = camera_pivot + orbit_direction * m_zoom_distance + camera_right * m_camera_slide;
+		}
+		else if (m_follow_rotation) {
 			// Both the follow position and the collision pivot are expressed in
 			// target-local space when the camera follows the target rotation.
 			camera_world = target_world + target_rot * local_offset;
@@ -162,7 +250,15 @@ namespace rhea
 			}
 		}
 
-		if (m_follow_rotation) {
+		if (m_orbit_enabled) {
+			// Keep aiming along the requested arm even if collision puts the camera at the pivot.
+			const math::Vector3 forward = desired_distance > 0.0f ? -direction : -orbit_direction;
+			const math::Vector3 right = math::Vector3::UNIT_Y.crossProduct(forward).normalizedCopy();
+			const math::Vector3 up = forward.crossProduct(right);
+			camera_world_pose.setOrientation(math::Quaternion(right, up, forward) * getCameraAxisRotation(m_view));
+			camera_world_pose.setPosition(camera_world);
+		}
+		else if (m_follow_rotation) {
 			// Change position vector based on target's orientation & scale			
 			camera_world_pose.setOrientation(target_rot * getCameraAxisRotation(m_view));
 			camera_world_pose.setPosition(camera_world);
@@ -177,7 +273,7 @@ namespace rhea
 
 	bool SpectatorController::setCameraWorldPose(const Position& pose)
 	{
-		if (!m_target || !m_view || !m_follow_rotation)
+		if (!m_target || !m_view || !m_follow_rotation || m_orbit_enabled)
 			return false;
 
 		const auto target_rotation = pose.getRotation() * getCameraAxisRotation(m_view);
@@ -192,10 +288,37 @@ namespace rhea
 		return true;
 	}
 
+	void SpectatorController::recenterOrbit()
+	{
+		if (m_orbit_enabled && !m_orbit_dragging)
+			m_orbit_recentering = true;
+	}
+
+	void SpectatorController::updateOrbitRecenter(float delta)
+	{
+		if (!m_orbit_recentering)
+			return;
+
+		constexpr float speed = 10.0f;
+		constexpr float angle_epsilon = 0.1f * math::degToRad;
+		const float remaining = std::exp(-speed * delta);
+
+		m_orbit_yaw *= remaining;
+		m_orbit_pitch *= remaining;
+
+		if (std::abs(m_orbit_yaw) < angle_epsilon &&
+			std::abs(m_orbit_pitch) < angle_epsilon) {
+			m_orbit_yaw = 0.0f;
+			m_orbit_pitch = 0.0f;
+			m_orbit_recentering = false;
+		}
+	}
+
 	void SpectatorController::onFrame(float delta)
 	{
 		BasicController::onFrame(delta);
 		updateCamera(delta);
+		updateOrbitRecenter(delta);
 	}
 
 	void SpectatorController::setPosition(math::Vector3 position)

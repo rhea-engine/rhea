@@ -29,7 +29,7 @@ namespace rhea
 			m_up_step = values["up_step"].toFloat();
 	}
 
-	bool BasicController::onInput(Event* ev, Unit* unit)
+	bool BasicController::onUnhandledInput(Event* ev, Unit* unit)
 	{
 		// safety check
 		if (!m_target)
@@ -193,7 +193,7 @@ namespace rhea
 	{
 		if (!m_app->getUnitTree()->hasEventHandler("unhandled_input", this))
 			m_app->getUnitTree()->registerEventHandler("unhandled_input", this, [this](Event* e, Unit* u) {
-				return onInput(e, u);
+				return onUnhandledInput(e, u);
 			});
 	}
 

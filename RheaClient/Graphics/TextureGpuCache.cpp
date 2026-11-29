@@ -9,18 +9,21 @@
 #include <Psio/Log.h>
 
 namespace rhea::client {
-    GraphicsTexture* TextureGpuCache::getOrCreate(poseidon::Core* core, rhea::ImageResource* img)
+    GraphicsTexture* TextureGpuCache::getOrCreate(poseidon::Core* core, rhea::ImageResource* img, ColorSpace color_space)
     {
         if (!core || !img) return nullptr;
 
-        auto key = img->getPath();
+        CacheKey key = {
+            img->getPath(),
+            color_space
+        };
         auto it = m_cache.find(key);
         if (it != m_cache.end()) {
             // Return the pointer to the cache entry
             return it->second.get();
         }
 
-        auto elem = std::make_unique<GraphicsTexture>(core, img->getTextureType(), img->getNumImages());       
+        auto elem = std::make_unique<GraphicsTexture>(core, img->getTextureType(), img->getNumImages(), color_space);       
 
 
         if (img->getNumImages() == 1) {
@@ -54,7 +57,7 @@ namespace rhea::client {
                     LOG(LOG_ERROR) << "TextureGpuCache::getOrCreate: image[" << index << "] is not an ImageResource " << img->getPath();
                     return nullptr;
                 }
-                GraphicsTexture* childTex = getOrCreate(core, child_res);
+                GraphicsTexture* childTex = getOrCreate(core, child_res, color_space);
                 if (!childTex) {
                     LOG(LOG_ERROR) << "TextureGpuCache::getOrCreate: child texture build failed for index " << index << " of " << img->getPath();
                     return nullptr;

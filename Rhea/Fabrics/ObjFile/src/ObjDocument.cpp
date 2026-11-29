@@ -669,9 +669,9 @@ namespace rhea
 
 					tangent = (edge1 * deltaUV2.y - edge2 * deltaUV1.y) * f;
 
-					v1->tangent += tangent;
-					v2->tangent += tangent;
-					v3->tangent += tangent;
+					v1->tangent += math::Vector4{ tangent.x, tangent.y, tangent.z, 0.0f };
+					v2->tangent += math::Vector4{ tangent.x, tangent.y, tangent.z, 0.0f };
+					v3->tangent += math::Vector4{ tangent.x, tangent.y, tangent.z, 0.0f };
 				}
 			}
 

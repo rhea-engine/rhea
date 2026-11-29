@@ -11,6 +11,12 @@
 
 namespace hippios
 {
+	enum class ColorSpace
+	{
+		Linear,
+		Srgb
+	};
+
 	struct TextureDesc
 	{
 		enum class TextureType
@@ -29,6 +35,7 @@ namespace hippios
 		uint32_t height;
 		uint32_t depth;
 		uint32_t array_size;
+		ColorSpace color_space = ColorSpace::Linear;
 	};
 }
 #endif // !HIPPIOS_TEXTURE_DESC_H

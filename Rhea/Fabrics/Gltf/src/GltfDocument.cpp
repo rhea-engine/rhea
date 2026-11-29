@@ -23,6 +23,7 @@
 #undef max
 #include <algorithm>
 #include <unordered_set>
+#include <MikkTSpace/mikktspace.h>
 
 #define MAX_BONES 100
 
@@ -585,6 +586,7 @@ namespace rhea
 			const float* positions = nullptr;
 			const float* normals = nullptr;
 			const float* texcoords = nullptr;
+			const float* tangents = nullptr;
 			size_t vertex_count = 0;
 
 			// position
@@ -614,6 +616,16 @@ namespace rhea
 				normals = reinterpret_cast<const float*>(&normal_buffer.data[normal_accessor.byteOffset + normal_bufferView.byteOffset]);
 			}
 
+			// tangents
+
+			if (primitive.attributes.find("TANGENT") != primitive.attributes.end()) {
+				int tangent_index = primitive.attributes.find("TANGENT")->second;
+				const tinygltf::Accessor& tangent_accessor = m_model.accessors[tangent_index];
+				const tinygltf::BufferView& tangent_bufferView = m_model.bufferViews[tangent_accessor.bufferView];
+				const tinygltf::Buffer& tangent_buffer = m_model.buffers[tangent_bufferView.buffer];
+				tangents = reinterpret_cast<const float*>(&tangent_buffer.data[tangent_accessor.byteOffset + tangent_bufferView.byteOffset]);
+			}
+
 			// texcoords
 
 			if (primitive.attributes.find("TEXCOORD_0") != primitive.attributes.end()) {
@@ -639,11 +651,12 @@ namespace rhea
 				weightAccessor = &m_model.accessors[weights->second];
 			}
 
+			std::vector<Vertex> source_vertices;
 			for (int j = 0; j < vertex_count; j++) {
 				vertex.position.x = positions[j * 3 + 0];
 				vertex.position.y = positions[j * 3 + 1];
 				vertex.position.z = positions[j * 3 + 2];
-				
+
 				aabb.expand(vertex.position);
 
 				if (normals) {
@@ -652,17 +665,143 @@ namespace rhea
 					vertex.normal.z = normals[j * 3 + 2];
 				}
 
+				if (tangents) {
+					vertex.tangent.x = tangents[j * 4 + 0];
+					vertex.tangent.y = tangents[j * 4 + 1];
+					vertex.tangent.z = tangents[j * 4 + 2];
+					vertex.tangent.w = tangents[j * 4 + 3];
+				}
+
 				if (texcoords) {
 					vertex.uv.x = texcoords[j * 2 + 0];
 					vertex.uv.y = texcoords[j * 2 + 1];
 				}
+
+				source_vertices.push_back(vertex);
+			}
+
+			const auto& index_accessor = m_model.accessors[primitive.indices];
+			const auto indices = ExtractIndices(index_accessor);
+
+			for (const auto index : indices) {
+				if (index >= source_vertices.size())
+					return false;
+			}
+
+			struct TargetVertex {
+				Vertex vertex;
+				std::size_t source_index;
+			};
+
+			std::vector<TargetVertex> target_vertices;
+			std::vector<std::uint32_t> target_indices;
+			target_indices.reserve(indices.size());
+
+			const tinygltf::Material* source_material = nullptr;
+			if (primitive.material >= 0 &&
+				static_cast<std::size_t>(primitive.material) < m_model.materials.size()) {
+				source_material = &m_model.materials[primitive.material];
+			}
+
+			const bool generate_tangents =
+				!skinned && !tangents && normals && texcoords &&
+				primitive.mode == TINYGLTF_MODE_TRIANGLES &&
+				!indices.empty() && indices.size() % 3 == 0 &&
+				source_material && source_material->normalTexture.index >= 0 &&
+				source_material->normalTexture.texCoord == 0;
+
+			bool generated_tangents = false;
+			std::vector<math::Vector4> corner_tangents;
+
+			if (generate_tangents) {
+				corner_tangents.resize(indices.size());
+
+				struct TangentInput {
+					const std::vector<Vertex>& vertices;
+					const std::vector<unsigned long>& indices;
+					std::vector<math::Vector4>& tangents;
+
+					const Vertex& getVertex(int face, int corner) const {
+						return vertices[indices[static_cast<std::size_t>(face) * 3 + corner]];
+					}
+				};
+
+				TangentInput input{ source_vertices, indices, corner_tangents };
+				SMikkTSpaceInterface callbacks{};
+
+				callbacks.m_getNumFaces = [](const SMikkTSpaceContext* context) {
+					const auto& input = *static_cast<const TangentInput*>(context->m_pUserData);
+					return static_cast<int>(input.indices.size() / 3);
+					};
+				callbacks.m_getNumVerticesOfFace = [](const SMikkTSpaceContext*, int) {
+					return 3;
+					};
+				callbacks.m_getPosition = [](const SMikkTSpaceContext* context, float out[], int face, int corner) {
+					const auto& input = *static_cast<const TangentInput*>(context->m_pUserData);
+					const auto& position = input.getVertex(face, corner).position;
+					out[0] = position.x;
+					out[1] = position.y;
+					out[2] = position.z;
+					};
+				callbacks.m_getNormal = [](const SMikkTSpaceContext* context, float out[], int face, int corner) {
+					const auto& input = *static_cast<const TangentInput*>(context->m_pUserData);
+					const auto& normal = input.getVertex(face, corner).normal;
+					out[0] = normal.x;
+					out[1] = normal.y;
+					out[2] = normal.z;
+					};
+				callbacks.m_getTexCoord = [](const SMikkTSpaceContext* context, float out[], int face, int corner) {
+					const auto& input = *static_cast<const TangentInput*>(context->m_pUserData);
+					const auto& uv = input.getVertex(face, corner).uv;
+					out[0] = uv.x;
+					out[1] = uv.y;
+					};
+				callbacks.m_setTSpaceBasic = [](const SMikkTSpaceContext* context, const float tangent[],
+					float sign, int face, int corner) {
+						auto& input = *static_cast<TangentInput*>(context->m_pUserData);
+						const auto corner_index = static_cast<std::size_t>(face) * 3 + corner;
+						input.tangents[corner_index] = math::Vector4{
+							tangent[0], tangent[1], tangent[2], -sign
+						};
+					};
+
+				SMikkTSpaceContext context{ &callbacks, &input };
+				generated_tangents = genTangSpaceDefault(&context) != 0;
+			}
+
+			const auto base_vertex = vertices->size();
+
+			if (generated_tangents) {
+				target_vertices.reserve(indices.size());
+				for (std::size_t corner = 0; corner < indices.size(); ++corner) {
+					const auto source_index = indices[corner];
+					Vertex target_vertex = source_vertices[source_index];
+					target_vertex.tangent = corner_tangents[corner];
+
+					target_vertices.push_back({ target_vertex, source_index });
+					target_indices.push_back(static_cast<std::uint32_t>(base_vertex + corner));
+				}
+			}
+			else {
+				target_vertices.reserve(source_vertices.size());
+				for (std::size_t j = 0; j < source_vertices.size(); ++j) {
+					target_vertices.push_back({ source_vertices[j], j });
+				}
+				for (const auto index : indices) {
+					target_indices.push_back(static_cast<std::uint32_t>(base_vertex + index));
+				}
+			}
+
+			for (const auto& target : target_vertices) {
+			    const Vertex& vertex = target.vertex;
+				const std::size_t j = target.source_index;
 
 				if (!skinned) {
 					VertexBufferStandard::VertexStandard v;
 					v.position = vertex.position;
 					v.normal = vertex.normal;
 					v.texcoord = vertex.uv;
-					v.tangent = { 0.0f, 0.0f, 0.0f };
+					v.tangent = vertex.tangent;
 					//vertices->push_back((float*)&v);
 					((VertexBufferStandard*)vertices)->push_back(v);
 				}
@@ -671,7 +810,7 @@ namespace rhea
 					v.position = vertex.position;
 					v.normal = vertex.normal;
 					v.texcoord = vertex.uv;
-					v.tangent = { 0.0f, 0.0f, 0.0f };
+					v.tangent = vertex.tangent;
 					for (int b = 0; b < 4; ++b) {
 						v.jointIndices[b] = 0; // Default to first joint
 						v.weights[b] = (b == 0) ? 1.0f : 0.0f; // Full influence from the first joint
@@ -775,11 +914,7 @@ namespace rhea
 				if (!mat && material_set.materials.size() > 0)
 					// still no material - try index 0 for default material
 					mat = material_set.materials[0];				
-
-				auto indices = ExtractIndices(index_accessor);
-				// Umwandlung von std::vector<unsigned long> zu std::vector<uint32_t>
-				std::vector<uint32_t> indices_uint32(indices.begin(), indices.end());
-				destination->addSubmesh(mat, indices_uint32);
+				destination->addSubmesh(mat, target_indices);
 			}
 		}
 		destination->setLocalBounds(aabb);
@@ -852,8 +987,8 @@ namespace rhea
 			return m_app->getUnitTree()->resolve(m_shader_ref);
 
 		const std::string shader_id = skinned
-			? "//rhea/shaders/skeletal"
-			: "//rhea/shaders/standard";
+			? "//rhea/shaders/pbr_skeletal"
+			: "//rhea/shaders/pbr";
 
 		return m_app->getUnitTree()->resolve(Ref<Shader>(shader_id));
 	}
@@ -878,6 +1013,8 @@ namespace rhea
 		const int specular_id = shader->getInputSlotId("SPECULAR");
 		const int emissive_id = shader->getInputSlotId("EMISSIVE");
 		const int shininess_id = shader->getInputSlotId("SHININESS");
+		const int roughness_id = shader->getInputSlotId("ROUGHNESS");
+		const int metallic_id = shader->getInputSlotId("METALLIC");
 
 		std::string suffix = skinned ? "_skinned" : "_static";
 
@@ -901,6 +1038,13 @@ namespace rhea
 
 			if (shininess_id >= 0)
 				fallback->setFloat(shininess_id, 1.0f);
+
+			if (roughness_id >= 0)
+				fallback->setFloat(roughness_id, 1.0f);
+
+			if (metallic_id >= 0)
+				fallback->setFloat(metallic_id, 1.0f);
+
 			addChild(fallback);
 			material_set.fallback = fallback;
 		}
@@ -908,8 +1052,9 @@ namespace rhea
 		// prepare materials
 
 		const int basecolor_id = shader->getTextureSlotId("BASECOLOR");
-		const int normal_id = shader->getTextureSlotId("NORMAL");
+		const int normal_id = shader->getTextureSlotId("NORMALMAP");
 		const int emissive_texture_id = shader->getTextureSlotId("EMISSIVE");
+		const int metallic_roughness_id = shader->getTextureSlotId("METALLICROUGHNESS");
 
 		// create the materials from gltf file
 		for (const auto& material : m_model.materials) {
@@ -939,6 +1084,24 @@ namespace rhea
 				(float)material.emissiveFactor[2]
 			);
 			mat->setColor(emissive_id, emmissive);
+
+			mat->setFloat(roughness_id, static_cast<float>(material.pbrMetallicRoughness.roughnessFactor));
+			mat->setFloat(metallic_id, static_cast<float>(material.pbrMetallicRoughness.metallicFactor));
+
+			const auto& metallic_roughness = material.pbrMetallicRoughness.metallicRoughnessTexture;
+			if (metallic_roughness_id >= 0 && metallic_roughness.index >= 0 &&
+				static_cast<size_t>(metallic_roughness.index) < m_model.textures.size()) {
+				if (metallic_roughness.texCoord == 0) {
+					const int image_index = m_model.textures[metallic_roughness.index].source;
+					const auto image = m_images.find(image_index);
+					if (image != m_images.end())
+						mat->setTexture(metallic_roughness_id, image->second);
+				}
+				else {
+					LOG(LOG_WARNING) << "glTF metallic-roughness texture requires unsupported TEXCOORD_"
+						<< metallic_roughness.texCoord << " for material " << material.name;
+				}
+			}
 
 			// file baseColor texture
 			if (material.pbrMetallicRoughness.baseColorTexture.index >= 0) {

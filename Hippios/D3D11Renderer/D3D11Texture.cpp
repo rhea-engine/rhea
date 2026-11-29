@@ -25,6 +25,8 @@ namespace hippios
 		desc.MipLevels = 1;
 		desc.ArraySize = m_desc.array_size;
 		desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+		if (tex_desc.color_space == ColorSpace::Srgb)
+			desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 		desc.SampleDesc.Count = 1;
 		desc.SampleDesc.Quality = 0;
 		desc.Usage = D3D11_USAGE_DEFAULT;

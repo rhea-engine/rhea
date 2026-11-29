@@ -97,6 +97,9 @@ namespace poseidon
 			float has_normal_map;
 			int num_textures;
 			float double_sided;
+			float roughness;
+			float metallic;
+			float padding[2];
 		} per_mat_buf;
 		hippios::GraphicsBuffer* m_material_buffer;
 		// VS Buffer

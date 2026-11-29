@@ -65,6 +65,9 @@ namespace poseidon
 		desc.type = hippios::TextureDesc::TextureType::TEXTURE_2D;
 		desc.depth = 1;
 		desc.array_size = 1;
+		desc.color_space = hippios::ColorSpace::Linear;
+		if (m_color_space == ColorSpace::Srgb)
+			desc.color_space = hippios::ColorSpace::Srgb;
 		m_hw_texture = m_renderer->createTexture(desc);
 	}
 }

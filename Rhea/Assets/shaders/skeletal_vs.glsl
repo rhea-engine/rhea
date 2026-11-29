@@ -3,7 +3,7 @@
 layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec3 a_normal;
 layout(location = 2) in vec2 a_texcoord;
-layout(location = 3) in vec3 a_tangent;
+layout(location = 3) in vec4 a_tangent;
 layout(location = 4) in uvec4 a_jointIndices;
 layout(location = 5) in vec4 a_jointWeights;
 
@@ -13,6 +13,7 @@ layout(std140) uniform cbPerFrame
     mat4 P;
     mat4 VP;
     vec4 cameraPosition;
+    vec4 frameTime;
 };
 
 layout(std140) uniform cbPerObject
@@ -62,10 +63,10 @@ void main()
         + (mat3(boneMatrices[j3]) * a_normal) * w.w;
 
     vec3 skinnedTangent =
-          (mat3(boneMatrices[j0]) * a_tangent) * w.x
-        + (mat3(boneMatrices[j1]) * a_tangent) * w.y
-        + (mat3(boneMatrices[j2]) * a_tangent) * w.z
-        + (mat3(boneMatrices[j3]) * a_tangent) * w.w;
+          (mat3(boneMatrices[j0]) * a_tangent.xyz) * w.x
+        + (mat3(boneMatrices[j1]) * a_tangent.xyz) * w.y
+        + (mat3(boneMatrices[j2]) * a_tangent.xyz) * w.z
+        + (mat3(boneMatrices[j3]) * a_tangent.xyz) * w.w;
 
     vec4 worldPos = world_matrix * skinnedPosition;
     gl_Position = VP * worldPos;

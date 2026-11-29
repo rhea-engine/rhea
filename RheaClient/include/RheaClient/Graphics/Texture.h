@@ -13,6 +13,7 @@
 #include <Psio/Image/Image.h>
 #include <Poseidon/Core.h>
 #include <Rhea/Resources/ImageResource.h>
+#include <Rhea/Core/Shader.h>
 
 namespace rhea
 {
@@ -24,7 +25,7 @@ namespace rhea::client {
 	class GraphicsTexture
 	{
 	public:
-		GraphicsTexture(poseidon::Core* core, rhea::ImageResource::TextureType texture_type, int num_textures);
+		GraphicsTexture(poseidon::Core* core, rhea::ImageResource::TextureType texture_type, int num_textures, rhea::ColorSpace color_space);
 
 		// create a texture from buffer
 		poseidon::Texture* createTexture(int index, unsigned char* buf, size_t buflen);
@@ -39,6 +40,7 @@ namespace rhea::client {
 		poseidon::Core* m_core;
 		poseidon::Texture* m_img;
 		rhea::ImageResource::TextureType m_type;
+		rhea::ColorSpace m_color_space;
 	};
 }
 

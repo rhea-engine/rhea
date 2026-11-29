@@ -396,10 +396,12 @@ namespace rhea::client {
 
 		// load shaders
 		res_list.push("standard_shader", "//rhea/shaders/standard.shader", "//meworla/shader");
+		res_list.push("pbr_shader", "//rhea/shaders/pbr.shader", "//meworla/shader");
 		res_list.push("widget_shader", "//rhea/shaders/widget.shader", "//meworla/shader");
 		res_list.push("text_shader", "//rhea/shaders/text.shader", "//meworla/shader");
 		res_list.push("terrain_shader", "//rhea/shaders/terrain.shader", "//meworla/shader");
 		res_list.push("skeletal_shader", "//rhea/shaders/skeletal.shader", "//meworla/shader");
+		res_list.push("pbr_skeletal_shader", "//rhea/shaders/pbr_skeletal.shader", "//meworla/shader");
 		res_list.push("lines_shader", "//rhea/shaders/lines.shader", "//meworla/shader");
 
 		// skybox		

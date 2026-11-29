@@ -18,3 +18,11 @@ target_include_directories(RheaThirdPartyTinyGltf INTERFACE
 target_link_libraries(RheaThirdPartyTinyGltf INTERFACE
   Meworla::StbImage
 )
+
+add_library(RheaThirdPartyMikktSpace STATIC MikkTSpace/mikktspace.c)
+add_library(Rhea::MikktSpace ALIAS RheaThirdPartyMikktSpace)
+
+target_include_directories(RheaThirdPartyMikktSpace PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+  $<INSTALL_INTERFACE:ThirdParty>
+)

@@ -79,7 +79,7 @@ namespace rhea
     MeshBuilder& MeshBuilder::addStandardVertex(const math::Vector3& position, const math::Vector3& normal, const math::Vector2& uv)
     {
         // initialize tangent safely
-        m_vertices.push_back({ position, normal, uv,  math::Vector3{0.0f, 0.0f, 0.0f} });
+        m_vertices.push_back({ position, normal, uv,  math::Vector4{0.0f, 0.0f, 0.0f, -1.0f} });
         return *this;
     }
 }

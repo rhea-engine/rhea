@@ -19,6 +19,13 @@ Files extracted from upstream source:
 	- upstream: https://github.com/syoyo/tinygltf
 	- License: MIT
 
+
+## MikkTSpace
+
+- upstream: https://github.com/mmikk/MikkTSpace
+- version: commit id: 3e895b4
+- License: public domain
+
 #
 # Dependencies
 #

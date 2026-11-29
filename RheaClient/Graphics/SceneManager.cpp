@@ -21,8 +21,12 @@
 #include <RheaClient/Graphics/GraphicsService.h>
 #include <Psio/Log.h>
 #include <Rhea/Core/Lighting.h>
+#include <Rhea/Application.h>
+#include <Rhea/UnitTree.h>
+#include <Rhea/Resources/CubeMap.h>
 
 namespace rhea::client {
+	
 	const std::vector<rhea::Item* >& SceneRenderState::getItems()
 	{
 		if (!m_items_valid) {
@@ -40,16 +44,7 @@ namespace rhea::client {
 			return false;
 		}
 
-		m_core = core;
-		if (auto* context = getRenderContext(core, "default")) {
-			// Reset on activation so a scene does not inherit the previous ambient light.
-			context->setAmbient(math::Color(0.0f, 0.0f, 0.0f, 1.0f));
-			scene->children([&](std::string&, rhea::Component* component) {
-				if (auto* lighting = doCast<rhea::Lighting>(component))
-					context->setAmbient(lighting->getAmbient());
-				return true;
-			});
-		}
+		m_core = core;		
 		auto* state = scene->getComponent<SceneRenderState>();
 		const bool first_initialization = state == nullptr;
 
@@ -67,5 +62,29 @@ namespace rhea::client {
 			return true;
 			});
 		return true;
+	}
+
+	bool GraphicsSceneManager::updateLighting(poseidon::Core* core, rhea::Scene* scene, poseidon::RenderContext* render_context)
+	{
+		bool has_lighting = false;
+		scene->children([&](std::string&, rhea::Component* component) {
+			auto* lighting = doCast<rhea::Lighting>(component);
+			if (!lighting)
+				return true;
+
+			has_lighting = true;
+			render_context->setAmbient(lighting->getAmbient());
+
+			const auto& environment_ref = lighting->getEnvironmentRef();
+			if (!environment_ref.empty()) {
+				auto* image = scene->getApplication()->getUnitTree()->resolve(environment_ref);
+				if (auto* cube_map = doCast<rhea::CubeMap>(image)) {
+					render_context->setEnvironmentMap(m_service->textureCache().getPoseidonTexture(core, cube_map, ColorSpace::Linear));
+				}
+			}
+
+			return true;
+			});
+		return has_lighting;
 	}
 }

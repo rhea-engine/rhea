@@ -15,6 +15,7 @@ namespace rhea
 	void CubeMap::setup(Application* app, std::unordered_map<std::string, std::string> attributes, std::unordered_map<std::string, Variant> values)
 	{
 		ImageResource::setup(app, attributes, values);
+		m_mip_refs.clear();
 
 		if (m_values.find("path") == m_values.end()) {
 
@@ -24,6 +25,21 @@ namespace rhea
 				else {
 					LOG(LOG_ERROR) << "CubeMap missing cubemap" << (i + 1) << " attribute.";
 				}
+
+			for (int mip = 1; ; ++mip) {
+				const auto key = "mip" + std::to_string(mip);
+				auto it = m_values.find(key);
+				if (it == m_values.end())
+					break;
+
+				auto& faces = m_mip_refs.emplace_back();
+				if (it->second.size() != faces.size()) {
+					LOG(LOG_ERROR) << "CubeMap " << key << " attribute must have 6 elements.";
+					break;
+				}
+				for (size_t face = 0; face < faces.size(); ++face)
+					faces[face].setId(it->second[face].toString());
+			}
 		}
 	}
 
@@ -40,6 +56,18 @@ namespace rhea
 					});
 			}
 		}
+		for (size_t mip = 0; mip < m_mip_refs.size(); ++mip) {
+			for (size_t face = 0; face < m_mip_refs[mip].size(); ++face) {
+				const auto& reference = m_mip_refs[mip][face];
+				if (!reference.empty()) {
+					references.push_back({
+						"mip" + std::to_string(mip + 1) + "_cubemap_" + std::to_string(face),
+						"//meworla/texture",
+						reference.id()
+						});
+				}
+			}
+		}
 		return references;
 	}
 
@@ -52,6 +80,12 @@ namespace rhea
 			if (!reference.empty())
 				normalizeReference(reference, context);
 		}
+		for (auto& faces : m_mip_refs) {
+			for (auto& reference : faces) {
+				if (!reference.empty())
+					normalizeReference(reference, context);
+			}
+		}
 	}
 
 	void CubeMap::instanceSetup(Component* source, Component* target, InstantiationContext& context)
@@ -62,6 +96,7 @@ namespace rhea
 		auto* target_cubemap = doCast<CubeMap>(target);
 
 		target_cubemap->m_cubemap_refs = source_cubemap->m_cubemap_refs;
+		target_cubemap->m_mip_refs = source_cubemap->m_mip_refs;
 	}
 
 	void CubeMap::ready()
@@ -101,5 +136,16 @@ namespace rhea
 		if (index < 0 || index >= m_images.size())
 			return nullptr;
 		return m_images[index];
+	}
+
+	Resource* CubeMap::getMipImage(int mip_level, int face_index)
+	{
+		if (mip_level == 0)
+			return getImage(face_index);
+		if (!m_setup || mip_level < 1 || mip_level >= getMipLevelCount() ||
+			face_index < 0 || face_index >= getNumImages())
+			return nullptr;
+
+		return m_app->getUnitTree()->resolve(m_mip_refs[mip_level - 1][face_index]);
 	}
 }

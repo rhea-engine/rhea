@@ -23,9 +23,11 @@ namespace hippios
 		virtual ~Texture() = default;
 
 		virtual void loadImpl(int index, unsigned int width, unsigned int height, unsigned char* image_data) = 0;
-		virtual void loadCubemapFace(int faceIndex, Texture* src_texture) = 0;
+		virtual bool loadCubemapFace(int mip, int faceIndex, Texture* src_texture) = 0;
 
 		TextureDesc& getDesc() { return m_desc; }
+
+		virtual void generateMipmaps() = 0;
 
 	protected:
 		TextureDesc m_desc;

@@ -11,6 +11,7 @@
 #include <Math/Color.h>
 
 #include <Rhea/Unit.h>
+#include <Rhea/Resources/ImageResource.h>
 
 namespace rhea
 {
@@ -26,13 +27,18 @@ namespace rhea
 		// setup
 		void setup(Application* app, std::unordered_map<std::string, std::string> attributes, std::unordered_map<std::string, Variant> values);
 
+		static void initializeType(simpleparser::Type* type);
+
 		// get ambient value
 		math::Color getAmbient() { return m_ambient; }
 		// set ambient value
 		void setAmbient(math::Color ambient) { m_ambient = ambient; }
 
+		const Ref<ImageResource>& getEnvironmentRef() const { return m_environment_ref; }
+
 	protected:
 		math::Color m_ambient;
+		Ref<ImageResource> m_environment_ref;
 	};
 }
 #endif // !RHEA_LIGHTING_H

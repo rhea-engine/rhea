@@ -343,6 +343,20 @@ namespace poseidon
 					}
 				}
 
+				// set environment map
+				const int environment_slot = mat->getShader()->getEnvironmentSlot();
+				if (environment_slot >= 0) {
+					auto* environment = context->getEnvironmentMap();
+					m_renderer->setTexture(environment ? environment->get_texture() : nullptr, environment_slot);
+				}
+
+				// set BRDF LUT
+				const int brdf_lut_slot = mat->getShader()->getBrdfLutSlot();
+				if (brdf_lut_slot >= 0) {
+					auto* brdf_lut = mat->getShader()->getBrdfLut();
+					m_renderer->setTexture(brdf_lut ? brdf_lut->get_texture() : nullptr, brdf_lut_slot);
+				}
+
 				// get scissor information for renderable and set scissor rect if needed
 				ClipRect scissor = renderable->scissorRect;
 				if (m_clip_enabled != renderable->scissorEnabled || 

@@ -23,6 +23,7 @@ namespace poseidon
 //	class Renderable;
 	class RenderQueue;
 	class RenderWorld;
+	class Texture;
 
 	using RenderNodeId = uint64_t;
 	constexpr RenderNodeId InvalidRenderNode = 0;
@@ -102,6 +103,9 @@ namespace poseidon
 		void setAmbient(math::Color ambient) { m_ambient = ambient; }
 		math::Color getAmbient() { return m_ambient; }
 
+		void setEnvironmentMap(poseidon::Texture* texture) { m_environment_map = texture; }
+		poseidon::Texture* getEnvironmentMap() { return m_environment_map; }
+
 		// render order mode
 		void setRenderOrderMode(RenderOrderMode mode) { m_render_order_mode = mode; }
 		RenderOrderMode getRenderOrderMode() { return m_render_order_mode; }	
@@ -124,6 +128,7 @@ namespace poseidon
 		std::vector<LightHandle> m_lights;
 		int m_stencil_state;
 		math::Color m_ambient;
+		poseidon::Texture* m_environment_map = nullptr;
 		hippios::ViewportDesc m_size;
 		RenderOrderMode m_render_order_mode = RenderOrderMode::Insertion;
 		

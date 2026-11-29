@@ -33,9 +33,7 @@ namespace rhea
 			return m_is_enabled;
 		}
 		// set if light is enabled in scene
-		void setEnabled(bool enabled) {
-			m_is_enabled = enabled;
-		}
+		void setEnabled(bool enabled);
 
 		// properties
 		void setAmbient(math::Color ambient) { m_ambient = ambient; }

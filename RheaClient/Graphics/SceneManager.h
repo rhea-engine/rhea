@@ -37,7 +37,7 @@ namespace rhea::client {
 			rhea::Component("scene_render_state", "//meworla/scenerenderstate")
 		{}
 
-		void invalidate() { m_items_valid = false; }
+		void invalidate() { m_items_valid = false; }		
 
 		const std::vector<rhea::Item* >& getItems(); // cached
 
@@ -55,7 +55,8 @@ namespace rhea::client {
 			m_core(nullptr)
 		{}
 
-		bool Ensure(poseidon::Core* core, rhea::Unit* unit);	
+		bool Ensure(poseidon::Core* core, rhea::Unit* unit);
+		bool updateLighting(poseidon::Core* core, rhea::Scene* scene, poseidon::RenderContext* render_context);
 
 		void onFrame(float delta) override {}
 	

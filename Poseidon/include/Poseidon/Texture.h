@@ -43,10 +43,14 @@ namespace poseidon
 		virtual bool load(int index, unsigned int width, unsigned int height, unsigned char* image_data);
 
 		// load an image from existing texture (not implemented for base class)
-		virtual bool load(int index, Texture* tex);
+		virtual bool load(int mip, int index, Texture* tex);
 
 		hippios::Texture* get_texture() { return m_hw_texture.get(); };
 		virtual void setNumImages(int num_images) {}
+		virtual void setNumMipLevels(int num_mip_levels) {}
+
+		// generate mipmaps for the texture
+		void generateMipmaps();
 	};
 }
 #endif // !POSEIDON_TEXTURE_H

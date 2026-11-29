@@ -236,6 +236,12 @@ namespace poseidon
 		}
 		m_grahpics_core->get_renderer()->setPipelineState(pso);
 		m_grahpics_core->get_renderer()->setSampler(0, m_sampler_state, hippios::ShaderStage::Fragment);
+		if (m_brdf_lut_slot >= 0) {			
+			auto* sampler = m_grahpics_core->getSamplerState("bilinear");
+			const int sampler_slot =
+				m_renderer->getRendererBackend() == hippios::RendererBackend::D3D11 ? 1 : m_brdf_lut_slot;
+			m_renderer->setSampler(sampler_slot, sampler, hippios::ShaderStage::Fragment);
+		}
 	}
 
 	hippios::PipelineStateObject* Shader::getOrCreatePipelineState(Shader::CullMode cull_mode, hippios::WindingOrder front_face)

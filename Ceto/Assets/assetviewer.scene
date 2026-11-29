@@ -9,12 +9,41 @@ ceto_preview_controller="controllers/viewer"
 
 [lighting]
 type="//meworla/lighting"
-ambient=(0.4f, 0.4f, 0.4f, 1.0f)
+environment="skytex"
+#ambient=(0.4f, 0.4f, 0.4f, 1.0f)
 
 [sun]
 type="//meworla/directionallight"
 direction=(-0.5f, -1.0f, 0.4f)
 diffuse=(0.8f, 0.8f, 0.8f, 1.0f)
+
+[skyX]
+type="//meworla/texture"
+path="./images/sky/skyX.png"
+[skyNX]
+type="//meworla/texture"
+path="./images/sky/skyNX.png"
+[skyY]
+type="//meworla/texture"
+path="./images/sky/skyY.png"
+[skyNY]
+type="//meworla/texture"
+path="./images/sky/skyNY.png"
+[skyZ]
+type="//meworla/texture"
+path="./images/sky/skyZ.png"
+[skyNZ]
+type="//meworla/texture"
+path="./images/sky/skyNZ.png"
+
+[skytex]
+type="//meworla/cubemap"
+cubemap1="skyX"
+cubemap2="skyNX"
+cubemap3="skyY"
+cubemap4="skyNY"
+cubemap5="skyZ"
+cubemap6="skyNZ"
 
 [content]
 type="//meworla/item"

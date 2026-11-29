@@ -40,5 +40,16 @@ namespace rhea
 		else {
 			m_specular = math::Color(1.0f, 1.0f, 1.0f, 1.0f);
 		}
-	}	
+	}
+
+	void Light::setEnabled(bool enabled)
+	{
+		if (m_is_enabled == enabled)
+			return;
+
+		m_is_enabled = enabled;
+
+		Event event("update", this);
+		sendEvent("update", &event);
+	}
 }

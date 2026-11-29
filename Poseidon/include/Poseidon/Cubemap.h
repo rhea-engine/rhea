@@ -16,12 +16,14 @@ namespace poseidon
 	{
 	public:
 		bool load(int index, unsigned char* buf, size_t buflen) override;
-		bool load(int index, Texture* tex) override;
-		void setNumImages(int num_images) { m_num_images = num_images; }
+		bool load(int mip, int index, Texture* tex) override;
+		void setNumImages(int num_images) override { m_num_images = num_images; }
+		void setNumMipLevels(int num_mip_levels) override { m_num_mip_levels = num_mip_levels; }
 
 	protected:
 		void createTexture() override;
 		int m_num_images = 1;
+		int m_num_mip_levels = 1;
 	};
 }
 #endif // !POSEIDON_CUBEMAP_H

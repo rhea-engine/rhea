@@ -403,6 +403,7 @@ namespace rhea::client {
 		res_list.push("skeletal_shader", "//rhea/shaders/skeletal.shader", "//meworla/shader");
 		res_list.push("pbr_skeletal_shader", "//rhea/shaders/pbr_skeletal.shader", "//meworla/shader");
 		res_list.push("lines_shader", "//rhea/shaders/lines.shader", "//meworla/shader");
+		res_list.push("brdf_lut", "//rhea/shaders/brdf_lut.png", "//meworla/image");
 
 		// skybox		
 		hippios::DepthStencilStateDesc dss{};
@@ -424,6 +425,11 @@ namespace rhea::client {
 				LOG(LOG_INFO) << "Core shader resources loaded successfully.";
 			}
 		});
+		auto* brdf_lut_res = doCast<rhea::ImageResource>(res_list.get("brdf_lut"));
+		m_brdf_lut = textureCache().getPoseidonTexture(m_core.get(), brdf_lut_res, ColorSpace::Linear);
+		if (!m_brdf_lut)
+			LOG(LOG_ERROR) << "Could not create BRDF LUT texture";
+
 		// instantiate all shaders
 		Unit* parent = doCast<Unit>(m_app->getUnitTree()->find("//rhea/shaders", true));
 		for (auto& [key, res] : res_list.getAllComponents()) {
@@ -599,6 +605,8 @@ namespace rhea::client {
 			LOG(LOG_ERROR) << "GraphicsService::showScene: render context '" << render_context_name << "' not found";
 			return;
 		}
+		
+		updateContextLighting(render_context_name);
 
 		// Add all scene items to the render context
 		scene->children([&](std::string& name, rhea::Component* c)->bool {
@@ -611,6 +619,37 @@ namespace rhea::client {
 
 			return true;
 			}, true); // add ordered
+	}
+
+	void GraphicsService::updateContextLighting(std::string& context_name)
+	{
+		poseidon::RenderContext* render_context = m_main_window->getDefaultViewport()->getRenderContext(context_name);
+		if (!render_context) {
+			LOG(LOG_ERROR) << "GraphicsService::showScene: render context '" << context_name << "' not found";
+			return;
+		}
+
+		// Update lighting for the context
+		
+		// Reset scene lighting before applying the active scene's settings.
+		render_context->setAmbient(math::Color(0.0f, 0.0f, 0.0f, 1.0f));
+		render_context->setEnvironmentMap(nullptr);
+		 
+		// loop backwards through scenes
+		auto* scene_mgr = static_cast<rhea::client::GraphicsSceneManager*>(getManager<rhea::Scene>());
+
+		for (auto it = m_scenes.rbegin(); it != m_scenes.rend(); ++it) {
+			rhea::Scene* scene = *it;
+			if (!scene->isShown())
+				continue;
+			std::string scene_context_name = scene->getValueString("rendercontext", "default");
+			if (scene_context_name == context_name) {
+				// Update lighting for this scene
+				if (scene_mgr && scene_mgr->updateLighting(m_core.get(), scene, render_context))				
+				break; // only update the first matching scene
+			}
+		}
+
 	}
 
 	void GraphicsService::registerItemToContextRecursive(rhea::Item* item, poseidon::RenderContext* render_context)
@@ -654,12 +693,15 @@ namespace rhea::client {
 			return;
 		}
 
+		std::string render_context_name = scene->getValueString("rendercontext", "default");
+
 		for (auto* item : scene->getItems()) {
 			auto* rc = item->getComponent<rhea::client::RenderComponent>();
 			if (rc && rc->ctx) {
 				unregisterItemFromContext(item, rc->ctx);
 			}
 		}
+		updateContextLighting(render_context_name);
 	}
 
 	bool GraphicsService::onInput(rhea::Event* ev, rhea::Unit* unit)

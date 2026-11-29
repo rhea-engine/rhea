@@ -52,7 +52,7 @@ namespace poseidon
 		return true;
 	}
 
-	bool Texture::load(int index, Texture* tex)
+	bool Texture::load(int mip, int index, Texture* tex)
 	{
 		abort();
 	}
@@ -69,5 +69,11 @@ namespace poseidon
 		if (m_color_space == ColorSpace::Srgb)
 			desc.color_space = hippios::ColorSpace::Srgb;
 		m_hw_texture = m_renderer->createTexture(desc);
+	}
+
+	void Texture::generateMipmaps()
+	{
+		if (m_hw_texture)
+			m_hw_texture->generateMipmaps();
 	}
 }

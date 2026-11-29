@@ -18,4 +18,9 @@ namespace rhea
 			m_ambient = math::Color(ambient_r[0], ambient_r[1], ambient_r[2], ambient_r[3]);
 		}
 	}
+
+	void Lighting::initializeType(simpleparser::Type* type)
+	{
+		registerResourceProperty(type, "environment", &Lighting::m_environment_ref, "//meworla/texture", ResourceUsage::Load);
+	}
 }

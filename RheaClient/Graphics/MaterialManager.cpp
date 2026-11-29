@@ -234,6 +234,11 @@ namespace rhea::client {
 			shader->setMatBufLayoutVS(elements);
 		}
 
+		shader->setEnvironmentSlot(shader_res->getTextureSlotId("ENVIRONMENT"));
+		const int brdf_lut_slot = shader_res->getTextureSlotId("BRDF_LUT");
+		if (brdf_lut_slot >= 0)
+			shader->setBrdfLut(brdf_lut_slot, m_service->getBrdfLut());
+
 		// compute the shader
 		shader->finalize();
 

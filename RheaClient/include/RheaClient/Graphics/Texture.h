@@ -25,13 +25,13 @@ namespace rhea::client {
 	class GraphicsTexture
 	{
 	public:
-		GraphicsTexture(poseidon::Core* core, rhea::ImageResource::TextureType texture_type, int num_textures, rhea::ColorSpace color_space);
+		GraphicsTexture(poseidon::Core* core, rhea::ImageResource::TextureType texture_type, int num_textures, int num_mip_levels, rhea::ColorSpace color_space);
 
 		// create a texture from buffer
 		poseidon::Texture* createTexture(int index, unsigned char* buf, size_t buflen);
 
 		// create a texture from a texture array
-		poseidon::Texture* createTexture(int index, GraphicsTexture* texture);
+		poseidon::Texture* createTexture(int mip, int index, GraphicsTexture* texture);
 
 		// get the Poseidon Texture
 		poseidon::Texture* get() { return m_img; }

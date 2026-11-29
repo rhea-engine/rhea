@@ -137,7 +137,7 @@ namespace rhea::client
 		if (!dst)
 			return;
 
-		dst->setVisible(true);
+		dst->setVisible(source->isEnabled());
 		dst->setColor(source->getColor());
 		dst->setDiffuse(source->getDiffuse());
 		dst->setSpecular(source->getSpecular());

@@ -109,8 +109,11 @@ namespace rhea
 			m_texture_slot_descs.push_back({ "BASECOLOR", "BaseColorTexture", 0, color_space });
 			m_texture_slot_descs.push_back({ "NORMALMAP", "NormalMap", 1 });
 			m_texture_slot_descs.push_back({ "EMISSIVE", "EmissiveTexture", 2, color_space });
-			if (texture_type == "pbr")
+			if (texture_type == "pbr") {
 				m_texture_slot_descs.push_back({ "METALLICROUGHNESS", "MetallicRoughnessTexture", 3 });
+				m_texture_slot_descs.push_back({ "ENVIRONMENT", "EnvironmentMap", 4, ColorSpace::Linear });
+				m_texture_slot_descs.push_back({ "BRDF_LUT", "BrdfLut", 5, ColorSpace::Linear });
+			}
 		}
 		else if (texture_type == "terrain") {
 			m_texture_slot_descs.push_back({ "BLENDMAP", "Texture0", 0 });

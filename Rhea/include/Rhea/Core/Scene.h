@@ -55,6 +55,9 @@ namespace rhea
 		void activate();
 		void deactivate();
 
+		bool isShown() const { return m_is_shown; }
+		bool isActive() const { return m_is_active; }
+
 	private:
 
 		// handle new items in scene

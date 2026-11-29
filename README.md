@@ -14,14 +14,18 @@ Using the CMake build system, Rhea can be built and linked as a single library o
 - Modular framework structure
 - Cross-platform oriented design
 - Subsystems for rendering, audio, physics can be included or excluded and replaced as needed
+- glTF metallic-roughness PBR with normal maps, specular environment reflections, and alpha masking and blending on D3D11 and OpenGL
+- Ceto scene and asset viewer for Rhea scenes, glTF, GLB, and OBJ
 - Designed for both standalone and library usage
 
 ---
 
 ## Status
 
-See the [v0.3.0 release notes](docs/releases/v0.3.0.md) for Ceto packaging,
-engine changes, migration guidance, and validation limits.
+See the [v0.3.2 release notes](docs/releases/v0.3.2.md) for glTF rendering,
+Ceto camera and lighting controls, and platform validation. See the
+[v0.3.1 release notes](docs/releases/v0.3.1.md) for the introduction of direct
+asset previews and skeletal animation controls in Ceto.
 
 > ⚠️ Rhea is currently experimental and under active development.
 >
@@ -39,8 +43,8 @@ Rhea targets C++ developers who want to build their own 3D applications and comp
 ## Start here
 
 1. **Build and modify BasicApp:** follow the [Getting Started guide](docs/GETTING_STARTED.md) to explore a small application with a scene, camera, light, and textured cube.
-2. **Explore scenes with Ceto:** use the scene viewer as the next demonstration of the engine. A public scene package and a verified walkthrough are still being prepared.
-3. **Study a larger application:** Novara is an external, more complex example. It is planned to become public alongside the SDK; it is not required for Getting Started.
+2. **Explore scenes with Ceto:** open a Rhea scene or preview a glTF, GLB, or OBJ file. The Windows x64 package includes the Courtyard sample world.
+3. **Study a larger application:** Novara is an external, more complex example. It is public alongside the SDK; it is not required for Getting Started.
 
 ## Architecture
 
@@ -113,7 +117,7 @@ Headless applications can use the engine without the client and rendering layers
 |---|---|---|
 | Windows | Supported | Visual Studio 2026, Win 11, D3D11, OpenGL |
 | Linux | Supported | WSL Ubuntu 22.04, OpenGL |
-| macOS | Planned | not tested |
+| macOS | Experimental | v0.3.2 development branch checked manually |
 
 Specific compiler versions and graphics backend combinations will be documented as part of release validation.
 
@@ -172,7 +176,7 @@ cmake -S . -B build
 cmake --build build
 ```
 
-Tests are disabled by default (`RHEA_BUILD_TESTS=OFF`). The Windows (D3D11/OpenGL) and WSL Linux (OpenGL) validation reported above covered the engine and BasicApp with tests disabled; it does not establish that the automated test suite passes.
+Tests are disabled by default (`RHEA_BUILD_TESTS=OFF`). The platform checks above describe manual validation. Enable tests explicitly to run the automated suite.
 
 To explicitly build and run tests in a separate build directory:
 
@@ -256,7 +260,7 @@ If no enabled profile is specified, all registered Fabrics are enabled.
 
 ## Using with FetchContent
 
-The example below must be pinned to a published tag or commit before use. The first release tag is still to be confirmed.
+Replace the placeholder below with a published release tag or a commit SHA before configuring your project.
 
 ```cmake
 include(FetchContent)

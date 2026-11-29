@@ -116,6 +116,7 @@ namespace rhea::client {
 		std::unordered_map<simpleparser::Type*, std::unique_ptr<GraphicsManager>> m_managers;
 
 		poseidon::Viewport* getViewport(const std::string& wind_id, const std::string& vp_id);
+		void updateContextLighting(std::string& context_name);
 
 		template<typename T>
 		void addManager(std::unique_ptr<GraphicsManager> mgr) {

@@ -57,21 +57,23 @@ namespace rhea
 		if (mesh_index >= 0)
 			return importMesh(mesh_index, skin_index, mesh);
 
-		// Existing geometry behavior: import all nodes.
+		// geometry behavior: import all nodes.
 		
-		// if default scene is defined use it - else use first scene
-		int default_scene = m_model.defaultScene > -1 ? m_model.defaultScene : 0;
-		const tinygltf::Scene& scene = m_model.scenes[default_scene];
-		for (size_t i = 0; i < scene.nodes.size(); i++) {
-			tinygltf::Node node = m_model.nodes[scene.nodes[i]];
-			HandleNode(node, mesh);
-			//m_model.meshes[node.mesh].primitives[0].attributes[0]
+		const int default_scene = m_model.defaultScene >= 0 ? m_model.defaultScene : 0;
+		if (static_cast<size_t>(default_scene) >= m_model.scenes.size())
+			return false;
+
+		math::AABB bounds;
+		const math::Matrix4 identity;
+
+		for (int root_index : m_model.scenes[default_scene].nodes) {
+			if (!handleNode(root_index, identity, mesh, bounds))
+				return false;
 		}
 
+		mesh->setLocalBounds(bounds);
 		return true;
 	}
-
-
 
 	bool GltfDocument::buildSceneDefinition(SceneResource::SceneDefinition& definition)
 	{
@@ -538,7 +540,7 @@ namespace rhea
 		}
 	}
 
-	bool GltfDocument::importMesh(int mesh_index, int skin_index, Mesh* destination)
+	bool GltfDocument::importMesh(int mesh_index, int skin_index, Mesh* destination, const math::Matrix4* node_to_mesh)
 	{
 		if (mesh_index < 0 || static_cast<size_t>(mesh_index) >= m_model.meshes.size())
 			return false;
@@ -573,6 +575,24 @@ namespace rhea
 		destination->getVertexBuffer()->setVertexSize(shader->getVertexSize());
 
 		math::AABB aabb;
+
+		math::Matrix3 linear;
+		math::Matrix3 normal_matrix;
+		bool mirrored = false;
+
+		if (node_to_mesh) {
+			linear = node_to_mesh->linear();
+			mirrored = linear.Determinant() < 0.0f;
+
+			const math::Vector3 x(linear[0][0], linear[1][0], linear[2][0]);
+			const math::Vector3 y(linear[0][1], linear[1][1], linear[2][1]);
+			const math::Vector3 z(linear[0][2], linear[1][2], linear[2][2]);
+			const float sign = mirrored ? -1.0f : 1.0f;
+
+			normal_matrix.SetColumn(0, y.crossProduct(z) * sign);
+			normal_matrix.SetColumn(1, z.crossProduct(x) * sign);
+			normal_matrix.SetColumn(2, x.crossProduct(y) * sign);
+		}
 
 		const tinygltf::Mesh& mesh = m_model.meshes[mesh_index];		
 		for (size_t i = 0; i < mesh.primitives.size(); i++) {
@@ -678,6 +698,8 @@ namespace rhea
 				}
 
 				source_vertices.push_back(vertex);
+
+				aabb.expand(node_to_mesh ? *node_to_mesh * vertex.position : vertex.position);
 			}
 
 			const auto& index_accessor = m_model.accessors[primitive.indices];
@@ -792,9 +814,25 @@ namespace rhea
 				}
 			}
 
-			for (const auto& target : target_vertices) {
-			    const Vertex& vertex = target.vertex;
+			if (mirrored && primitive.mode == TINYGLTF_MODE_TRIANGLES) {
+				for (size_t i = 0; i + 2 < target_indices.size(); i += 3)
+					std::swap(target_indices[i + 1], target_indices[i + 2]);
+			}
+
+			for (auto& target : target_vertices) {
+			    Vertex& vertex = target.vertex;
 				const std::size_t j = target.source_index;
+
+				if (node_to_mesh) {
+					vertex.position = *node_to_mesh * vertex.position;
+					vertex.normal = (normal_matrix * vertex.normal).normalizedCopy();
+
+					math::Vector3 tangent(vertex.tangent.x, vertex.tangent.y, vertex.tangent.z);
+					tangent = (linear * tangent).normalizedCopy();
+					vertex.tangent = math::Vector4(
+						tangent.x, tangent.y, tangent.z,
+						mirrored ? -vertex.tangent.w : vertex.tangent.w);
+				}
 
 				if (!skinned) {
 					VertexBufferStandard::VertexStandard v;
@@ -962,6 +1000,57 @@ namespace rhea
 		}
 
 		return indices;
+	}
+
+	static math::Matrix4 getNodeLocalTransform(const tinygltf::Node& node)
+	{
+		if (node.matrix.size() == 16)
+			return math::Matrix4(node.matrix.data());
+
+		math::Vector3 translation(0.0f, 0.0f, 0.0f);
+		math::Quaternion rotation; // Identity in Rhea.
+		math::Vector3 scale(1.0f, 1.0f, 1.0f);
+
+		if (node.translation.size() == 3) {
+			translation = math::Vector3(float(node.translation[0]), float(node.translation[1]), float(node.translation[2]));
+		}
+		if (node.rotation.size() == 4) {
+			rotation = math::Quaternion(float(node.rotation[3]), float(node.rotation[0]), float(node.rotation[1]), float(node.rotation[2]));
+			rotation.normalize();
+		}
+		if (node.scale.size() == 3) {
+			scale = math::Vector3(float(node.scale[0]), float(node.scale[1]), float(node.scale[2]));
+		}
+
+		return math::Matrix4(math::Matrix3x4(translation, rotation, scale));
+	}
+
+	bool GltfDocument::handleNode(int node_index, const math::Matrix4& parent_to_mesh, Mesh* destination, math::AABB& bounds)
+	{
+		if (node_index < 0 || static_cast<size_t>(node_index) >= m_model.nodes.size())
+			return false;
+
+		const auto& node = m_model.nodes[node_index];
+		const auto node_to_mesh = parent_to_mesh * getNodeLocalTransform(node);
+
+#ifdef GLTF_DEBUG
+		LOG(LOG_DEBUG) << "Loading node: " << node.name;
+#endif // GLTF_DEBUG
+
+		if (node.mesh >= 0) {
+			const auto* bake_transform = node.skin < 0 ? &node_to_mesh : nullptr;
+			if (!importMesh(node.mesh, node.skin, destination, bake_transform))
+				return false;
+
+			bounds.expand(destination->getLocalBounds());
+		}
+
+		for (int child_index : node.children) {
+			if (!handleNode(child_index, node_to_mesh, destination, bounds))
+				return false;
+		}
+
+		return true;
 	}
 
 	void GltfDocument::HandleNode(tinygltf::Node& node, Mesh* destination)

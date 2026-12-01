@@ -26,6 +26,7 @@
 #include <Rhea/Animation/Skeleton.h>
 #include <Rhea/Resources/Resource.h>
 #include <Rhea/Resources/TextResource.h>
+#include <Math/AABB.h>
 
 namespace rhea
 {
@@ -74,7 +75,7 @@ namespace rhea
 		// get image by index
 		ImageResource* getImage(int idx) { auto it = m_images.find(idx); if (it != m_images.end()) { return it->second; } }
 
-		bool importMesh(int mesh_index, int skin_index, Mesh* destination);
+		bool importMesh(int mesh_index, int skin_index, Mesh* destination, const math::Matrix4* node_to_mesh = nullptr);
 
 	protected:
 		// path to resource we will instance (if any)
@@ -86,6 +87,7 @@ namespace rhea
 
 		std::vector<unsigned long> ExtractIndices(const tinygltf::Accessor& accessor);
 		void HandleNode(tinygltf::Node& node, Mesh* mesh);
+		bool handleNode(int node_index, const math::Matrix4& parent_to_mesh, Mesh* destination, math::AABB& bounds);
 		Shader* getShader(bool skinned);
 		bool createMaterials(bool skinned);
 

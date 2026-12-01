@@ -264,7 +264,10 @@ namespace rhea
 				if (topWidget != m_top_widget) {
 					activateDialog(topWidget);
 				}
-				// get the first focusable parent of the captured widget
+				// if activateDialog clears the captured widget - break
+				if (!m_captured)
+					break;
+				// get the first focusable parent of the captured widget				
 				Widget* setFocusWidget = m_captured->getFocusTarget();
 				if (setFocusWidget && setFocusWidget != topWidget)
 					setFocus(setFocusWidget);

@@ -404,6 +404,7 @@ namespace rhea::client {
 		res_list.push("pbr_skeletal_shader", "//rhea/shaders/pbr_skeletal.shader", "//meworla/shader");
 		res_list.push("lines_shader", "//rhea/shaders/lines.shader", "//meworla/shader");
 		res_list.push("brdf_lut", "//rhea/shaders/brdf_lut.png", "//meworla/image");
+		res_list.push("water_shader", "//rhea/shaders/water.shader", "//meworla/shader");
 
 		// skybox		
 		hippios::DepthStencilStateDesc dss{};

@@ -212,6 +212,10 @@ namespace rhea
 			if (!material)
 				material = getDefaultMaterial();
 
+			// if we still dont have a material, we skip this submesh
+			if (!material)
+				continue;
+
 			// apply texture overrides.
 			if (!m_diffuse_texture_refs.empty()) {
 				ImageResource* diffuse_tex = m_app->getUnitTree()->resolve(m_diffuse_texture_refs[i % m_diffuse_texture_refs.size()]);

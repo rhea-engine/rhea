@@ -278,7 +278,9 @@ namespace rhea
 		const std::string& id,
 		const ResourceContext& context) const
 	{
-		if (id.empty() || id[0] != '/' || id.compare(0, 2, "//") == 0)
+		const bool project_relative = !id.empty() && id.front() == '/' && id.compare(0, 2, "//") != 0;
+		const bool source_relative = id.compare(0, 2, "./") == 0 || id.compare(0, 3, "../") == 0;
+		if (!project_relative && !source_relative)
 			return id;
 
 		std::string rid;

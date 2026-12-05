@@ -479,7 +479,7 @@ namespace rhea
 			if (!m_definition_created) {
 				m_definition_created = true;
 
-				auto* definition = getComponent<SceneDefinitionComponent>();
+				auto* definition = this->getComponent<SceneDefinitionComponent>();
 				if (!definition) {
 					handler(Error(Error::Code::INVALID_DATA, "SceneDefinitionComponent not found", getPathName()), nullptr);
 					return;

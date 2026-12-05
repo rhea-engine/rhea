@@ -97,6 +97,12 @@ namespace rhea
 			return it != m_unique_components.end() ? static_cast<T*>(it->second) : nullptr;
 		}					
 
+		template <typename T>
+		const T* getComponent() const {
+			auto it = m_unique_components.find(T::staticType());
+			return it != m_unique_components.end() ? static_cast<const T*>(it->second) : nullptr;
+		}
+
 		std::vector<Component*> getAllComponents() const;
 
 		// ensure a component of the given type exists - if not create it with the given fallback name

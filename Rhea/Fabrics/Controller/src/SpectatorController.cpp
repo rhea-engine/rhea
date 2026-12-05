@@ -28,6 +28,12 @@ namespace rhea
 		return math::Quaternion::IDENTITY;
 	}
 
+	float SpectatorController::getHorizontalInputSign() const
+	{
+		// The camera's 180-degree yaw preserves the viewing direction and reverses screen right.
+		return m_view && m_view->getForwardAxis() == Camera::CameraForwardAxis::NegativeZ ? -1.0f : 1.0f;
+	}
+
 	void SpectatorController::setup(Application* app, std::unordered_map<std::string, std::string> attributes, std::unordered_map<std::string, simpleparser::Variant> values)
 	{
 		BasicController::setup(app, attributes, values);
@@ -109,7 +115,7 @@ namespace rhea
 
 		constexpr float radians_per_pixel = 0.005f;
 		constexpr float max_pitch = 85.0f * math::degToRad;
-		m_orbit_yaw = std::remainder(m_orbit_yaw - dx * radians_per_pixel, 2.0f * math::pi);
+		m_orbit_yaw = std::remainder(m_orbit_yaw - dx * getHorizontalInputSign() * radians_per_pixel, 2.0f * math::pi);
 		m_orbit_pitch = std::clamp(m_orbit_pitch + dy * radians_per_pixel, -max_pitch, max_pitch);
 		return true;
 	}
@@ -157,6 +163,7 @@ namespace rhea
 
 	void SpectatorController::setCamera(Camera* camera)
 	{
+		const float previous_input_sign = getHorizontalInputSign();
 		if (m_view != camera) {
 			m_orbit_dragging = false;
 			m_orbit_yaw = 0.0f;
@@ -166,12 +173,17 @@ namespace rhea
 		if (m_view)
 			m_view->unregisterEventHandler("delete", this);
 		m_view = camera;
+		const float input_sign = getHorizontalInputSign();
+		if (m_target && previous_input_sign != input_sign) {
+			if (m_move.x != 0.0f)
+				m_target->setMovement({m_move.x * input_sign, m_move.y, m_move.z});
+			if (m_turn != 0.0f)
+				m_target->setTurn(m_turn * input_sign);
+		}
 		if (m_view)
 			m_view->registerEventHandler("delete", this, [this](Event*, Unit*) {
-			// targets gets destroyed
-			m_view = nullptr;
-			m_orbit_dragging = false;
-			return false;
+				setCamera(nullptr);
+				return false;
 				});
 	}
 
@@ -183,7 +195,7 @@ namespace rhea
 			arm *= m_zoom_distance;
 		}
 
-		return math::Vector3(arm.x + m_camera_slide, m_follow_offset.y, arm.z);
+		return math::Vector3(arm.x + m_camera_slide * getHorizontalInputSign(), m_follow_offset.y, arm.z);
 	}
 
 	void SpectatorController::updateCamera(float delta)
@@ -219,7 +231,7 @@ namespace rhea
 			orbit_direction = math::Vector3(horizontal * sin_yaw, std::sin(m_orbit_pitch), horizontal * cos_yaw);
 			const math::Vector3 camera_right(-cos_yaw, 0.0f, sin_yaw);
 			camera_pivot = target_world + math::Vector3(0.0f, m_follow_offset.y, 0.0f);
-			camera_world = camera_pivot + orbit_direction * m_zoom_distance + camera_right * m_camera_slide;
+			camera_world = camera_pivot + orbit_direction * m_zoom_distance + camera_right * (m_camera_slide * getHorizontalInputSign());
 		}
 		else if (m_follow_rotation) {
 			// Both the follow position and the collision pivot are expressed in
@@ -267,6 +279,7 @@ namespace rhea
 			// Just change position vector based on target's position, ignore rotation
 			camera_world_pose.setPosition(camera_world);
 			camera_world_pose.lookAt(camera_pivot, math::Vector3::UNIT_Z);
+			camera_world_pose.setOrientation(camera_world_pose.getRotation() * getCameraAxisRotation(m_view));
 		}
 		m_view->setWorldPosition(camera_world_pose);
 	}
@@ -338,7 +351,7 @@ namespace rhea
 			return;
 
 		Position pos = m_view->getTransform()->getWorldPosition();
-		pos.lookAt(target, math::Vector3::UNIT_Z);
+		pos.lookAt(target, math::Vector3::UNIT_Z * getHorizontalInputSign());
 		m_view->setWorldPosition(pos);
 	}
 }

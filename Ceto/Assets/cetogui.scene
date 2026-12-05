@@ -178,3 +178,7 @@ action="details_action"
 text="OK"
 cssclass="btn"
 action="submit"
+
+[gui/map_text]
+type="//meworla/gui/label"
+text=""

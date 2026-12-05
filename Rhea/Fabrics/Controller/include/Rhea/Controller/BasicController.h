@@ -58,6 +58,8 @@ namespace rhea
 		math::Quaternion getOrientation() {	if (m_target) return m_target->getTransform()->getWorldPosition().getRotation(); else return math::Quaternion(); }
 
 	protected:
+		virtual float getHorizontalInputSign() const { return 1.0f; }
+
 		math::Vector3 m_move;
 		float m_turn = 0;
 		math::Vector3 m_last_move;

@@ -139,8 +139,20 @@ bool Ceto::handleAppShortcuts(const rhea::InputEvent& evt)
 	}
 
 	if (evt.isKeyPressed(rhea::Key::R)) {
-		m_viewer_session->resetCamera();
-		return true;
+		// try reset camera of preview session
+		if (m_viewer_session && m_viewer_session->resetCamera())
+			return true;
+		// try respawn at entry point of current scene
+		auto* controllers = getService<rhea::ControllerService>();
+		if (controllers) {
+			if (controllers->respawnAt("default")) {
+				LOG(LOG_INFO) << "Ceto: Respawned at entry point 'default'";
+				return true;
+			}
+			else {
+				LOG(LOG_WARNING) << "Ceto: Failed to respawn at entry point 'default'";
+			}
+		}
 	}
 
 	if (evt.isKeyPressed(rhea::Key::G)) {
@@ -159,6 +171,21 @@ bool Ceto::handleAppShortcuts(const rhea::InputEvent& evt)
 			m_viewer_session->selectCamera(cam_index);
 		}
 		return true;
+	}
+	
+	if (evt.isKeyPressed(rhea::Key::X)) {
+		auto* controllers = getService<rhea::ControllerService>();
+		if (controllers) {
+			if (auto* spectator = doCast<rhea::SpectatorController>(controllers->getPrimaryController()))
+				spectator->recenterOrbit();
+		}
+		return false;
+	}
+
+	if (evt.isKeyPressed(rhea::Key::Y)) {
+		m_display_coordinates = !m_display_coordinates;
+		if (!m_display_coordinates && m_map_text)
+			m_map_text->setText("");
 	}
 
 	return false;
@@ -298,6 +325,7 @@ void Ceto::setup()
 		m_orbit_dragging = false;
 		auto* change_event = static_cast<rhea::WorldService::PrimarySceneChangedEvent*>(e);
 		m_viewer_session->activateScene(change_event->current_scene);
+		m_controller = nullptr;
 		return false;
 		});
 }
@@ -332,6 +360,8 @@ void Ceto::loadMainGUI(CompletionHandler handler)
 
 					m_ceto_ui = doCast<CetoUI>(gui->find("ceto_ui"));
 					m_ceto_ui->initializeBrowser(m_browser_controller.get(), m_viewer_session.get());
+
+					m_map_text = doCast<rhea::Label>(gui->find("gui/map_text"));
 
 					log("gui ready");
 
@@ -436,6 +466,29 @@ bool Ceto::onFrameEnd()
 			//debug += "\nRotation: Angle=" + std::to_string(angle * math::radToDeg) + "\nAxes: " + std::to_string(axis.x) + " / " + std::to_string(axis.y) + " / " + std::to_string(axis.z);
 		}
 		m_debug_text->setText(debug);
+	}
+
+	if (m_display_coordinates) {
+		if (!m_controller) {
+			auto* controller_service = doCast<rhea::ControllerService>(getService("controller"));
+			if (controller_service) {
+				m_controller = controller_service->getPrimaryController();
+			}
+		}
+		if (m_controller) {
+			math::Vector3 pos = static_cast<rhea::BasicController*>(m_controller)->getWorldPosition();
+			math::Quaternion rot = static_cast<rhea::BasicController*>(m_controller)->getOrientation();
+			float angle;
+			math::Vector3 axis;
+			rot.getAsAngleAxis(angle, axis);
+			std::string debug = "Welcome to ceto\nController: " + m_controller->getPathName();
+			debug += "\nPosition: " + std::to_string(pos.x) + " / " + std::to_string(pos.y) + " / " + std::to_string(pos.z);
+			debug += "\nRotation angle=" + std::to_string(angle * math::radToDeg);
+			if (m_map_text) {
+				m_map_text->setText(debug);
+			}
+
+		}
 	}
 
 	return m_exiting;

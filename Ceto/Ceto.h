@@ -15,6 +15,7 @@
 #include <Rhea/GUI/Label.h>
 #include <Rhea/GUI/GUIController.h>
 #include <Rhea/EventInput.h>
+#include <Rhea/Core/Controller.h>
 #include "UserPrefs.h"
 
 using std::string;
@@ -54,6 +55,7 @@ public:
 protected:
 	rhea::Camera* m_view;
 	rhea::Label* m_debug_text;
+	rhea::Label* m_map_text;
 	bool m_exiting;
 
 	// event functions
@@ -85,6 +87,9 @@ protected:
 	
 	std::unique_ptr<AssetViewer> m_asset_viewer;
 	std::unique_ptr<ViewerSession> m_viewer_session;
+
+	rhea::Controller* m_controller = nullptr;
+	bool m_display_coordinates = false;
 
 	float m_current_time;
 

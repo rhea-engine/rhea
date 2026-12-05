@@ -57,6 +57,8 @@ namespace rhea
 		void recenterOrbit();
 
 	protected:
+		float getHorizontalInputSign() const override;
+
 		Camera* m_view;
 
 		// Offset in target-oriented space.

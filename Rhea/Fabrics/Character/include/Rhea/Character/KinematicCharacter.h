@@ -54,6 +54,8 @@ namespace rhea
 		// ready event handler
 		void ready();
 
+		void resetMovement() override;
+
 		void onActivate() override;
 		void onDeactivate() override;
 

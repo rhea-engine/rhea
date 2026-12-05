@@ -103,11 +103,11 @@ namespace rhea
 
 		if (m_last_move != m_move) {
 			m_last_move = m_move;
-			m_target->setMovement(m_move);
+			m_target->setMovement({m_move.x * getHorizontalInputSign(), m_move.y, m_move.z});
 		}
 		if (m_turn != m_last_turn) {
 			m_last_turn = m_turn;
-			m_target->setTurn(m_turn);
+			m_target->setTurn(m_turn * getHorizontalInputSign());
 		}
 
 		return false;
@@ -158,8 +158,9 @@ namespace rhea
 		if (new_target) {
 			connect(new_target);
 			if (m_target && !reset_input) {
+				move.x *= getHorizontalInputSign();
 				m_target->setMovement(move);
-				m_target->setTurn(turn);
+				m_target->setTurn(turn * getHorizontalInputSign());
 			}
 		}
 	}

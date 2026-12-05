@@ -245,7 +245,11 @@ namespace rhea
 		for (auto* l : m_movement_listeners) {
 			l->onTurnChanged(turn);
 		}
-	}	
+	}
+	void Item::resetMovement()
+	{
+		m_movement = math::Vector3::ZERO; m_turn = 0.0f;
+	}
 
 	void Item::addComponent(Component* c)
 	{

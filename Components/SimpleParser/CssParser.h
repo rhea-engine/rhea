@@ -93,7 +93,7 @@ namespace simpleparser
 		};
 
 		// get an error message
-		char* getErrMsg(Error);
+		const char* getErrMsg(Error);
 
 		// parse a property value string into a list of properties, appending to the properties vector. Returns true if successful, false otherwise.
 		bool ParsePropertyValue(const std::string& value, std::vector<Property>& properties);

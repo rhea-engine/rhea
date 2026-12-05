@@ -1,4 +1,4 @@
-char* DefaultWidgetsCss = R"css(
+char DefaultWidgetsCss[] = R"css(
 ScrollBar {
     scrollbar-width: 16px;
 }

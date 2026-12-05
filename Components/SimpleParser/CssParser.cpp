@@ -393,7 +393,7 @@ namespace simpleparser
 			return false;
 	}
 
-	char* CssParser::getErrMsg(Error err)
+	const char* CssParser::getErrMsg(Error err)
 	{
 		switch (err) {
 		case Error::PARSE_OK:

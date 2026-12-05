@@ -20,7 +20,7 @@ namespace rhea
 	struct CssShorthand : public CssProperty
 	{
 		// Call the base class constructor.
-		CssShorthand(StylePropertyId id, char* name, bool inherited, bool shorthand)
+		CssShorthand(StylePropertyId id, const char* name, bool inherited, bool shorthand)
 			: CssProperty(id, name, inherited, shorthand) {}
 
 		virtual bool Parse(std::vector<CssValue>& value, std::function<void(StylePropertyId, std::vector<CssValue>&)> callback) const { return true; }
@@ -28,7 +28,7 @@ namespace rhea
 
 	struct CssPadding : public CssShorthand
 	{
-		CssPadding(StylePropertyId id, char* name, bool inherited, bool shorthand)
+		CssPadding(StylePropertyId id, const char* name, bool inherited, bool shorthand)
 			: CssShorthand(id, name, inherited, shorthand) {}
 
 		bool Parse(std::vector<CssValue>& value, std::function<void(StylePropertyId, std::vector<CssValue>&)> callback) const override;

@@ -48,7 +48,7 @@ namespace rhea
 
 	struct _css_def {
 		CssValueId id;
-		char* value;
+		const char* value;
 	};
 
 	// Forward declare kCssProperties so it's visible to functions defined in CssProperty.
@@ -59,11 +59,11 @@ namespace rhea
 	struct CssProperty
 	{
 		StylePropertyId id;
-		char* name;
+		const char* name;
 		bool inherited;
 		bool shorthand;
 
-		CssProperty(StylePropertyId id, char* name, bool inherited, bool shorthand) :
+		CssProperty(StylePropertyId id, const char* name, bool inherited, bool shorthand) :
 			id(id),
 			name(name),
 			inherited(inherited),

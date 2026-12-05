@@ -72,6 +72,6 @@ bool ExtractTrianglesFromScene(rhea::Application* app, rhea::Item* item, Triangl
     }
 
 	// 4) Resolve triangles from ObjDocument
-    const bool change_handedness = meshUnit->getValue("obj_change_handedness", true).toBool();
+    const bool change_handedness = meshUnit->getValue("obj_change_handedness", false).toBool();
     return obj_document->extractTriangles(out.positions, out.indices, change_handedness);
 }

@@ -356,7 +356,7 @@ namespace rhea
 		layout = shader_res->getVertexLayout();
 		VertexBuffer* vertices = mesh->getVertexBuffer();
 
-		bool change_handedness = mesh->getValue("obj_change_handedness", true).toBool();
+		bool change_handedness = mesh->getValue("obj_change_handedness", false).toBool();
 		bool ret = true;
 
 		if (!m_parsed_data) {

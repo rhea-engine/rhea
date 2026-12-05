@@ -11,6 +11,7 @@
 #include <string>
 #include <Math/Vector3.h>
 #include <Math/Quaternion.h>
+#include <Rhea/Core/Position.h>
 
 namespace rhea
 {
@@ -24,6 +25,8 @@ namespace rhea
 
 		// move by vector
 		virtual void move(math::Vector3 move) {};
+
+		virtual bool teleport(const Position& pose) { return false; };
 
 		// turn by radian angle
 		virtual void turn(float turn) {};

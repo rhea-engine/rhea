@@ -232,6 +232,8 @@ namespace rhea
 		bool onFrame(float delta) override;
 		bool onFrameFinal(float delta) override;
 
+		SceneEntryPoint* getEntryPointPose(rhea::Scene* scene, const std::string& entry_point_name);
+
 	protected:
 		struct OpenAttempt {
 			uint64_t generation = 0;

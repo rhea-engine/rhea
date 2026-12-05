@@ -201,6 +201,14 @@ namespace rhea
 			m_gravity = getValue("gravity", m_parent->getValue("linear_gravity"));
 	}
 
+	void KinematicCharacter::resetMovement()
+	{
+		Item::resetMovement();
+		m_forced_movement = math::Vector3::ZERO;
+		m_move_state = MoveState::FALL;
+		m_air_timer = 0.0f;
+	}
+
 	void KinematicCharacter::onActivate()
 	{
 		auto* mgr = doCast<PhysicsManagerService>(m_app->getService("physics_mgr"));

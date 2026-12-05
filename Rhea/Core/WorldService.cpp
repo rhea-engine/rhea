@@ -629,6 +629,20 @@ namespace rhea
 		return false;
 	}
 
+	SceneEntryPoint* WorldService::getEntryPointPose(rhea::Scene* scene, const std::string& entry_point_name)
+	{
+		if (!scene)
+			return nullptr;
+		if (auto it = m_managed_scenes.find(scene); it != m_managed_scenes.end()) {
+			ManagedScene& managed_scene = it->second;
+			if (auto entry_it = managed_scene.entry_points.find(entry_point_name); entry_it != managed_scene.entry_points.end()) {
+				return entry_it->second;
+			}
+		}
+
+		return nullptr;
+	}
+
 	void WorldService::finishAttempt(OpenAttempt attempt, ErrorReport report, OpenHandler handler)
 	{
 		const auto [it, first_finish] =	m_finished_attempts.insert(attempt.generation);

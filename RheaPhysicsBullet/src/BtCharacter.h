@@ -58,6 +58,9 @@ namespace rhea::physics::bullet
 		// set flying
 		void fly();
 
+		// teleport to the given position and orientation
+		bool teleport(const Position& pose);
+
 		// set orientation
 		void setOrientation(const math::Quaternion& rot) override;	
 		

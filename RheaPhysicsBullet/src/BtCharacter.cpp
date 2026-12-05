@@ -227,6 +227,21 @@ namespace rhea::physics::bullet
 		m_move_state = moveState::FLY;
 	}
 
+	bool BulletPhysicsCharacter::teleport(const Position& pose)
+	{
+		if (!m_ghost_object)
+			return false;
+
+		setPosition(pose.getTranslation());
+		setOrientation(pose.getRotation());
+		m_world->updateSingleAabb(m_ghost_object);
+
+		m_foot_contact = false;
+		m_head_contact = false;
+		m_move_state = moveState::FALL;
+		return true;
+	}
+
 	void BulletPhysicsCharacter::setOrientation(const math::Quaternion& rot)
 	{
 		if (m_ghost)

@@ -45,6 +45,8 @@ namespace rhea::physics::bullet
 		// move by vector
 		void move(math::Vector3 move) override;
 
+		bool teleport(const Position& pose) override;
+
 		// turn by radian angle
 		void turn(float turn) override;
 

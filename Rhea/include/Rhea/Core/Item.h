@@ -84,6 +84,7 @@ namespace rhea
 		math::Vector3 getMovement() { return m_movement; }
 		float getTurn() { return m_turn; }
 		virtual void jump() {}
+		virtual void resetMovement();
 
 		// graphics
 		//RenderComponent* getRenderComponent() {	return getComponent<RenderComponent>(); }

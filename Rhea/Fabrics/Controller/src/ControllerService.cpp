@@ -13,6 +13,7 @@
 #include <Rhea/Core/SceneResource.h>
 #include <algorithm>
 #include <Rhea/UnitTree.h>
+#include <Rhea/Physics/PhysicsBody.h>
 
 namespace rhea
 {
@@ -398,5 +399,29 @@ namespace rhea
 			[](const auto& a, const auto& b) {
 				return a.priority > b.priority;
 			});
+	}
+
+	bool ControllerService::respawnAt(const std::string& entry_id)
+	{
+		auto* worlds = doCast<WorldService>(m_app->getService("world"));
+		auto* controller = getPrimaryController();
+		if (!worlds || !controller)
+			return false;
+
+		auto* target = controller->getTarget();
+		auto* entry_point = worlds->getEntryPointPose(worlds->getPrimaryScene(), entry_id);
+		if (!target || !entry_point)
+			return false;
+
+		const Position spawn_pose = entry_point->getTransform()->getWorldPosition();
+		if (auto* body = target->getPhysicsBody()) {
+			if (!body->teleport(spawn_pose))
+				return false;
+			target->resetMovement();
+		}
+
+		target->getTransform()->setWorldPosition(spawn_pose);
+		controller->switchTarget(target, true);
+		return true;
 	}
 }

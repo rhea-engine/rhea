@@ -69,6 +69,8 @@ namespace rhea
 
 		void addPlacementHandler(PlacementHandler handler, int priority = 0);
 
+		bool respawnAt(const std::string& entry_id);
+
 	private:
 		// we assume only one world is active at a time, so we can keep a list of controllers for the current world
 		std::vector<ControllerBinding> m_controllers;		

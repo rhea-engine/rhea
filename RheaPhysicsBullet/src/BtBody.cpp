@@ -292,11 +292,39 @@ namespace rhea::physics::bullet
 
 	void BulletPhysicsBody::move(math::Vector3 move)
 	{
-		if (move == math::Vector3::ZERO &&
-			m_movement != math::Vector3::ZERO) {
+		if (move == math::Vector3::ZERO && m_movement != math::Vector3::ZERO) {
 			stop();
 		}
 		m_movement = move;
+	}
+
+	bool BulletPhysicsBody::teleport(const Position& pose)
+	{		
+		if (!m_body)
+			return false;
+
+		const auto position = pose.getTranslation();
+		const auto rotation = pose.getRotation();
+		const btTransform transform(
+			btQuaternion(rotation.x, rotation.y, rotation.z, rotation.w),
+			btVector3(position.x, position.y, position.z));
+
+		const btVector3 zero(0, 0, 0);
+		if (isDynamic()) {
+			m_body->setLinearVelocity(zero);
+			m_body->setAngularVelocity(zero);
+			m_body->clearForces();
+		}
+
+		m_body->setCenterOfMassTransform(transform);
+		m_body->setInterpolationWorldTransform(transform);
+
+		if (auto* motion_state = m_body->getMotionState())
+			motion_state->setWorldTransform(transform);
+
+		m_body->activate(true);
+		m_world->updateSingleAabb(m_body);
+		return true;	
 	}
 
 	void BulletPhysicsBody::turn(float turn)

@@ -139,8 +139,20 @@ bool Ceto::handleAppShortcuts(const rhea::InputEvent& evt)
 	}
 
 	if (evt.isKeyPressed(rhea::Key::R)) {
-		m_viewer_session->resetCamera();
-		return true;
+		// try reset camera of preview session
+		if (m_viewer_session && m_viewer_session->resetCamera())
+			return true;
+		// try respawn at entry point of current scene
+		auto* controllers = getService<rhea::ControllerService>();
+		if (controllers) {
+			if (controllers->respawnAt("default")) {
+				LOG(LOG_INFO) << "Ceto: Respawned at entry point 'default'";
+				return true;
+			}
+			else {
+				LOG(LOG_WARNING) << "Ceto: Failed to respawn at entry point 'default'";
+			}
+		}
 	}
 
 	if (evt.isKeyPressed(rhea::Key::G)) {

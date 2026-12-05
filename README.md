@@ -22,8 +22,10 @@ Using the CMake build system, Rhea can be built and linked as a single library o
 
 ## Status
 
-See the [v0.3.2 release notes](docs/releases/v0.3.2.md) for glTF rendering,
-Ceto camera and lighting controls, and platform validation. See the
+See the [v0.3.3 release notes](docs/releases/v0.3.3.md) for SmallCove Harbour,
+Ceto world navigation, and updates to water rendering and mesh collision. The
+[v0.3.2 release notes](docs/releases/v0.3.2.md) cover glTF rendering and Ceto
+camera and lighting controls. See the
 [v0.3.1 release notes](docs/releases/v0.3.1.md) for the introduction of direct
 asset previews and skeletal animation controls in Ceto.
 
@@ -43,7 +45,7 @@ Rhea targets C++ developers who want to build their own 3D applications and comp
 ## Start here
 
 1. **Build and modify BasicApp:** follow the [Getting Started guide](docs/GETTING_STARTED.md) to explore a small application with a scene, camera, light, and textured cube.
-2. **Explore scenes with Ceto:** open a Rhea scene or preview a glTF, GLB, or OBJ file. The Windows x64 package includes the Courtyard sample world.
+2. **Explore scenes with Ceto:** follow the [SmallCove Harbour walkthrough](docs/releases/v0.3.3.md#explore-smallcove-harbour), open the bundled Courtyard tutorial in the Windows x64 package, or preview a glTF, GLB, or OBJ file.
 3. **Study a larger application:** Novara is an external, more complex example. It is public alongside the SDK; it is not required for Getting Started.
 
 ## Architecture
@@ -117,7 +119,7 @@ Headless applications can use the engine without the client and rendering layers
 |---|---|---|
 | Windows | Supported | Visual Studio 2026, Win 11, D3D11, OpenGL |
 | Linux | Supported | WSL Ubuntu 22.04, OpenGL |
-| macOS | Experimental | v0.3.2 development branch checked manually |
+| macOS | Supported | OpenGL, SDL |
 
 Specific compiler versions and graphics backend combinations will be documented as part of release validation.
 

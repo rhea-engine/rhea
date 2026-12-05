@@ -67,10 +67,33 @@ namespace rhea
 				}
 				if (values.find("mesh") != values.end()) {
 					std::string mesh_path = values["mesh"].toString();
-					mesh_shape->mesh.setId(mesh_path);
+					mesh_shape->meshRef.setId(mesh_path);
 				}
 				shape = mesh_shape;
 			}
 		}
+
+		if (m_parent) {
+			if (!m_parent->getComponent<ColliderComponent>()) {
+				m_parent->addComponent(this);
+			}
+		}
+	}
+
+	std::vector<Unit::ResourceReference> ColliderComponent::getReferences()
+	{
+		std::vector<ResourceReference> refs = Component::getReferences();
+		if (shape && shape->getShapeType() == "Mesh")
+			refs.push_back({ "mesh", "//meworla/mesh", static_cast<MeshColliderShape*>(shape)->meshRef.id() });
+		
+		return refs;
+	}
+
+	void ColliderComponent::resolveReferences(const std::string& context_root, const std::string& source_root)
+	{
+		Component::resolveReferences(context_root, source_root);
+		const ResourceContext context{ context_root, source_root };
+		if (shape && shape->getShapeType() == "Mesh")
+			normalizeReference(static_cast<MeshColliderShape*>(shape)->meshRef, context);
 	}
 }

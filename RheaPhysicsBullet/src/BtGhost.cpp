@@ -9,7 +9,7 @@
 
 #include "BtGhost.h"
 #include <Rhea/Core/Item.h>
-#include <Rhea/Components/PhysicsDataComponent.h>
+#include <Psio/Log.h>
 
 #include <btBulletDynamicsCommon.h>
 #include <BulletCollision/CollisionDispatch/btGhostObject.h>
@@ -37,6 +37,12 @@ namespace rhea::physics::bullet {
 
 	bool BulletPhysicsGhost::init()
 	{
+		const float cylinder_height = m_height - 2.0f * m_radius;
+		if (!(m_radius > 0.0f && cylinder_height >= 0.0f)) {
+			LOG(LOG_ERROR) << "Invalid character capsule dimensions for " << m_item->getPath();
+			return false;
+		}
+
 		// get position and rotation from m_item
 		math::Vector3 pos = m_item->getTransform()->getWorldPosition().getTranslation();
 		math::Quaternion rot = m_item->getTransform()->getWorldPosition().getRotation();
@@ -48,8 +54,9 @@ namespace rhea::physics::bullet {
 		startTransform.setOrigin(btVector3(pos.x, pos.y, pos.z));
 		startTransform.setRotation(btQuaternion(rot.x, rot.y, rot.z, rot.w));
 
-		// create a capsule shape for the ghost object - radius is the radius of the capsule, height is the total height of the capsule (including the hemispherical ends)
-        btCollisionShape* capsule = createCollisionShape(m_item->getComponent<PhysicsDataComponent>());
+		// The character sweeps a convex capsule centered above the item's foot position.
+		auto* capsule = new btCapsuleShape(m_radius, cylinder_height);
+		m_shapes.push_back(capsule);
 
         m_ghost_object = new btPairCachingGhostObject();
         m_ghost_object->setWorldTransform(startTransform);

@@ -52,7 +52,7 @@ namespace rhea
 			TriangleMesh
 		};
 		MeshColliderMode mode = MeshColliderMode::Convex;
-		Ref<Mesh> mesh;
+		Ref<Mesh> meshRef;
 		std::string getShapeType() const override { return "Mesh"; }
 		MeshColliderShape* clone() const { return new MeshColliderShape(*this); }
 	};
@@ -84,6 +84,9 @@ namespace rhea
 		{
 			shape = other.shape ? other.shape->clone() : nullptr;
 		}
+
+		std::vector<Unit::ResourceReference> getReferences() override;
+		void resolveReferences(const std::string& context_root, const std::string& source_root) override;
 	};
 }
 #endif // !RHEA_COLLIDERCOMPONENT_H

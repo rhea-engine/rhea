@@ -9,6 +9,8 @@
 #define RHEA_PHYSICS_BULLET_DEBUGDRAW_H
 
 #include <vector>
+#include <memory>
+
 #include <Math/Vector3.h>
 #include <Rhea/Core/Item.h>
 #include <Rhea/Physics/IPhysicsDebugDraw.h>
@@ -22,29 +24,20 @@ class btDynamicsWorld;
 namespace rhea
 {
     class Application;
+    class LineBatchMesh;
 }
 
 namespace rhea::physics::bullet::debug
 {
+    class BulletWorldDebugDrawer;
+
 	class BulletDebugDraw : public rhea::IPhysicsDebugDraw
 	{      
 		RECLASS(BulletDebugDraw, IPhysicsDebugDraw, "//meworla/bulletdebugdraw")
     public:
-        BulletDebugDraw(std::string name, std::string type_name);
-        struct Line {
-            math::Vector3 p0;
-            math::Vector3 p1;
-            math::Vector3 color;
-        };
-
-        struct Triangle {
-            math::Vector3 p0;
-            math::Vector3 p1;
-            math::Vector3 p2;
-            math::Vector3 color;
-        };
+        BulletDebugDraw(std::string name, std::string type_name);       
         
-        void setup(rhea::Application* app, rhea::PhysicsService* physics_service);
+        void setup(rhea::Application* app);
 		~BulletDebugDraw();
 
         //  Renderable functions
@@ -53,12 +46,16 @@ namespace rhea::physics::bullet::debug
 
         void toggle() override;        
 
-        void setEnabled(bool on) override;     // toggle
+        void setEnabled(bool on) override;
         bool isEnabled() const override;
 
+        void setWorldDrawer(std::weak_ptr<const BulletWorldDebugDrawer> drawer) {
+            m_drawer = std::move(drawer);
+        }
+
     protected:
-        struct Impl;
-		Impl* m_impl;
+        std::weak_ptr<const BulletWorldDebugDrawer> m_drawer;
+		rhea::LineBatchMesh* m_line_mesh = nullptr;
 	};
 }
 

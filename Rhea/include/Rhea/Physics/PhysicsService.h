@@ -56,7 +56,7 @@ namespace rhea
             return nullptr;
         }
 
-        virtual IPhysicsDebugDraw* getDebugDrawer() { return nullptr; }
+        virtual IPhysicsDebugDraw* ensureDebugDrawer(rhea::Scene* scene) { return nullptr; }
 
     protected:
         std::unordered_map<std::string, CreatorFunc> m_physics_component_registry;

@@ -5,7 +5,7 @@ include(
 add_library(RheaPhysicsBulletDebug STATIC
   src/BtDebugDraw.cpp
   src/RheaPhysicsBulletDebugFabric.cpp
-)
+ "src/BtWorldDebugDrawer.cpp" "Fabrics/include/RheaPhysicsBulletDebug/BtWorldDebugDrawer.h")
 
 add_library(Meworla::RheaPhysicsBulletDebug ALIAS RheaPhysicsBulletDebug)
 

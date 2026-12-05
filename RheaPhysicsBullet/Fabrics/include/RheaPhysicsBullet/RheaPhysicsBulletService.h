@@ -59,14 +59,29 @@ namespace rhea::physics::bullet
 
 		std::unique_ptr<rhea::PhysicsBody> createBody(const rhea::PhysicsDataComponent* pdc, rhea::Item* item);
 
-		using BulletDrawerFactory = std::function<rhea::IPhysicsDebugDraw* ()>;
+		class IBulletWorldDebugDrawer {
+		public:
+			virtual ~IBulletWorldDebugDrawer() = default;
+			virtual void detach() = 0;
+			virtual void collect() = 0;
+			virtual rhea::IPhysicsDebugDraw* ensureItem(rhea::Application& app, rhea::Scene& scene) = 0;
+		};
+
+		using BulletDrawerFactory =	std::function<std::shared_ptr<IBulletWorldDebugDrawer>(btDynamicsWorld&)>;
 		void setDrawerFactory(BulletDrawerFactory f) { m_drawer_factory = f; }
-		rhea::IPhysicsDebugDraw* getDebugDrawer() override { if (!m_debug_drawer && m_drawer_factory) m_debug_drawer = m_drawer_factory(); return m_debug_drawer; }
-		
+		rhea::IPhysicsDebugDraw* ensureDebugDrawer(rhea::Scene* scene) override {
+			if (!m_world || !scene || m_scene_states.find(scene) == m_scene_states.end())
+				return nullptr;
+			if (!m_world_debug_drawer && m_drawer_factory) m_world_debug_drawer = m_drawer_factory(*m_world);
+			return m_world_debug_drawer ? m_world_debug_drawer->ensureItem(*m_app, *scene) : nullptr;
+		}
+
 		bool onItemAdd(rhea::Event* ev, rhea::Unit* unit);
 		bool onItemRemove(rhea::Event* ev, rhea::Unit* unit);
 
 		void dumpStats() const override;
+
+		bool onFrame(float delta) override;
 
 	protected:
 		struct ScenePhysicsState
@@ -75,8 +90,8 @@ namespace rhea::physics::bullet
 		};
 		btDynamicsWorld* m_world;
 		BulletDrawerFactory m_drawer_factory;
-		rhea::IPhysicsDebugDraw* m_debug_drawer;
 		std::unordered_map<Scene*, ScenePhysicsState> m_scene_states;
+		std::shared_ptr<IBulletWorldDebugDrawer> m_world_debug_drawer;
 	};
 }
 

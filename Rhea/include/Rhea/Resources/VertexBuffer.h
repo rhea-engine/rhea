@@ -8,6 +8,7 @@
 #ifndef RHEA_VERTEX_BUFFER_H
 #define RHEA_VERTEX_BUFFER_H
 
+#include <cstring>
 #include <string>
 
 namespace rhea
@@ -78,6 +79,12 @@ namespace rhea
 		float* operator[] (size_t index) { if (m_data && index >= 0 && index < m_vertex_count) return &m_data[index * m_vertex_size / sizeof(float)]; else return nullptr; }
 		
 		void push_back(float* vertex);
+		void updateVertices(const void* vertices, size_t count) {
+			reserve(count);
+			if (count)
+				std::memcpy(m_data, vertices, count * m_vertex_size);
+			m_vertex_count = count;
+		}
 
 		// add a vertex
 		template <typename... Args>

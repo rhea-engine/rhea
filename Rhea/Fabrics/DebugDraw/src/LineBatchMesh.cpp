@@ -121,14 +121,12 @@ namespace rhea
 		if (m_vertices.empty()) return;
 
 		// update vertex buffer
-		VertexBufferColor* vb = getVertexBufferAs<VertexBufferColor>();
-		if (vb) {
-			vb->setVertexSize(sizeof(VertexBufferColor::VertexColor));
-			vb->updateVertices(m_vertices.data(), m_vertices.size());
+		auto& buffer = getVertexBufferRef();
+		buffer.setVertexSize(sizeof(VertexBufferColor::VertexColor));
+		buffer.updateVertices(m_vertices.data(), m_vertices.size());
 
-			Event ev("update", this);
-			sendEvent("update", &ev);		
-		}
+		Event ev("update", this);
+		sendEvent("update", &ev);
 		m_dirty = false;
 	}
 }

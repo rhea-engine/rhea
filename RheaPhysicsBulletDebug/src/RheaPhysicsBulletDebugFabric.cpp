@@ -7,10 +7,13 @@
 
 #include <RheaPhysicsBulletDebug/RheaPhysicsBulletDebugFabric.h>
 #include <RheaPhysicsBulletDebug/BtDebugDraw.h>
+#include <RheaPhysicsBulletDebug/BtWorldDebugDrawer.h>
 #include <Rhea/Physics/PhysicsManagerService.h>
 #include <RheaPhysicsBullet/RheaPhysicsBulletService.h>
 #include <Rhea/Application.h>
 #include <Rhea/UnitTree.h>
+#include <Rhea/DebugDraw/LineBatchMesh.h>
+#include <memory>
 
 namespace rhea::physics::bullet::debug
 {
@@ -24,11 +27,9 @@ namespace rhea::physics::bullet::debug
         mgr->addBackendHook([app](rhea::PhysicsService* svc) {
             auto* bullet_svc = doCast<BulletPhysicsService>(svc);
             if (!bullet_svc) return;
-            bullet_svc->setDrawerFactory([app, bullet_svc]() -> rhea::IPhysicsDebugDraw* {
-                BulletDebugDraw* drawer = new BulletDebugDraw("btDebugDrawer");
-                drawer->setup(app, bullet_svc);
-                return drawer;
-                });
+            bullet_svc->setDrawerFactory([app](btDynamicsWorld& world) {
+                return std::make_shared<BulletWorldDebugDrawer>(app, &world);
+                });           
             });
     }
 }

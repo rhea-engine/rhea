@@ -188,6 +188,19 @@ bool Ceto::handleAppShortcuts(const rhea::InputEvent& evt)
 			m_map_text->setText("");
 	}
 
+	if (evt.isKeyPressed(rhea::Key::Num0)) {
+		auto* mgr = doCast<rhea::PhysicsManagerService>(getService("physics_mgr"));
+		auto* physics_srv = mgr ? mgr->getPhysicsService() : nullptr;
+		auto* worlds = doCast<rhea::WorldService>(getService("world"));
+		auto* scene = worlds ? worlds->getPrimaryScene() : nullptr;
+		auto* debug_draw = physics_srv ? physics_srv->ensureDebugDrawer(scene) : nullptr;
+		if (!debug_draw)
+			LOG(LOG_ERROR) << "Ceto: Physics debug draw requires an active scene with Bullet physics.";
+		else
+			debug_draw->toggle();
+		return true;
+	}
+
 	return false;
 }
 

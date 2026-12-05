@@ -31,8 +31,7 @@
 namespace rhea::physics::bullet
 {
 	BulletPhysicsService::BulletPhysicsService(std::string name, std::string type_name) :
-		m_world(nullptr),
-		m_debug_drawer(nullptr),
+		m_world(nullptr),		
 		rhea::PhysicsService("BulletPhysicsService", type_name)
 	{
 	}
@@ -44,6 +43,9 @@ namespace rhea::physics::bullet
 
 	void BulletPhysicsService::shutdown()
 	{
+		if (!m_world)
+			return;
+
 		auto* tree = m_app->getUnitTree();
 		tree->unregisterEventHandler("scene_activate", this);
 		tree->unregisterEventHandler("scene_deactivate", this);
@@ -53,14 +55,19 @@ namespace rhea::physics::bullet
 			deactivateScene(scene);
 		}
 
-		if (m_world) {
-			delete m_world;
-			m_world = nullptr;
+		if (m_world_debug_drawer) {
+			m_world_debug_drawer->detach();
+			m_world_debug_drawer.reset();
 		}
-		if (m_debug_drawer) {
-			delete m_debug_drawer;
-			m_debug_drawer = nullptr;
-		}
+		delete m_world;
+		m_world = nullptr;
+	}
+
+	bool BulletPhysicsService::onFrame(float delta)
+	{
+		if (m_world_debug_drawer)
+			m_world_debug_drawer->collect();
+		return false;
 	}
 
 	struct GhostContactResult : public btCollisionWorld::ContactResultCallback

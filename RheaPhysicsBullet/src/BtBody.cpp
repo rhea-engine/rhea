@@ -14,6 +14,7 @@
 #include "ObjTriangleLoader.h"
 #include <Rhea/Components/PhysicsDataComponent.h>
 #include <Rhea/Components/ColliderComponent.h>
+#include <cmath>
 
 
 using math::Vector3;
@@ -165,25 +166,40 @@ namespace rhea::physics::bullet
 				rhea::Application* app = m_item->getApplication();
 				if (!ExtractTrianglesFromScene(app, m_item, tri) || tri.indices.empty()) {
 					LOG(LOG_ERROR) << "BtBody: no collision triangles for item " << m_item->getPath();
-					colShape = new btBoxShape(btVector3(1, 1, 1));
-					m_shapes.push_back(colShape); // store the shape to delete later
 					return nullptr;
 				}
 				else {
-					btTriangleMesh* triMesh = new btTriangleMesh();
+					auto triangle_mesh = std::make_unique<btTriangleMesh>();
+					size_t skipped_triangles = 0;
 					for (size_t i = 0; i + 2 < tri.indices.size(); i += 3) {
-						auto& a = tri.positions[tri.indices[i]];
-						auto& b = tri.positions[tri.indices[i + 1]];
-						auto& c = tri.positions[tri.indices[i + 2]];
-						triMesh->addTriangle(
-							btVector3(a.x, a.y, a.z),
-							btVector3(b.x, b.y, b.z),
-							btVector3(c.x, c.y, c.z)
-						);
+						const btVector3 a = toBt(tri.positions[tri.indices[i]]);
+						const btVector3 b = toBt(tri.positions[tri.indices[i + 1]]);
+						const btVector3 c = toBt(tri.positions[tri.indices[i + 2]]);
+						const btVector3 ab = b - a;
+						const btVector3 ac = c - a;
+						const btScalar longest_edge_squared = btMax(ab.length2(),
+							btMax(ac.length2(), (c - b).length2()));
+						const btScalar min_cross_length = SIMD_EPSILON * longest_edge_squared;
+						const btScalar cross_length_squared = ab.cross(ac).length2();
+						if (!std::isfinite(cross_length_squared) ||
+							cross_length_squared <= min_cross_length * min_cross_length) {
+							++skipped_triangles;
+							continue;
+						}
+						triangle_mesh->addTriangle(a, b, c);
 					}
-					colShape = new btBvhTriangleMeshShape(triMesh, true);
+					if (skipped_triangles) {
+						LOG(LOG_WARNING) << "BtBody: skipped " << skipped_triangles
+							<< " degenerate collision triangles for item " << m_item->getPath();
+					}
+					if (!triangle_mesh->getNumTriangles()) {
+						LOG(LOG_ERROR) << "BtBody: no usable collision triangles for item " << m_item->getPath();
+						return nullptr;
+					}
+					colShape = new btBvhTriangleMeshShape(triangle_mesh.get(), true);
 					m_shapes.push_back(colShape); // store the shape to delete later
-					m_mesh_interfaces.push_back(triMesh); // store the mesh interface to delete later
+					m_mesh_interfaces.push_back(triangle_mesh.get());
+					triangle_mesh.release();
 				}
 				/*
 				// for static object we use the triangles

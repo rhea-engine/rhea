@@ -59,6 +59,7 @@ namespace psio
         case SDL_SCANCODE_BACKSPACE: return Key::CODE_BACKSPACE;
         case SDL_SCANCODE_TAB: return Key::CODE_TAB;
         case SDL_SCANCODE_SPACE: return Key::CODE_SPACE;
+        case SDL_SCANCODE_F11: return Key::CODE_F11;
 
             // Arrows
         case SDL_SCANCODE_LEFT: return Key::CODE_LEFT;

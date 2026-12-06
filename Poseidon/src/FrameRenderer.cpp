@@ -128,7 +128,10 @@ namespace poseidon
 
 	bool FrameRenderer::renderContext(RenderContext* context, hippios::RenderTarget* target, RenderWorld* world)
 	{
-		target->setViewport(context->getSize());
+		target->setViewport(context->getSize());		
+		m_renderer->setScissor(0, 0, 0, 0);
+		m_clip_enabled = false;
+		m_scissor_rect = {};
 
 		// cull pass	
 		m_rend_queue->clear();

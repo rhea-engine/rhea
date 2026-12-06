@@ -102,6 +102,25 @@ void CetoUI::ready()
 				});
 		}
 	}
+	m_linkrow = doCast<rhea::Widget>(m_gui_controller->find("link"));
+	if (!m_linkrow) {
+		LOG(LOG_ERROR) << "no linkrow found";
+	}
+	else {
+		m_linkrow->hide();
+		auto* link_btn = doCast<rhea::Button>(m_linkrow->find("content/open"));
+		if (!link_btn) {
+			LOG(LOG_ERROR) << "no linkrow open button found";
+		}
+		else {
+			link_btn->registerEventHandler("clicked", this, [this](rhea::Event* ev, rhea::Unit* unit) {
+				if (m_worldlink_handler)
+					m_worldlink_handler(m_linkrow->getValueString("target_world_rid"));
+				m_linkrow->hide();
+				return false;
+				});
+		}
+	}
 }
 
 void CetoUI::initializeBrowser(BrowserController* controller, ViewerSession* viewer_session)
@@ -195,6 +214,18 @@ void CetoUI::onContentOpened(const std::string& address, bool mark)
 			current->setText(address);
 		}
 	}
+}
+
+void CetoUI::showWorldLink(const std::string& target_world_rid)
+{
+	if (!m_linkrow)
+		return;
+	auto* btn = doCast<rhea::Button>(m_linkrow->find("content/open"));
+	if (!btn)
+		return;
+	m_linkrow->setValue("target_world_rid", target_world_rid);
+	btn->setText("Open world link to \n'" + target_world_rid + "'");
+	m_linkrow->show();
 }
 
 void CetoUI::setBrowserData(const BrowserData& data)

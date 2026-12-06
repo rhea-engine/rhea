@@ -50,9 +50,14 @@ public:
 	void setOpenHandler(OpenHandler handler) { m_open_handler = handler; }
 	void onContentOpened(const std::string& address, bool mark = true);
 
+	void showWorldLink(const std::string& target_world_rid);
+	void setWorldLinkHandler(std::function<void(const std::string&)> handler) { m_worldlink_handler = handler; }
+	void hideWorldLink() { if (m_linkrow) m_linkrow->hide(); }
+
 	void setLoading(bool loading);
 
 private:
+	std::function<void(const std::string&)> m_worldlink_handler;
 
 	bool onQuit(rhea::Event* ev, rhea::Unit* unit);
 	bool onQuitCancel(rhea::Event* ev, rhea::Unit* unit);
@@ -69,6 +74,7 @@ private:
 	rhea::Dialog* m_details_dialog = nullptr;
 	rhea::Dialog* m_quit_dialog = nullptr;
 	rhea::Widget* m_actionbar = nullptr;
+	rhea::Widget* m_linkrow = nullptr;
 
 	bool m_is_loading = false;
 

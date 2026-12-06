@@ -26,20 +26,14 @@ class AssetViewer;
 class CetoUI;
 class BrowserController;
 class ViewerSession;
+class WorldLink;
 
 class Ceto : public rhea::Application
 {
 public:
 	using CompletionHandler = std::function<void(rhea::ErrorReport)>;
 
-	Ceto() :
-		m_gui(nullptr),
-		m_gui_controller(nullptr),
-		m_view(nullptr),
-		m_debug_text(nullptr),
-		m_exiting(false),
-		m_current_time(0.0f)
-	{}
+	Ceto();
 	~Ceto();
 	void setup();
 	void openScene(std::string scene_name, bool mark_preferences = true);
@@ -49,6 +43,10 @@ public:
 	bool onFrameEnd();
 	void onScene(rhea::Scene* scene) override;
 	void openBrowser();
+
+	void offerWorldLink(WorldLink* world_link, rhea::Item* item, const std::string& target_world_rid);
+	void withdrawWorldLink(WorldLink* world_link, rhea::Item* item);
+	void followWorldLink(const std::string& target_world_rid);
 
 	void setOrigin(std::string origin);
 

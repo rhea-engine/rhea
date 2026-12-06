@@ -44,6 +44,7 @@
 #include <Rhea/Components/MeshComponent.h>
 #include <Rhea/Controller/ControllerService.h>
 #include <Rhea/Core/SceneResource.h>
+#include <Orion/ResourceAddress.h>
 
 #include "Gui/OpenBrowser.h"
 #include "Gui/AlertDialog.h"
@@ -52,6 +53,17 @@
 #include "BrowserController.h"
 #include "ViewerSession.h"
 #include "Gui/ViewerPanel.h"
+#include "WorldLink.h"
+
+Ceto::Ceto() :
+	m_view(nullptr),
+	m_debug_text(nullptr),
+	m_exiting(false),
+	m_gui(nullptr),
+	m_gui_controller(nullptr),
+	m_current_time(0.0f)
+{
+}
 
 Ceto::~Ceto()
 {
@@ -231,6 +243,7 @@ void Ceto::setup()
 	AlertDialog::_register_AlertDialog();
 	CetoUI::_register_CetoUI();
 	ViewerPanel::_register_ViewerPanel();
+	WorldLink::_register_WorldLink();
 
 	// register contoller service
 	if (!getService("controller")) {
@@ -385,6 +398,10 @@ void Ceto::loadMainGUI(CompletionHandler handler)
 						m_browser_controller->openScene(address);
 						});
 
+					m_ceto_ui->setWorldLinkHandler([this](const std::string& target_world_rid) {
+						followWorldLink(target_world_rid);
+						});
+
 					// open browser setup
 
 
@@ -517,6 +534,43 @@ void Ceto::onScene(rhea::Scene* scene)
 void Ceto::openBrowser()
 {
 	m_ceto_ui->showOpenDialog();
+}
+
+void Ceto::offerWorldLink(WorldLink* world_link, rhea::Item* item, const std::string& target_world_rid)
+{
+	// only allow world links that are https:// addresses
+	const auto target = orion::ResourceAddress::parse(target_world_rid);
+	if (!target.success || target.address.scheme() != orion::AddressScheme::Https) {
+		LOG(LOG_ERROR) << "Ceto: Invalid world link target '" << target_world_rid << "' - only HTTPS addresses are allowed";
+		return;
+	}
+
+	// check if the item is the target
+	auto* controllers = getService<rhea::ControllerService>();
+	auto* target_item = controllers ? controllers->getPrimaryController()->getTarget() : nullptr;
+	if (target_item != item) {
+		LOG(LOG_INFO) << "Ceto: WorldLink offered for item '" << item->getPathName() << "' but the target is not on it";
+		return;
+	}
+	m_ceto_ui->showWorldLink(target_world_rid);
+}
+
+void Ceto::withdrawWorldLink(WorldLink * world_link, rhea::Item * item)
+{
+	m_ceto_ui->hideWorldLink();
+}
+
+void Ceto::followWorldLink(const std::string & target_world_rid)
+{
+	LOG(LOG_INFO) << "Ceto: Following world link to '" << target_world_rid << "'";
+	// validate the world link target and open it
+	const auto target = orion::ResourceAddress::parse(target_world_rid);
+	if (!target.success || target.address.scheme() != orion::AddressScheme::Https) {	
+		LOG(LOG_ERROR) << "Ceto: Invalid world link target '" << target_world_rid << "' - only HTTPS addresses are allowed";
+		return;
+	}
+
+	m_browser_controller->openScene(target.address.toString());
 }
 
 void Ceto::setOrigin(std::string origin)

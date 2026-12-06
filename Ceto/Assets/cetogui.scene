@@ -182,3 +182,22 @@ action="submit"
 [gui/map_text]
 type="//meworla/gui/label"
 text=""
+
+[gui/link]
+type="//meworla/gui/widget"
+cssclass="ceto-link"
+
+[gui/link/content]
+type="//meworla/gui/row"
+cssclass="ceto-link-content"
+
+[gui/link/content/open]
+type="//meworla/gui/button"
+text="Go to World1"
+action="follow_world_link"
+cssclass="ceto-link-open"
+
+[gui/link/content/hint]
+type="//meworla/gui/label"
+text="Enter"
+cssclass="ceto-link-hint"

@@ -18,6 +18,7 @@
 #include "Rhea/Physics/PhysicsManagerService.h"
 #include "Rhea/Physics/PhysicsService.h"
 #include <Rhea/Core/WorldService.h>
+#include <Rhea/Graphics/IGraphicsService.h>
 
 #include "Poseidon/Material.h"
 #include "Poseidon/Shader.h"
@@ -259,6 +260,11 @@ void Ceto::setup()
 		std::bind(&Ceto::beginOrbitDrag, this, std::placeholders::_1, std::placeholders::_2));
 	m_unit_tree->registerEventHandler("input", this,
 		std::bind(&Ceto::updateOrbitDrag, this, std::placeholders::_1, std::placeholders::_2));
+
+	// force built-in shaders only for now, until we have a better solution for shader management
+	auto* graphics_srv = getService<rhea::IGraphicsService>();
+	if (graphics_srv)
+		graphics_srv->forceBuiltinShadersOnly(true);
 
 	// check for config file
 

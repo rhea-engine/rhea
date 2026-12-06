@@ -15,6 +15,7 @@ namespace rhea
 {
     class Camera;
     class View;
+    class Shader;
 
     /**
      * Abstract interface for graphics services.     
@@ -36,8 +37,15 @@ namespace rhea
         virtual bool setCamera(const std::string& wind_id, const std::string& vp_id, const std::string& layer_id, Camera* camera) = 0;
 		virtual bool getViewSize(const std::string& wind_id, const std::string& vp_id, const std::string& layer_id, int& width, int& height) = 0;
 
+		virtual void forceBuiltinShadersOnly(bool enabled) { m_force_builtin_shaders_only = enabled; }
+		virtual bool usesBuiltInShadersOnly() const { return m_force_builtin_shaders_only; }
+		virtual bool isBuiltInShader(Shader* shader) const { return false; }
+
         // Event registration (needed by GUIController)
         // Inherited from Service: registerEventHandler()
+
+    protected:
+		bool m_force_builtin_shaders_only = false;
     };
 }
 #endif

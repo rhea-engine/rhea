@@ -52,6 +52,12 @@ namespace rhea::client {
 			LOG(LOG_ERROR) << "EnsurePoseidonShader: material has empty shader name";
 			return nullptr;
 		}
+
+		if (m_service->usesBuiltInShadersOnly() && !m_service->isBuiltInShader(shader_res)) {
+			LOG(LOG_ERROR) << "Shader is not registered as built-in: " << shader_res->getPathName();
+			return nullptr;
+		}
+
 		poseidon::Shader* shader = core->getShader(shader_name);
 		if (shader)
 			return shader;

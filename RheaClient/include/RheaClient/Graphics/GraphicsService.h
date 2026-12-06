@@ -13,6 +13,7 @@
 
 #include <Rhea/Graphics/IGraphicsService.h>
 #include <Rhea/Core/Scene.h>
+#include <Rhea/Core/Shader.h>
 #include "MeshGpuCache.h"
 #include "TextureGpuCache.h"
 #include "MaterialGpuCache.h"
@@ -109,6 +110,8 @@ namespace rhea::client {
 
 		void dumpStats() const override;
 
+		bool isBuiltInShader(rhea::Shader* shader) const override { return m_builtin_shaders.find(shader) != m_builtin_shaders.end(); }
+
 	protected:
 		std::unique_ptr<poseidon::Core> m_core;
 		poseidon::Window* m_main_window;
@@ -138,6 +141,8 @@ namespace rhea::client {
 		MeshGpuCache m_meshCache; 
 		TextureGpuCache m_textureCache;
 		MaterialGpuCache m_materialCache;
+
+		std::unordered_map<rhea::Shader*, bool> m_builtin_shaders;
 	
 		void registerItemToContextRecursive(rhea::Item* item, poseidon::RenderContext* context);		
 

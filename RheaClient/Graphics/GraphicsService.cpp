@@ -436,13 +436,15 @@ namespace rhea::client {
 		for (auto& [key, res] : res_list.getAllComponents()) {
 			SceneResource* shader_res = doCast<SceneResource>(res.resource);
 			if (shader_res) {
-				shader_res->spawn(parent, [resource_id = res.id](ErrorReport err, Unit* unit){
+				shader_res->spawn(parent, [this, resource_id = res.id](ErrorReport err, Unit* unit){
 					if (err.isError()) {
 						LOG(LOG_DEBUG) << "Shader resource could not be spawned: " << resource_id;
 						for (auto& e : err.errors) {
 							LOG(LOG_DEBUG) << "  - " << e.getMessage() << " (resource: " << e.getResourceId() << ")";
 						}
 					}
+					if (auto* shader = doCast<rhea::Shader>(unit))
+						m_builtin_shaders[shader] = true;
 					});
 			}
 		}

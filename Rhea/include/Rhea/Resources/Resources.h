@@ -16,7 +16,7 @@ namespace rhea
 {
 	class Resources : public Unit
 	{
-		MECLASS(Resources, Unit)
+		RECLASS(Resources, Unit, "//meworla/resources")
 	public:
 		Resources(std::string name, std::string type_name) :
 			Unit(name, type_name)

@@ -28,16 +28,13 @@ namespace rhea
 
 	class Mesh : public Unit
 	{
-		MECLASS(Mesh, Unit)
+		RECLASS(Mesh, Unit, "//meworla/mesh")
 	public:
 		Mesh(std::string name, std::string type_name) :
 			m_material(nullptr),
 			m_isDynamic(false),
 			m_state(0),
 			Unit(name, type_name)
-		{}
-		Mesh(std::string name) :
-			Mesh(name, "//meworla/mesh")
 		{}
 
 		struct vertex {

@@ -9,6 +9,7 @@
 #define PSIO_SDL_BACKEND_H
 
 #include "../../Backend/IBackend.h"
+#include <SDL3/SDL.h>
 
 namespace psio
 {
@@ -26,8 +27,20 @@ namespace psio
         std::unique_ptr<IO> CreateIO(Engine* engine) override;
         std::unique_ptr<Fs> CreateFs(Engine* engine) override;
 		std::unique_ptr<Clipboard> CreateClipboard(Engine* engine) override;
+		void SetCursor(Cursor cursor) override;
 
         uint64_t GetTicks() override;
+    private:
+		SDL_Cursor* m_cursor_default;
+		SDL_Cursor* m_cursor_pointer;
+		SDL_Cursor* m_cursor_text;
+		SDL_Cursor* m_cursor_resize_horizontal;
+		SDL_Cursor* m_cursor_resize_vertical;
+		SDL_Cursor* m_cursor_resize_diagonal1;
+		SDL_Cursor* m_cursor_resize_diagonal2;
+		SDL_Cursor* m_cursor_move;
+		SDL_Cursor* m_cursor_wait;
+		SDL_Cursor* m_cursor_forbidden;
     };
 }
 #endif // !PSIO_SDL_BACKEND_H

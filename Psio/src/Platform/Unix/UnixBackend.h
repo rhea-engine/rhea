@@ -26,6 +26,7 @@ namespace psio
         std::unique_ptr<IO> CreateIO(Engine* engine) override;
         std::unique_ptr<Fs> CreateFs(Engine* engine) override;
         std::unique_ptr<Clipboard> CreateClipboard(Engine* engine) override;
+		void SetCursor(Cursor cursor) override;
 
         uint64_t GetTicks() override;
     };

@@ -61,6 +61,10 @@ namespace psio
         return std::make_unique<Fs>("");
     }
 
+    void UnixBackend::SetCursor(Cursor cursor)
+    {
+    }
+
     uint64_t UnixBackend::GetTicks()
     {
         return Timer::getTicks();

@@ -23,6 +23,11 @@ target_sources(GUI PRIVATE
     "src/ScrollView.cpp"
     "src/ScrollBar.cpp"
  "include/Rhea/GUI/Styles/DefaultStyleSheet.h" 
+    src/Docking/DockingArea.cpp
+    src/Docking/Docking.cpp
+    src/Docking/DockingSplitContainer.cpp
+    src/Docking/DockingTabContainer.cpp
+ "include/Rhea/GUI/Styles/DefaultStyleSheet.h" 
  "include/Rhea/GUI/Toolbar.h" "src/Toolbar.cpp")
 add_library(Rhea::GUI ALIAS GUI)
 

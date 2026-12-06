@@ -35,6 +35,8 @@ namespace psio
 {
     Win32Backend::Win32Backend()
     {
+		m_start_ticks = Timer::getTicks();
+
     }
 
     Win32Backend::~Win32Backend() = default;
@@ -54,7 +56,7 @@ namespace psio
 
     std::unique_ptr<Window> Win32Backend::CreateNativeWindow(WindowDesc desc)
     {
-        return std::make_unique<Win32Window>(desc);
+        return std::make_unique<Win32Window>(desc, this);
     }
 
     std::unique_ptr<Network> Win32Backend::CreateNetwork(Engine* engine)
@@ -77,8 +79,60 @@ namespace psio
 		return std::make_unique<Win32Clipboard>(engine);
     }
 
+    void Win32Backend::SetCursor(Cursor cursor)
+    {
+        if (cursor == m_current_cursor)
+            return;
+
+        m_current_cursor = cursor;
+        ApplyCurrentCursor();     
+    }
+        
+    void Win32Backend::ApplyCurrentCursor()
+    {
+        HCURSOR hcursor = nullptr;
+        switch (m_current_cursor)
+        {
+        case Cursor::Default:
+            hcursor = ::LoadCursor(nullptr, IDC_ARROW);
+            break;
+        case Cursor::Pointer:
+            hcursor = ::LoadCursor(nullptr, IDC_HAND);
+            break;
+        case Cursor::Text:
+            hcursor = ::LoadCursor(nullptr, IDC_IBEAM);
+            break;
+        case Cursor::ResizeHorizontal:
+            hcursor = ::LoadCursor(nullptr, IDC_SIZEWE);
+            break;
+        case Cursor::ResizeVertical:
+            hcursor = ::LoadCursor(nullptr, IDC_SIZENS);
+            break;
+        case Cursor::ResizeDiagonal1:
+            hcursor = ::LoadCursor(nullptr, IDC_SIZENWSE);
+            break;
+        case Cursor::ResizeDiagonal2:
+            hcursor = ::LoadCursor(nullptr, IDC_SIZENESW);
+            break;
+        case Cursor::Move:
+            hcursor = ::LoadCursor(nullptr, IDC_SIZEALL);
+            break;
+        case Cursor::Wait:
+            hcursor = ::LoadCursor(nullptr, IDC_WAIT);
+            break;
+        case Cursor::Forbidden:
+            hcursor = ::LoadCursor(nullptr, IDC_NO);
+            break;
+        }
+
+        if (!hcursor)
+            hcursor = ::LoadCursor(nullptr, IDC_ARROW);
+
+        ::SetCursor(hcursor);
+    }
+
     uint64_t Win32Backend::GetTicks()
     {
-        return Timer::getTicks(); // or a Win32-specific implementation
+        return Timer::getTicks() - m_start_ticks; // or a Win32-specific implementation
     }
 }

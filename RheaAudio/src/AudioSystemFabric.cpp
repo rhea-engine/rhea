@@ -13,6 +13,7 @@
 #include <Rhea/Application.h>
 #include <Orion/Mime.h>
 #include <Psio/Log.h>
+#include <Rhea/Resources/ResourceService.h>
 
 namespace rhea::audio
 {
@@ -27,7 +28,7 @@ namespace rhea::audio
 		orion::MIME::RegisterExtenstion("audio-x/ogg", "ogg");
 		orion::MIME::RegisterExtenstion("audio/mpeg", "mp3");
 
-		auto* resource_loader = app->getResourceLoader();
+		auto* resource_loader = app->getService<ResourceService>()->getResourceLoader();
 		resource_loader->registerLoader<AudioResource>("audio-x/wav");
 		resource_loader->registerLoader<AudioResource>("audio-x/ogg");
 		resource_loader->registerLoader<AudioResource>("audio/mpeg");

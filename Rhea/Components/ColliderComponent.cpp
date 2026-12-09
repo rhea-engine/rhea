@@ -9,6 +9,7 @@
 #include <Rhea/Application.h>
 #include <Rhea/UnitTree.h>
 #include <Rhea/Core/Mesh.h>
+#include <Rhea/Resources/ResourceContext.h>
 
 namespace rhea
 {

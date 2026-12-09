@@ -11,7 +11,7 @@
 #include <Rhea/Service.h>
 #include "Rhea/Core/Scene.h"
 #include <Rhea/Core/World.h>
-#include <Rhea/Application.h>
+#include <Rhea/Resources/Resource.h>
 #include <Rhea/Event.h>
 #include <Rhea/Core/SceneEntryPoint.h>
 #include <Rhea/Resources/ResourceContext.h>

@@ -11,13 +11,14 @@
 #include <Rhea/Resources/TextLoader.h>
 #include <Rhea/ObjFile/ObjGeometry.h>
 #include <Rhea/ObjFile/ObjFileLoader.h>
+#include <Rhea/Resources/ResourceService.h>
 
 namespace rhea
 {
 	void ObjFabric::Register(Application* app)
 	{
 		// register wavefront types
-		auto* resource_loader = app->getResourceLoader();
+		auto* resource_loader = app->getService<ResourceService>()->getResourceLoader();
 		resource_loader->registerLoader<ObjFileLoader>("model/obj");
 		resource_loader->registerLoader<TextLoader>("model/mtl");
 		simpleparser::Type::registerType<ObjDocument>("//meworla/wavefront");

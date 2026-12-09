@@ -13,7 +13,7 @@
 #include "SimpleParser/IniFileParser.h"
 #include <Psio/Log.h>
 #include <Rhea/Core/SceneResource.h>
-
+#include <Rhea/Resources/ResourceService.h>
 
 namespace rhea
 {	
@@ -33,7 +33,7 @@ namespace rhea
 			}
 			SceneResource* scene_res = new SceneResource(name);
 			scene_res->setup(app);
-			const std::string source_resource_id = app->resourceUriToId(res_id);
+			const std::string source_resource_id = app->getService<ResourceService>()->resourceUriToId(res_id);
 			scene_res->setDefinition(scene_def, context, source_resource_id);
 			handler(rhea::Error(), scene_res);
 			delete buf;

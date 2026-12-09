@@ -46,6 +46,7 @@
 #include <Rhea/Controller/ControllerService.h>
 #include <Rhea/Core/SceneResource.h>
 #include <Orion/ResourceAddress.h>
+#include <Rhea/Resources/ResourceService.h>
 
 #include "Gui/OpenBrowser.h"
 #include "Gui/AlertDialog.h"
@@ -371,7 +372,7 @@ void Ceto::loadMainGUI(CompletionHandler handler)
 {
 	// load the apps gui			
 	std::string app_gui = "//ceto/cetogui.scene";
-	loadResource(app_gui, "//meworla/scene", [handler, this](rhea::Component* res, rhea::ErrorReport r_err) {
+	getService<rhea::ResourceService>()->loadResource(app_gui, "//meworla/scene", [handler, this](rhea::Component* res, rhea::ErrorReport r_err) {
 		rhea::SceneResource* scene_res = doCast<rhea::SceneResource>(res);
 		if (scene_res && !r_err.isError()) {
 			rhea::Unit* parent = doCast<rhea::Unit>(m_unit_tree->find(scene_res->getBaseId()));

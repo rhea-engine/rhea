@@ -18,6 +18,7 @@
 #include <memory>
 #include <Rhea/Core/Async.h>
 #include <Orion/Realms.h>
+#include <Rhea/Resources/ResourceService.h>
 
 namespace rhea
 {
@@ -152,7 +153,7 @@ namespace rhea
 	{
 		ResourceContext context;
 		context.realm_alias = realm_alias;
-		m_app->loadResource(rid, context, "//meworla/world", [this, rid, realm_alias, open_attempt, context, handler, allow_collection](Component* component, ErrorReport report) {
+		m_app->getService<ResourceService>()->loadResource(rid, context, "//meworla/world", [this, rid, realm_alias, open_attempt, context, handler, allow_collection](Component* component, ErrorReport report) {
 			if (open_attempt != m_open_attempt) {
 				report.addError(Error(Error::Code::CANCELED, "Request canceled"));
 				finishAttempt(open_attempt, std::move(report), handler);
@@ -323,7 +324,7 @@ namespace rhea
 		if (!inserted)
 			return; // Resource already being loaded, handler will be called when loading is complete
 
-		m_app->loadResource(rid, context, "//meworla/scene", [this, rid, handler, open_attempt, report](Component* component, ErrorReport result) mutable {
+		m_app->getService<ResourceService>()->loadResource(rid, context, "//meworla/scene", [this, rid, handler, open_attempt, report](Component* component, ErrorReport result) mutable {
 			SceneResource* scene_resource = doCast<SceneResource>(component);
 
 			report.merge(std::move(result));

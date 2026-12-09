@@ -8,6 +8,7 @@
 #include <Rhea/Resources/ResourceList.h>
 #include <Rhea/UnitTree.h>
 #include <Rhea/Application.h>
+#include <Rhea/Resources/ResourceService.h>
 #include <Psio/Log.h>
 
 #include <cassert>
@@ -51,7 +52,7 @@ namespace rhea {
 				decrementToLoadAndCheckIfZero(handler, nullptr);
 			}
 			else {
-				Unit* resource = res.resource ? res.resource : doCast<Unit>(tree->find(m_app->resourceUriToId(res.id)));
+				Unit* resource = res.resource ? res.resource : doCast<Unit>(tree->find(m_app->getService<ResourceService>()->resourceUriToId(res.id)));
 				if (resource) {
 					// exists in tree					
 					m_resources[key].status = Resource::Status::LOADED;
@@ -66,7 +67,7 @@ namespace rhea {
 					decrementToLoadAndCheckIfZero(handler, nullptr);
 				}
 				else {
-					m_app->loadResource(res.id, m_resource_context, res.type, [&, res, key, handler](Component* component, ErrorReport err) {
+					m_app->getService<ResourceService>()->loadResource(res.id, m_resource_context, res.type, [&, res, key, handler](Component* component, ErrorReport err) {
 						Unit* resource = doCast<Unit>(component);
 						if (resource && !err.isError()) {
 							m_resources[key].status = Resource::Status::LOADED;

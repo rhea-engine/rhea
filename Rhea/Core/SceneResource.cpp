@@ -435,7 +435,7 @@ namespace rhea
 						}
 						// Only realm addresses currently have this direct UnitTree mapping.
 						if (resolved_id.compare(0, 8, "realm://") == 0) {
-							const std::string tree_id =	m_app->resourceUriToId(resolved_id);
+							const std::string tree_id =	m_app->getService<ResourceService>()->resourceUriToId(resolved_id);
 							const std::string local_prefix = request.basepath + "/";
 
 							if (!request.basepath.empty() && tree_id.compare(0, local_prefix.size(), local_prefix) == 0) {

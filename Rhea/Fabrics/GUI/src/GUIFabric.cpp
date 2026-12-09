@@ -26,6 +26,7 @@
 #include <Rhea/GUI/ScrollView.h>
 #include <Rhea/GUI/Toolbar.h>
 #include <Rhea/GUI/Docking.h>
+#include <Rhea/Resources/ResourceService.h>
 
 namespace rhea
 {
@@ -55,7 +56,7 @@ namespace rhea
 		simpleparser::Type::registerType<GUIController>("//meworla/gui");
 
 		// register helpers
-		app->getResourceLoader()->registerLoader<CssLoader>("text/css");
+		app->getService<ResourceService>()->getResourceLoader()->registerLoader<CssLoader>("text/css");
 		simpleparser::Type::registerType<GuiService>("//meworla/gui/service");
 
 		GuiService* service = simpleparser::Type::create<GuiService>("GuiService");

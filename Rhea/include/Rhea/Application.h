@@ -8,11 +8,7 @@
 #ifndef RHEA_H
 #define RHEA_H
 
-#include <Psio/Input/InputEvent.h>
 #include <Orion/Orion.h>
-#include <Orion/ResourceRequest.h>
-#include <Rhea/Resources/ResourceContext.h>
-#include "Resources/ResourceLoader.h"
 #include "FabricSystem.h"
 #include "Graphics/Window.h"
 
@@ -131,16 +127,6 @@ namespace rhea
 		// close the app
 		virtual void close();
 
-		virtual void onResourceFailed(orion::Error reason);
-
-		// get a resource and load it as type
-		void loadResource(const std::string& resource_id, const std::string& type_name, std::function<void(Component*, ErrorReport error)> handler);
-		void loadResource(const std::string& resource_id, const ResourceContext& context, const std::string& type_name, std::function<void(Component*, ErrorReport error)> handler);
-		void completeLoadResource(const std::string& resource_id, const ResourceContext& context, orion::ResourceRequest* req, orion::Error err);
-
-		// get the resource loader
-		ResourceLoader* getResourceLoader() { return &m_resource_loader; }
-
 		// return the resource tree
 		UnitTree* getUnitTree() { return m_unit_tree.get(); }
 		// get the action dispatcher
@@ -150,10 +136,8 @@ namespace rhea
 		// log some info
 		virtual void log(std::string message);
 
-		std::string resourceUriToId(const std::string& resource_id);
-
 		// get fs
-		orion::Orion* getFS() { return m_fs; }
+		orion::Orion* getFS() const { return m_fs; }
 
 		// register a fabric
 		void RegisterFabric(std::unique_ptr<IFabric> fabric);
@@ -183,12 +167,6 @@ namespace rhea
 		ConfigFile* m_config = nullptr;
 		// Windows
 		std::vector<Window> m_windows;
-
-		using LoadHandler = std::function<void(Component*, ErrorReport)>;
-		void finishResourceLoad(const std::string& rid, Component* component, ErrorReport report);
-		std::unordered_map<std::string, std::vector<LoadHandler>> m_pending_resource_loads;
-
-		ResourceLoader m_resource_loader;
 
 		// timing info
 		uint64_t elapsed_ticks = 0;

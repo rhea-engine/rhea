@@ -10,6 +10,7 @@
 #include <Rhea/Application.h>
 #include <Rhea/UnitTree.h>
 #include <Psio/Log.h>
+#include <Rhea/Resources/ResourceService.h>
 #include <cmath>
 #include <cstdlib>
 #include <iterator>

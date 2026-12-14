@@ -203,18 +203,8 @@ bool Ceto::handleAppShortcuts(const rhea::InputEvent& evt)
 	}
 
 	if (evt.isKeyPressed(rhea::Key::F5)) {
-		// reload scene
-		auto* worlds = doCast<rhea::WorldService>(getService("world"));
-		if (worlds) {
-			std::string address = getOrigin();
-			worlds->openWorld(address, [this, address](rhea::ErrorReport error) {
-				if (error.isError()) {
-					LOG(LOG_ERROR) << "Ceto: Could not reload scene: " << address;
-					return;
-				}
-				LOG(LOG_INFO) << "Ceto: Scene reloaded: " << address;
-				}, true);
-		}
+		if (m_browser_controller && !getOrigin().empty())
+			m_browser_controller->openScene(getOrigin(), false, true);
 		return true;
 	}
 
@@ -496,6 +486,12 @@ bool Ceto::checkLocalScene(std::string realm_name, std::string path)
 
 bool Ceto::onFrameEnd()
 {
+	// Let the loading dialog render before starting a potentially synchronous load.
+	if (!m_exiting && m_browser_controller)
+		m_browser_controller->startPendingOpen();
+	if (m_ceto_ui)
+		m_ceto_ui->updateLoadingSpinner();
+
 	static float elapsed_s = 0.0f;
 
 	if (m_debug_text) {

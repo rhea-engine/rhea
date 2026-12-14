@@ -30,6 +30,12 @@ void CetoUI::ready()
 		return;
 	m_gui_controller = doCast<rhea::GUIController>(scene->find("gui"));   
 
+	m_loading_dialog = doCast<rhea::Dialog>(m_gui_controller->find("loading"));
+	if (m_loading_dialog) {
+		for (std::size_t index = 0; index < m_spinner_dots.size(); ++index)
+			m_spinner_dots[index] = doCast<rhea::Widget>(m_loading_dialog->getChild("dot" + std::to_string(index)));
+	}
+
 	// quit dialog
 	m_quit_dialog = doCast<rhea::Dialog>(m_gui_controller->find("quit"));
 	if (m_quit_dialog) {
@@ -365,8 +371,36 @@ void CetoUI::setLoading(bool loading)
 		return;
 
 	m_is_loading = loading;
-	if (loading)
+	if (loading) {
 		setStatusText("Loading...");
-	else
+		m_loading_since = std::chrono::steady_clock::now();
+		m_spinner_step = -1;
+		updateLoadingSpinner();
+		m_gui_controller->openDialog(m_loading_dialog);
+	}
+	else {
+		m_gui_controller->closeDialog(m_loading_dialog);
 		setStatusText("");
+	}
+}
+
+void CetoUI::updateLoadingSpinner()
+{
+	if (!m_is_loading || !m_loading_dialog)
+		return;
+
+	const auto elapsed = std::chrono::steady_clock::now() - m_loading_since;
+	const auto tick = elapsed / std::chrono::milliseconds(90);
+	const int dot_count = static_cast<int>(m_spinner_dots.size());
+	const int step = static_cast<int>(tick % dot_count);
+	if (step == m_spinner_step)
+		return;
+
+	m_spinner_step = step;
+	for (int index = 0; index < dot_count; ++index) {
+		const int distance = (step + dot_count - index) % dot_count;
+		const float opacity = 1.0f - 0.115f * distance;
+		if (auto* dot = m_spinner_dots[index])
+			dot->setBackgroundColor(164, 208, 248, opacity);
+	}
 }

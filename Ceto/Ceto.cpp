@@ -202,6 +202,22 @@ bool Ceto::handleAppShortcuts(const rhea::InputEvent& evt)
 			m_map_text->setText("");
 	}
 
+	if (evt.isKeyPressed(rhea::Key::F5)) {
+		// reload scene
+		auto* worlds = doCast<rhea::WorldService>(getService("world"));
+		if (worlds) {
+			std::string address = getOrigin();
+			worlds->openWorld(address, [this, address](rhea::ErrorReport error) {
+				if (error.isError()) {
+					LOG(LOG_ERROR) << "Ceto: Could not reload scene: " << address;
+					return;
+				}
+				LOG(LOG_INFO) << "Ceto: Scene reloaded: " << address;
+				}, true);
+		}
+		return true;
+	}
+
 	if (evt.isKeyPressed(rhea::Key::Num0)) {
 		auto* mgr = doCast<rhea::PhysicsManagerService>(getService("physics_mgr"));
 		auto* physics_srv = mgr ? mgr->getPhysicsService() : nullptr;
@@ -376,7 +392,7 @@ void Ceto::loadMainGUI(CompletionHandler handler)
 		rhea::SceneResource* scene_res = doCast<rhea::SceneResource>(res);
 		if (scene_res && !r_err.isError()) {
 			rhea::Unit* parent = doCast<rhea::Unit>(m_unit_tree->find(scene_res->getBaseId()));
-			scene_res->spawn(parent, [handler, this](rhea::ErrorReport r_err, rhea::Unit* res) {
+			scene_res->spawn(parent, {}, [handler, this](rhea::ErrorReport r_err, rhea::Unit* res) {
 				rhea::Scene* gui = doCast<rhea::Scene>(res);
 				if (gui && !r_err.isError()) {
 
@@ -585,6 +601,14 @@ void Ceto::setOrigin(std::string origin)
 	rhea::Unit* engine = doCast<rhea::Unit>(m_unit_tree->getChild("engine"));
 	if (engine)
 		engine->setValue("origin", origin);
+}
+
+std::string Ceto::getOrigin() const
+{
+	rhea::Unit* engine = doCast<rhea::Unit>(m_unit_tree->getChild("engine"));
+	if (engine)
+		return engine->getValueString("origin", "");
+	return "";
 }
 
 int main(int argc, char* argv[])

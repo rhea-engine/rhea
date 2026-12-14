@@ -393,6 +393,7 @@ namespace rhea::client {
 
 		// load core resources
 		rhea::ResourceList res_list(m_app, {});
+		ResourceLoadOptions options;
 
 		// load shaders
 		res_list.push("standard_shader", "//rhea/shaders/standard.shader", "//meworla/shader");
@@ -415,7 +416,7 @@ namespace rhea::client {
 		res_list.push("skybox_shader", "//rhea/shaders/skybox.shader", "//meworla/shader");
 
 		// note: for locally installed resources this is actually synchronous
-		res_list.load([this](rhea::ErrorReport err){
+		res_list.load(options, [this](rhea::ErrorReport err){
 			if (err.isError()) {
 				LOG(LOG_ERROR) << "Error loading core shader resources: ";
 				for (auto& e : err.errors) {
@@ -436,7 +437,7 @@ namespace rhea::client {
 		for (auto& [key, res] : res_list.getAllComponents()) {
 			SceneResource* shader_res = doCast<SceneResource>(res.resource);
 			if (shader_res) {
-				shader_res->spawn(parent, [this, resource_id = res.id](ErrorReport err, Unit* unit){
+				shader_res->spawn(parent, {}, [this, resource_id = res.id](ErrorReport err, Unit* unit){
 					if (err.isError()) {
 						LOG(LOG_DEBUG) << "Shader resource could not be spawned: " << resource_id;
 						for (auto& e : err.errors) {

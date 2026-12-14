@@ -12,15 +12,18 @@
 #include <Rhea/Resources/Resource.h>
 #include <Rhea/Realm.h>
 #include <Rhea/Resources/Collection.h>
+#include <Rhea/Resources/ResourceList.h>
+#include <Rhea/Core/Shader.h>
+#include <string_view>
 
 namespace rhea {
 
-	void ResourceService::loadAsync(ResourceList& resreq, OnLoadHandler onLoaded)
+	void ResourceService::loadAsync(ResourceList& resreq, ResourceLoadOptions options, OnLoadHandler onLoaded)
 	{
 		if (resreq.size()) {
 			std::shared_ptr<ResourceList> rreq = std::make_shared<ResourceList>(resreq);
 
-			rreq->load([this, rreq, onLoaded](rhea::ErrorReport err) {
+			rreq->load(options, [this, rreq, onLoaded](rhea::ErrorReport err) {
 				if (onLoaded) {
 					onLoaded(rreq.get(), err);
 				}
@@ -34,7 +37,7 @@ namespace rhea {
 
 	std::string ResourceService::resourceUriToId(const std::string& resource_id)
 	{
-		// remove the scheme if present
+		// remove the scheme if present - but keep the "//" for realm resources
 		std::string rid = resource_id;
 		if (rid.substr(0, 8) == "realm://") {
 			rid = rid.substr(6);
@@ -42,16 +45,21 @@ namespace rhea {
 		return rid;
 	}
 
-	void ResourceService::finishResourceLoad(const std::string& rid, Component* component, ErrorReport report)
+	void ResourceService::finishResourceLoad(const std::string& rid, ResourceLoadOptions options, Component* component, ErrorReport report)
 	{
-		auto it = m_pending_resource_loads.find(rid);
-		if (it == m_pending_resource_loads.end()) {
+		auto& pending = options.batch ? options.batch->pending_resource_loads : m_pending_resource_loads;
+
+		auto it = pending.find(rid);
+		if (it == pending.end()) {
 			LOG(LOG_ERROR) << "finishResourceLoad: no pending entry for " << rid;
 			return;
 		}
 
 		auto handlers = std::move(it->second);
-		m_pending_resource_loads.erase(it);
+		pending.erase(it);
+		
+		if (options.batch && component && !report.isError())
+			options.batch->loaded_resources.insert_or_assign(rid, component);
 
 		for (auto& handler : handlers)
 			handler(component, report);
@@ -59,10 +67,11 @@ namespace rhea {
 
 	void ResourceService::loadResource(const std::string& resource_id, const std::string& type_name, std::function<void(Component*, ErrorReport error)> handler)
 	{
-		loadResource(resource_id, {}, type_name, handler);
+		ResourceLoadOptions options;
+		loadResource(resource_id, options, {}, type_name, handler);
 	}
 
-	void ResourceService::loadResource(const std::string& resource_id, const ResourceContext& context, const std::string& type_name, std::function<void(Component*, ErrorReport error)> handler)
+	void ResourceService::loadResource(const std::string& resource_id, ResourceLoadOptions options, const ResourceContext& context, const std::string& type_name, std::function<void(Component*, ErrorReport error)> handler)
 	{
 		// copy context	
 
@@ -86,13 +95,34 @@ namespace rhea {
 		}
 
 		// check if already loaded
-		if (auto* resource = doCast<Resource>(m_app->getUnitTree()->find(resourceUriToId(request_uri), false))) {
-			if (handler)
-				handler(resource, ErrorReport{});
-			return;
+		if (options.batch) {
+			const auto& loaded = options.batch->loaded_resources;
+			if (const auto it = loaded.find(request_uri); it != loaded.end()) {
+				if (handler)
+					handler(it->second, ErrorReport{});
+				return;
+			}
+		}
+		else {
+			if (auto* resource = doCast<Resource>(m_app->getUnitTree()->find(resourceUriToId(request_uri), false))) {
+				if (handler)
+					handler(resource, ErrorReport{});
+				return;
+			}
+		}
+		constexpr std::string_view builtin_shader_prefix = "realm://rhea/shaders/";
+		if (request_uri.compare(0, builtin_shader_prefix.size(), builtin_shader_prefix) == 0) {
+			auto* shader = doCast<Shader>(m_app->getUnitTree()->find(resourceUriToId(request_uri), false));
+			if (shader) {
+				if (handler)
+					handler(shader, ErrorReport{});
+				return;
+			}
 		}
 
-		auto [it, first_request] = m_pending_resource_loads.try_emplace(request_uri);
+		auto& pending = options.batch ? options.batch->pending_resource_loads : m_pending_resource_loads;
+
+		auto [it, first_request] = pending.try_emplace(request_uri);
 
 		if (handler)
 			it->second.push_back(std::move(handler));
@@ -100,25 +130,34 @@ namespace rhea {
 		if (!first_request)
 			return; // already loading, handler will be called when done
 
+		if (options.staging_root && request_uri.compare(0, 8, "realm://") == 0) {
+			const std::string staged_id = options.staging_root->getPath() + resourceUriToId(request_uri);
+
+			if (auto* unit = doCast<Unit>(m_app->getUnitTree()->find(staged_id, false))) {
+				finishResourceLoad(request_uri, options, unit, ErrorReport{});
+				return;
+			}
+		}
+
 		LOG(LOG_INFO) << "loading resource: " + request_uri;
 		orion::ResourceRequest* req = nullptr;
 
 		orion::AddressResult addr_result = orion::ResourceAddress::parse(request_uri);
 		if (!addr_result.success) {
-			finishResourceLoad(request_uri, NULL, Error(Error::Code::INVALID_DATA, "Invalid resource address: " + request_uri, request_uri));
+			finishResourceLoad(request_uri, options, nullptr, Error(Error::Code::INVALID_DATA, "Invalid resource address: " + request_uri, request_uri));
 			return;
 		}
 		req = m_app->getFS()->getResource(addr_result.address);
 
-		req->resolve([this, request_context, request_uri](orion::ResourceRequest* req, orion::Error err) {
-			completeLoadResource(request_uri, request_context, req, err);
+		req->resolve([this, request_context, request_uri, options](orion::ResourceRequest* req, orion::Error err) {
+			completeLoadResource(request_uri, options, request_context, req, err);
 			});
 	}
 
-	void ResourceService::completeLoadResource(const std::string& request_id, const ResourceContext& context, orion::ResourceRequest* req, orion::Error err)
+	void ResourceService::completeLoadResource(const std::string& request_id, ResourceLoadOptions options, const ResourceContext& context, orion::ResourceRequest* req, orion::Error err)
 	{
 		if (err != orion::Error::OK) {
-			finishResourceLoad(request_id, nullptr, translateLoadError(err, request_id));
+			finishResourceLoad(request_id, options, nullptr, translateLoadError(err, request_id));
 			return;
 		}
 
@@ -131,21 +170,21 @@ namespace rhea {
 		//  effective address of the resource
 		auto context_address = req->getEffectiveAddress();
 		if (!context_address) {
-			finishResourceLoad(request_id, nullptr, Error(Error::Code::INVALID_DATA, "Invalid resource address: " + request_id, request_id));
+			finishResourceLoad(request_id, options, nullptr, Error(Error::Code::INVALID_DATA, "Invalid resource address: " + request_id, request_id));
 			return;
 		}
 		std::string uri = context_address->toString();
 
 		auto requested_address_result = req->getAddress();
 		if (!requested_address_result) {
-			finishResourceLoad(request_id, nullptr, Error(Error::Code::INVALID_DATA, "Invalid resource address: " + request_id, request_id));
+			finishResourceLoad(request_id, options, nullptr, Error(Error::Code::INVALID_DATA, "Invalid resource address: " + request_id, request_id));
 			return;
 		}
 		orion::ResourceAddress requested_address = requested_address_result.value();
 
 		auto context_parent_result = context_address->parent();
 		if (!context_parent_result.success) {
-			finishResourceLoad(request_id, nullptr, Error(Error::Code::INVALID_DATA, "Invalid resource address: " + request_id, request_id));
+			finishResourceLoad(request_id, options, nullptr, Error(Error::Code::INVALID_DATA, "Invalid resource address: " + request_id, request_id));
 			return;
 		}
 		if (requested_address.scheme() != orion::AddressScheme::Realm) {
@@ -153,7 +192,7 @@ namespace rhea {
 			std::string realm_name = m_app->getFS()->getOrCreateProjectRealm(context_parent_result.address);
 			if (realm_name.empty()) {
 				LOG(LOG_ERROR) << "LoadResource(" << request_id << "): Failed to get or create realm for path " << context_parent_result.address.toString();
-				finishResourceLoad(request_id, nullptr, Error(Error::Code::INVALID_DATA, "Failed to get or create realm for resource " + request_id, request_id));
+				finishResourceLoad(request_id, options, nullptr, Error(Error::Code::INVALID_DATA, "Failed to get or create realm for resource " + request_id, request_id));
 				return;
 			}
 			Realm* realm = doCast<Realm>(m_app->getUnitTree()->find(realm_name, false));
@@ -163,7 +202,7 @@ namespace rhea {
 				if (!m_app->getUnitTree()->addChild(realm)) {
 					LOG(LOG_ERROR) << "LoadResource(" << request_id << "): Failed to add realm " << realm->getPathName();
 					delete realm;
-					finishResourceLoad(request_id, nullptr, Error(Error::Code::INVALID_DATA, "Failed to add realm for resource " + request_id, request_id));
+					finishResourceLoad(request_id, options, nullptr, Error(Error::Code::INVALID_DATA, "Failed to add realm for resource " + request_id, request_id));
 					return;
 				}
 			}
@@ -184,7 +223,7 @@ namespace rhea {
 			if (loaded_context.context_root.empty()) {
 				auto logical_parent = requested_address.parent();
 				if (!logical_parent.success) {
-					finishResourceLoad(request_id, nullptr, Error(Error::Code::INVALID_DATA, "Invalid resource address: " + request_id, request_id));
+					finishResourceLoad(request_id, options, nullptr, Error(Error::Code::INVALID_DATA, "Invalid resource address: " + request_id, request_id));
 					return;
 				}
 				loaded_context.context_root = logical_parent.address.toString();
@@ -192,22 +231,24 @@ namespace rhea {
 		}
 
 		// check if alredy loaded
-		auto* cached = m_app->getUnitTree()->find(resourceUriToId(logical_rid), false);
-		if (cached) {
-			finishResourceLoad(request_id, cached, Error());
-			return;
+		if (!options.batch) {
+			auto* cached = m_app->getUnitTree()->find(resourceUriToId(logical_rid), false);
+			if (cached) {
+				finishResourceLoad(request_id, options, cached, Error());
+				return;
+			}
 		}
 
 		auto logical_address_result = orion::ResourceAddress::parse(logical_rid);
 		if (!logical_address_result.success) {
-			finishResourceLoad(request_id, nullptr, Error(Error::Code::INVALID_DATA, "Invalid resource address: " + request_id, request_id));
+			finishResourceLoad(request_id, options, nullptr, Error(Error::Code::INVALID_DATA, "Invalid resource address: " + request_id, request_id));
 			return;
 		}
 		auto logical_address = logical_address_result.address;
 		std::string realm_name = logical_address.authority();
 		auto parent_path_result = logical_address.parent();
 		if (!parent_path_result.success) {
-			finishResourceLoad(request_id, NULL, Error(Error::Code::INVALID_DATA, "Invalid resource address: " + request_id, request_id));
+			finishResourceLoad(request_id, options, nullptr, Error(Error::Code::INVALID_DATA, "Invalid resource address: " + request_id, request_id));
 			return;
 		}
 		std::string parent_path = parent_path_result.address.toString();
@@ -229,16 +270,28 @@ namespace rhea {
 			if (!m_app->getUnitTree()->addChild(realm_unit)) {
 				LOG(LOG_ERROR) << "LoadResource(" << request_id << "): Failed to add realm " << realm_name;
 				delete realm_unit;
-				finishResourceLoad(request_id, NULL, Error(Error::Code::INVALID_DATA, "Failed to add realm " + realm_name, request_id));
+				finishResourceLoad(request_id, options, nullptr, Error(Error::Code::INVALID_DATA, "Failed to add realm " + realm_name, request_id));
 				return;
 			}
 		}
 
 		// find the unit parent and create the folders if necessary
-		Unit* parent_unit = doCast<Unit>(m_app->getUnitTree()->find(resourceUriToId(parent_path), true));
+		std::string parent_id = resourceUriToId(parent_path);
+
+		if (options.staging_root) {
+			auto* staging_root = options.staging_root;
+			if (!staging_root) {
+				finishResourceLoad(request_id, options, nullptr, Error(Error::Code::INVALID_DEFINITION, "Missing reload staging root", request_id));
+				return;
+			}
+
+			parent_id = staging_root->getPath() + parent_id;
+		}
+
+		auto* parent_unit = doCast<Unit>(m_app->getUnitTree()->find(parent_id, true));
 		if (!parent_unit) {
 			// should not happen
-			finishResourceLoad(request_id, NULL, Error(Error::Code::NOT_FOUND, "Parent unit not found: " + parent_path, request_id));
+			finishResourceLoad(request_id, options, nullptr, Error(Error::Code::NOT_FOUND, "Parent unit not found: " + parent_path, request_id));
 			return;
 		}
 
@@ -250,10 +303,10 @@ namespace rhea {
 				std::string path = collection->getPathName();
 				LOG(LOG_ERROR) << "LoadResource(" << request_id << "): Failed to add collection " << path << " to parent " << parent_unit->getPath();
 				delete collection;
-				finishResourceLoad(request_id, NULL, Error(Error::Code::INVALID_DATA, "Failed to add collection " + path + " to parent " + parent_unit->getPath(), request_id));
+				finishResourceLoad(request_id, options, nullptr, Error(Error::Code::INVALID_DATA, "Failed to add collection " + path + " to parent " + parent_unit->getPath(), request_id));
 				return;
 			}
-			finishResourceLoad(request_id, collection, Error());
+			finishResourceLoad(request_id, options, collection, Error());
 			return;
 		}
 
@@ -262,20 +315,20 @@ namespace rhea {
 		// get from request
 		std::string mime = req->getMimeType();
 		if (mime.length()) {
-			if (m_resource_loader.load(basename, logical_rid, m_app, mime, req, loaded_context, [this, parent_unit, request_id, logical_rid](ErrorReport err, Component* component) {
+			if (m_resource_loader.load(basename, logical_rid, m_app, mime, options, req, loaded_context, [this, options, parent_unit, request_id, logical_rid](ErrorReport err, Component* component) {
 
 				if (err.isError()) {
 					if (component) {
 						LOG(LOG_ERROR) << "LoadResource(" << logical_rid << "): Failed to load component " << component->getPathName();
 						delete component;
 					}
-					finishResourceLoad(request_id, NULL, err);
+					finishResourceLoad(request_id, options, nullptr, err);
 					return;
 				}
 
 				if (!component) {
 					err.addError(Error(Error::Code::INVALID_DATA, "Resource loader returned no component.", request_id));
-					finishResourceLoad(request_id, NULL, err);
+					finishResourceLoad(request_id, options, nullptr, err);
 					return;
 				}
 
@@ -285,11 +338,11 @@ namespace rhea {
 					LOG(LOG_ERROR) << "LoadResource(" << request_id << "): Failed to add component " << path << " to parent " << parent_unit->getPath();
 					delete component;
 					err.addError(Error(Error::Code::INVALID_DATA, "Failed to add component " + path + " to parent " + parent_unit->getPath(), request_id));
-					finishResourceLoad(request_id, NULL, err);
+					finishResourceLoad(request_id, options, nullptr, err);
 					return;
 				}
 
-				finishResourceLoad(request_id, component, err);
+				finishResourceLoad(request_id, options, component, err);
 				}))
 				return;
 			LOG(LOG_ERROR) << "No loader for mime type " + mime;
@@ -303,13 +356,13 @@ namespace rhea {
 		Resource* component = new Resource(basename, "//meworla/resource");
 
 		// call load of unit
-		component->load(req, [this, parent_unit, component, request_id, logical_rid](ErrorReport result) {
+		component->load(req, [this, options, parent_unit, component, request_id, logical_rid](ErrorReport result) {
 
 			if (result.isError()) {
 				std::string path = component->getPathName();
 				delete component;
 				LOG(LOG_ERROR) << "LoadResource(" << request_id << "): Failed to load component " << path;
-				return finishResourceLoad(request_id, NULL, result);
+				return finishResourceLoad(request_id, options, nullptr, result);
 			}
 
 			// add it to tree
@@ -318,10 +371,10 @@ namespace rhea {
 				LOG(LOG_ERROR) << "LoadResource(" << request_id << "): Failed to add component " << path << " to parent " << parent_unit->getPath();
 				delete component;
 				result.addError(Error(Error::Code::INVALID_DATA, "Failed to add component " + path + " to parent " + parent_unit->getPath(), request_id));
-				return finishResourceLoad(request_id, NULL, result);
+				return finishResourceLoad(request_id, options, nullptr, result);
 			}
 
-			return finishResourceLoad(request_id, component, result);
+			return finishResourceLoad(request_id, options, component, result);
 			});
 	}
 }

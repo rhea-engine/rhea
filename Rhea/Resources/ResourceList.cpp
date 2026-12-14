@@ -26,7 +26,7 @@ namespace rhea {
 		}
 	}
 
-	void ResourceList::load(Unit::ReadyHandler handler)
+	void ResourceList::load(ResourceLoadOptions options, Unit::ReadyHandler handler)
 	{
 		// iterate over resource list and load them
 		// call ready handler when all resources where loaded	
@@ -52,7 +52,11 @@ namespace rhea {
 				decrementToLoadAndCheckIfZero(handler, nullptr);
 			}
 			else {
-				Unit* resource = res.resource ? res.resource : doCast<Unit>(tree->find(m_app->getService<ResourceService>()->resourceUriToId(res.id)));
+				auto* resource_service = m_app->getService<ResourceService>();
+				Unit* resource = res.resource;
+				if (!resource && !options.batch) {
+					resource = doCast<Unit>(tree->find(resource_service->resourceUriToId(res.id)));
+				}
 				if (resource) {
 					// exists in tree					
 					m_resources[key].status = Resource::Status::LOADED;
@@ -67,7 +71,7 @@ namespace rhea {
 					decrementToLoadAndCheckIfZero(handler, nullptr);
 				}
 				else {
-					m_app->getService<ResourceService>()->loadResource(res.id, m_resource_context, res.type, [&, res, key, handler](Component* component, ErrorReport err) {
+					m_app->getService<ResourceService>()->loadResource(res.id, options, m_resource_context, res.type, [&, res, key, handler](Component* component, ErrorReport err) {
 						Unit* resource = doCast<Unit>(component);
 						if (resource && !err.isError()) {
 							m_resources[key].status = Resource::Status::LOADED;

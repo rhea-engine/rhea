@@ -33,13 +33,13 @@ namespace rhea {
 		}
 	}
 
-	void Resource::ensureReady(InstanceHandler handler)
+	void Resource::ensureReady(ResourceLoadOptions options, InstanceHandler handler)
 	{
 		if (handler)
 			handler(ErrorReport(), this);
 	}
 	
-	void Resource::prepare(PrepareHandler handler)
+	void Resource::prepare(ResourceLoadOptions options, PrepareHandler handler)
 	{
 		m_prepared = true;
 		handler(ErrorReport());

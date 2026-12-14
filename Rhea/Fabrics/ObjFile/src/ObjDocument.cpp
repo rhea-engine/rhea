@@ -85,10 +85,10 @@ namespace rhea
 		addComponentUnique<ObjGeometry>("geometry", "//meworla/objgeometry");
 	}
 
-	void ObjDocument::prepare(PrepareHandler handler)
+	void ObjDocument::prepare(ResourceLoadOptions options, PrepareHandler handler)
 	{
 		if (m_source_text_set) {
-			prepareMaterialLibraries(std::move(handler));
+			prepareMaterialLibraries(options, std::move(handler));
 			return;
 		}
 		// use the referenced obj and mtl files to load the data
@@ -98,7 +98,7 @@ namespace rhea
 				//instance->prepare(std::move(handler));
 				setSourceText(instance->sourceText());
 				setResourceContext(instance->resourceContext());
-				prepareMaterialLibraries(std::move(handler));
+				prepareMaterialLibraries(options, std::move(handler));
 			}
 			else {
 				LOG(LOG_ERROR) << "Could not resolve obj reference: " << m_obj_ref.id();
@@ -142,7 +142,7 @@ namespace rhea
 		return result;
 	}
 
-	void ObjDocument::prepareMaterialLibraries(PrepareHandler handler)
+	void ObjDocument::prepareMaterialLibraries(ResourceLoadOptions options, PrepareHandler handler)
 	{
 		if (!m_mtl_ref.empty()) {
 			m_mtl_resource = m_app->getUnitTree()->resolve(m_mtl_ref);
@@ -153,7 +153,13 @@ namespace rhea
 				return;
 			}
 			// Die aufgelöste logische Adresse verwenden.
-			std::string mtl_id = m_mtl_resource->getPath();
+			std::string mtl_id = m_mtl_ref.id();
+			if (mtl_id.compare(0, 8, "realm://") != 0) {
+				mtl_id = m_mtl_resource->getPath();
+				const auto& staging_root = m_mtl_ref.stagingRoot();
+				if (!staging_root.empty() && mtl_id.compare(0, staging_root.size() + 1, staging_root + "/") == 0)
+					mtl_id.erase(0, staging_root.size());
+			}
 			if (mtl_id.compare(0, 2, "//") == 0)
 				mtl_id = "realm:" + mtl_id;
 
@@ -173,7 +179,7 @@ namespace rhea
 			m_material_context.source_directory = parent.address.toString();
 
 			m_mtl_source_text = m_mtl_resource->getAsString();
-			prepareOwnData(std::move(handler));
+			prepareOwnData(options, std::move(handler));
 		}
 		else {
 			// get mtllib from the OBJ text
@@ -204,7 +210,7 @@ namespace rhea
 			}
 			auto* resource_service = m_app->getService<ResourceService>();
 
-			resource_service->loadAsync(mtl_resources, [this, mat_index, handler](ResourceList* loaded, ErrorReport error) {
+			resource_service->loadAsync(mtl_resources, options, [this, mat_index, handler, options](ResourceList* loaded, ErrorReport error) {
 				if (error.isError()) {
 					if (handler)
 						handler(std::move(error));
@@ -228,19 +234,20 @@ namespace rhea
 					m_mtl_source_text += '\n';
 				}
 
-				prepareOwnData(handler);
+				prepareOwnData(options, std::move(handler));
 				});
 		}
 
 	}
 
-	void ObjDocument::prepareOwnData(PrepareHandler handler)
+	void ObjDocument::prepareOwnData(ResourceLoadOptions options, PrepareHandler handler)
 	{
 		tinyobj::ObjReader reader;
 		tinyobj::ObjReaderConfig config;
 		bool change_handedness = true;
 		m_resolved_diffuse_id.clear();
 		m_resolved_normal_id.clear();
+		m_texture_staging_root = options.staging_root ? options.staging_root->getPath() : std::string{};
 
 		bool ret = reader.ParseFromString(m_source_text, m_mtl_source_text, config);
 
@@ -313,7 +320,7 @@ namespace rhea
 		}
 
 		auto* resource_service = m_app->getService<ResourceService>();
-		resource_service->loadAsync(textures,
+		resource_service->loadAsync(textures, options,
 			[this, handler](ResourceList* loaded, ErrorReport error) {
 				if (error.isError()) {
 					for (auto err : error.errors) {
@@ -396,7 +403,9 @@ namespace rhea
 			// set texture
 			if (!m_parsed_data->materials[slot].diffuse_texname.empty()) {
 				std::string resolved_texture_id = m_resolved_diffuse_id.size() > slot ? m_resolved_diffuse_id[slot] : "";
-				auto* diffuse_map = m_app->getUnitTree()->resolve(Ref<ImageResource>(resolved_texture_id));
+				Ref<ImageResource> texture_ref(resolved_texture_id);
+				texture_ref.setStagingRoot(m_texture_staging_root);
+				auto* diffuse_map = m_app->getUnitTree()->resolve(texture_ref);
 				if (diffuse_map)
 					mat->setTexture(basecolor_id, diffuse_map);
 				else
@@ -406,7 +415,9 @@ namespace rhea
 			// set normal map
 			if (normal_id != -1 && !m_parsed_data->materials[slot].normal_texname.empty()) {
 				std::string resolved_texture_id = m_resolved_normal_id.size() > slot ? m_resolved_normal_id[slot] : "";
-				auto* normal_map = m_app->getUnitTree()->resolve(Ref<ImageResource>(resolved_texture_id));
+				Ref<ImageResource> texture_ref(resolved_texture_id);
+				texture_ref.setStagingRoot(m_texture_staging_root);
+				auto* normal_map = m_app->getUnitTree()->resolve(texture_ref);
 				if (normal_map)
 					mat->setTexture(normal_id, normal_map);
 				else

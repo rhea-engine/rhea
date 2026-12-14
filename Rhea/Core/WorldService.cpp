@@ -34,7 +34,7 @@ namespace rhea
 			});
 	}
 
-	void WorldService::openWorld(const std::string& rid, OpenHandler handler)
+	void WorldService::openWorld(const std::string& rid, OpenHandler handler, bool force_reload)
 	{
 		if (m_open_attempt.generation != 0) {
 			if (handler) {
@@ -52,8 +52,28 @@ namespace rhea
 
 		m_open_attempt = {
 			++m_open_generation,
-			++m_next_session_generation
+			++m_next_session_generation,
 		};
+		m_open_attempt.force_reload = force_reload;
+		if (force_reload) {
+			auto* tree = m_app->getUnitTree();
+			m_open_attempt.load_options.batch = std::make_shared<ResourceLoadBatch>();
+			auto* reload_root = doCast<Unit>(tree->find("reload", true));
+			if (!reload_root) {
+				finishAttempt(m_open_attempt, Error(Error::Code::INVALID_DEFINITION, "Invalid reload root"), handler);
+				return;
+			}
+
+			auto* staging_root = new Unit(std::to_string(m_open_attempt.session), "//core/types/unit");
+			if (!reload_root->addChild(staging_root)) {
+				delete staging_root;
+				finishAttempt(m_open_attempt, Error(Error::Code::UNAVAILABLE, "Could not attach reload staging root"), handler);
+				return;
+			}
+
+			m_open_attempt.load_options.batch = std::make_shared<ResourceLoadBatch>();
+			m_open_attempt.load_options.staging_root = staging_root;			
+		}
 
 		const auto& address = parsed.address;
 		const auto realm_name = address.authority();
@@ -120,15 +140,19 @@ namespace rhea
 		const auto& source_id = scene_resource->getSourceResourceId();
 
 		// already the active scene? then just finish the attempt
-		if (m_primary_scene && !source_id.empty() && source_id == m_active_root_resource_id) {
+		if (!open_attempt.force_reload && m_primary_scene && !source_id.empty() && source_id == m_active_root_resource_id) {
 			finishAttempt(open_attempt, std::move(report), handler);
 			return;
 		}
 		m_open_attempt.resource_id = source_id;
 		ResourceContext context = scene_resource->getResourceContext();
 		// instance the world
-		Unit* parent = doCast<Unit>(m_app->getUnitTree()->find(scene_resource->getBaseId()));
-		scene_resource->spawn(parent, [this, rid, open_attempt, report, handler, context](ErrorReport result, Unit* unit) mutable {
+		std::string parent_id = scene_resource->getBaseId();		
+		if (open_attempt.load_options.staging_root)
+			parent_id = open_attempt.load_options.staging_root->getPath() + parent_id;
+
+		auto* parent = doCast<Unit>(m_app->getUnitTree()->find(parent_id));
+		scene_resource->spawn(parent, open_attempt.load_options, [this, rid, open_attempt, report, handler, context](ErrorReport result, Unit* unit) mutable {
 			report.merge(std::move(result));
 			if (open_attempt != m_open_attempt) {
 				if (unit)
@@ -152,8 +176,8 @@ namespace rhea
 	void WorldService::loadWorld(const std::string& rid, const std::string& realm_alias, OpenAttempt open_attempt, OpenHandler handler, bool allow_collection)
 	{
 		ResourceContext context;
-		context.realm_alias = realm_alias;
-		m_app->getService<ResourceService>()->loadResource(rid, context, "//meworla/world", [this, rid, realm_alias, open_attempt, context, handler, allow_collection](Component* component, ErrorReport report) {
+		context.realm_alias = realm_alias;		
+		m_app->getService<ResourceService>()->loadResource(rid, open_attempt.load_options, context, "//meworla/world", [this, rid, realm_alias, open_attempt, context, handler, allow_collection](Component* component, ErrorReport report) {
 			if (open_attempt != m_open_attempt) {
 				report.addError(Error(Error::Code::CANCELED, "Request canceled"));
 				finishAttempt(open_attempt, std::move(report), handler);
@@ -267,6 +291,7 @@ namespace rhea
 			++m_open_generation,
 			m_session_generation
 		};
+		m_open_attempt.load_options.staging_root = m_session_staging_root;
 		doLoadScene(resource_id, m_world, m_open_attempt, context, [this, handler, attempt = m_open_attempt](Scene* scene, ErrorReport report) mutable {
 			finishAttempt(attempt, std::move(report), [handler, scene](ErrorReport report) {
 				if (handler) {
@@ -324,7 +349,7 @@ namespace rhea
 		if (!inserted)
 			return; // Resource already being loaded, handler will be called when loading is complete
 
-		m_app->getService<ResourceService>()->loadResource(rid, context, "//meworla/scene", [this, rid, handler, open_attempt, report](Component* component, ErrorReport result) mutable {
+		m_app->getService<ResourceService>()->loadResource(rid, open_attempt.load_options, context, "//meworla/scene", [this, rid, handler, open_attempt, report](Component* component, ErrorReport result) mutable {
 			SceneResource* scene_resource = doCast<SceneResource>(component);
 
 			report.merge(std::move(result));
@@ -339,7 +364,11 @@ namespace rhea
 
 			Unit* parent = nullptr;
 			if (!report.isError()) {
-				parent = doCast<Unit>(m_app->getUnitTree()->find(scene_resource->getBaseId()));
+				std::string parent_id = scene_resource->getBaseId();				
+				if (open_attempt.load_options.staging_root)
+					parent_id = open_attempt.load_options.staging_root->getPath() + parent_id;
+
+				parent = doCast<Unit>(m_app->getUnitTree()->find(parent_id));
 				if (!parent) {
 					LOG(LOG_ERROR) << "Failed to find scene root: " << scene_resource->	getBaseId() << " (" << rid << ")";
 					report.addError(Error(Error::Code::INVALID_DEFINITION, "Invalid scene type", rid));
@@ -361,7 +390,7 @@ namespace rhea
 				return;
 			}
 
-			scene_resource->spawn(parent, [this, rid, report, open_attempt](ErrorReport result, Unit* component) mutable {
+			scene_resource->spawn(parent, open_attempt.load_options, [this, rid, report, open_attempt](ErrorReport result, Unit* component) mutable {
 
 				auto finishLoad = [this, open_attempt](Scene* scene, const std::string& rid, ErrorReport report) {
 					SceneLoadKey key{ open_attempt.generation, open_attempt.session, rid };
@@ -456,6 +485,7 @@ namespace rhea
 			++m_open_generation,
 			m_session_generation
 		};
+		m_open_attempt.load_options.staging_root = m_session_staging_root;
 
 		doLoadScene(resource_id, m_world, m_open_attempt, context, [this, resource_id, world = m_world, open_attempt = m_open_attempt, role, owner_scene, handler, context](Scene* next_scene, ErrorReport error) {
 			if (error.isError()) {
@@ -557,6 +587,7 @@ namespace rhea
 			++m_open_generation,
 			m_session_generation
 		};
+		m_open_attempt.load_options.staging_root = m_session_staging_root;
 
 		// load scene. the loadScene function checks if the scene is already loaded and will call the handler immediately if it is.
 		doLoadScene(request.target_resource_id, m_world, m_open_attempt, m_session_context, [this, request, open_attempt = m_open_attempt, handler](Scene* next_scene, ErrorReport error) {
@@ -664,6 +695,9 @@ namespace rhea
 				discard_handler(attempt.generation);
 			}
 			cleanupCandidateRoot(attempt);
+			if (attempt.load_options.batch && attempt.load_options.staging_root && attempt.load_options.staging_root != m_session_staging_root) {
+				attempt.load_options.staging_root->destroy();
+			}
 		}		
 
 		if (is_current) {
@@ -809,7 +843,9 @@ namespace rhea
 				uint64_t old_session_generation = m_session_generation;
 				Scene* old_scene = m_primary_scene;
 				Unit* old_root = m_world ? static_cast<Unit*>(m_world) : old_scene;
+				auto* old_staging_root = m_session_staging_root;
 				beginSession(resource_context, open_attempt.session);
+				m_session_staging_root = open_attempt.load_options.staging_root;
 				doActivateWorld(world, scene);
 				m_world = doCast<World>(open_attempt.candidate_root);
 				doActivateScene(scene, SceneRole::Regular, nullptr);
@@ -821,6 +857,9 @@ namespace rhea
 				sendEvent("world_session_changed", &event);
 				sendEvent("primary_scene_changed", &scene_event);
 				releaseSession(old_session_generation, old_root);
+				if (old_staging_root && old_staging_root != m_session_staging_root) {
+					old_staging_root->destroy();
+				}
 				finishAttempt(open_attempt, std::move(report), handler);
 			});
 	}

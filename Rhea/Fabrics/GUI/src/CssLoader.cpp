@@ -9,15 +9,16 @@
 
 #include <SimpleParser/CssParser.h>
 #include <Rhea/GUI/Styles/StyleSheet.h>
+#include <Rhea/Resources/ResourceList.h>
 #include <Rhea/Resources/ResourceService.h>
 
 namespace rhea {
 
-	void CssLoader::load(const std::string& name, const std::string& res_id, Application* app, orion::ResourceRequest* req, ResourceContext context, Resource::LoadedHandler handler)
+	void CssLoader::load(const std::string& name, const std::string& res_id, Application* app, ResourceLoadOptions options, orion::ResourceRequest* req, ResourceContext context, Resource::LoadedHandler handler)
 	{
 		psio::Stream* rs = req->getStream();
 		psio::IOBuffer* buf = new psio::IOBuffer(64 * 1024);		
-		rs->onEnd([app, name, buf, context, handler, res_id](size_t buflen) {
+		rs->onEnd([app, name, buf, context, handler, res_id, options](size_t buflen) {
 			StyleSheet* css = simpleparser::Type::create<StyleSheet>(name);
 			std::unordered_map<std::string, std::string> attributes;
 			std::unordered_map<std::string, Variant> values;
@@ -54,7 +55,7 @@ namespace rhea {
 				res_list.push(ref_it->name, ref_it->value.toString(), ref_it->type);
 			}
 			delete buf;
-			static_cast<ResourceService*>(app->getService("resources"))->loadAsync(res_list, [css, handler](ResourceList* rh, ErrorReport err) {
+			static_cast<ResourceService*>(app->getService("resources"))->loadAsync(res_list, options, [css, handler](ResourceList* rh, ErrorReport err) {
 				if (err.isError()) {
 					delete css;
 					if (handler)

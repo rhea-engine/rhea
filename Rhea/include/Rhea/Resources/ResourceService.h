@@ -9,12 +9,15 @@
 #define RHEA_RESOURCESERVICE_H
 
 #include <Rhea/Service.h>
-#include <Rhea/Resources/ResourceList.h>
 #include <Rhea/Resources/ResourceLoader.h>
+#include <Rhea/Resources/ResourceLoadOptions.h>
+#include <unordered_map>
 #include <queue>
 
 namespace rhea
 {
+	class ResourceList;
+
 	class ResourceService : public Service
 	{
 		MECLASS(ResourceService, Service)
@@ -25,12 +28,12 @@ namespace rhea
 
 		typedef std::function<void(ResourceList*, ErrorReport)> OnLoadHandler;
 
-		void loadAsync(ResourceList& resreq, OnLoadHandler onLoaded);
+		void loadAsync(ResourceList& resreq, ResourceLoadOptions options, OnLoadHandler onLoaded);
 
 		// get a resource and load it as type
 		void loadResource(const std::string& resource_id, const std::string& type_name, std::function<void(Component*, ErrorReport error)> handler);
-		void loadResource(const std::string& resource_id, const ResourceContext& context, const std::string& type_name, std::function<void(Component*, ErrorReport error)> handler);
-		void completeLoadResource(const std::string& resource_id, const ResourceContext& context, orion::ResourceRequest* req, orion::Error err);
+		void loadResource(const std::string& resource_id, ResourceLoadOptions options, const ResourceContext& context, const std::string& type_name, std::function<void(Component*, ErrorReport error)> handler);
+		void completeLoadResource(const std::string& resource_id, ResourceLoadOptions options, const ResourceContext& context, orion::ResourceRequest* req, orion::Error err);
 
 		std::string resourceUriToId(const std::string& resource_id);
 
@@ -38,17 +41,10 @@ namespace rhea
 		ResourceLoader* getResourceLoader() { return &m_resource_loader; }
 
 	protected:
-		struct Request {
-			ResourceList res_list;
-			OnLoadHandler onLoaded;
-		};
-		std::queue<Request> m_queue;
 		ResourceLoader m_resource_loader;
-
-		using LoadHandler = std::function<void(Component*, ErrorReport)>;
 	
-		void finishResourceLoad(const std::string& rid, Component* component, ErrorReport report);
-		std::unordered_map<std::string, std::vector<LoadHandler>> m_pending_resource_loads;
+		void finishResourceLoad(const std::string& rid, ResourceLoadOptions options, Component* component, ErrorReport report);
+		std::unordered_map<std::string, std::vector<ResourceLoadHandler>> m_pending_resource_loads;
 	};
 }
 

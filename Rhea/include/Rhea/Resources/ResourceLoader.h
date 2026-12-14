@@ -10,6 +10,7 @@
 
 #include <Rhea/Resources/Resource.h>
 #include <Rhea/Resources/ResourceContext.h>
+#include <Rhea/Resources/ResourceLoadOptions.h>
 #include <unordered_map>
 #include <functional>
 
@@ -20,7 +21,7 @@ namespace rhea
 	class ResourceLoader
 	{
 	public:
-		typedef std::function<void(const std::string&, const std::string&, Application*, orion::ResourceRequest*, ResourceContext, Resource::LoadedHandler)> LoadFunc;
+		typedef std::function<void(const std::string&, const std::string&, Application*, ResourceLoadOptions options, orion::ResourceRequest*, ResourceContext, Resource::LoadedHandler)> LoadFunc;
 
 		// call initialize and register loader by class
 		template <class T>
@@ -33,7 +34,7 @@ namespace rhea
 
 		// load a resource
 		// returns false if no loader found
-		bool load(const std::string& name, const std::string& rid, Application* app, const std::string& mime_type, orion::ResourceRequest* req, const ResourceContext& context, Resource::LoadedHandler handler);
+		bool load(const std::string& name, const std::string& rid, Application* app, const std::string& mime_type, ResourceLoadOptions options,	orion::ResourceRequest* req, const ResourceContext& context, Resource::LoadedHandler handler);
 
 	protected:
 

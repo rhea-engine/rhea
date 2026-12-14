@@ -13,6 +13,7 @@
 
 #include <Orion/ResourceRequest.h>
 #include <Orion/RequestError.h>
+#include <Rhea/Resources/ResourceLoadOptions.h>
 
 #include "../Unit.h"
 
@@ -73,14 +74,15 @@ namespace rhea
 		struct InstanceRequest {
 			std::string name;
 			std::string basepath;
+			rhea::ResourceLoadOptions options;
 		};
 
 		using InstanceHandler = std::function<void(ErrorReport, Unit*)>;
 		virtual void buildInstance(const InstanceRequest& request, InstanceHandler handler);
-		virtual void ensureReady(InstanceHandler handler);
+		virtual void ensureReady(ResourceLoadOptions options, InstanceHandler handler);
 
 		using PrepareHandler = std::function<void(ErrorReport)>;
-		virtual void prepare(PrepareHandler handler);
+		virtual void prepare(ResourceLoadOptions options, PrepareHandler handler);
 		bool isPrepared() const { return m_prepared; }
 
 	protected:

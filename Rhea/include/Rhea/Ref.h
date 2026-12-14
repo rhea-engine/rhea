@@ -29,6 +29,9 @@ namespace rhea
 		const std::string& basePath() const { return m_base_path; }
 		void setBasePath(std::string base_path) { m_base_path = std::move(base_path); }
 
+		const std::string& stagingRoot() const { return m_staging_root; }
+		void setStagingRoot(std::string staging_root) { m_staging_root = std::move(staging_root); }
+
 		std::string_view typeName() const {
 			if (auto type = simpleparser::Type::get(m_id))
 				return type->getName();
@@ -37,6 +40,7 @@ namespace rhea
 	private:
 		std::string m_id;
 		std::string m_base_path;
+		std::string m_staging_root;
 	};
 }
 

@@ -92,21 +92,21 @@ namespace rhea
 		}
 
 		// Build, attach and ready a runtime instance.
-		void spawn(Unit* parent, const std::string& name, SpawnHandler handler);
-		void spawn(Unit* parent, SpawnHandler handler)
+		void spawn(Unit* parent, const std::string& name, ResourceLoadOptions options, SpawnHandler handler);
+		void spawn(Unit* parent, ResourceLoadOptions options, SpawnHandler handler)
 		{
-			spawn(parent, "", std::move(handler));
+			spawn(parent, "", options, std::move(handler));
 		}
 
-		void ensureMaterialized(MaterializeHandler handler);
-		void ensureReady(InstanceHandler handler) override
+		void ensureMaterialized(ResourceLoadOptions options, MaterializeHandler handler);
+		void ensureReady(ResourceLoadOptions options, InstanceHandler handler) override
 		{
-			ensureMaterialized(std::move(handler));
+			ensureMaterialized(options, std::move(handler));
 		}
 
 		// Build and retain a detached, non-ready prototype and load all
 		// dependencies required for synchronous instantiation.
-		void prepare(PrepareHandler handler) override;
+		void prepare(ResourceLoadOptions options, PrepareHandler handler) override;
 
 		// spawn a prepared instance, or return an error if not prepared
 		// the instance is not ready and will not be ready until ready() is called
@@ -140,6 +140,7 @@ namespace rhea
 		void instantiatePendingScenes(
 			ResourceList& resources,
 			std::vector<PendingSceneInstance> pending,
+			ResourceLoadOptions options,
 			CompletionHandler complete);
 
 		bool m_materializing = false;

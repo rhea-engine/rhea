@@ -48,7 +48,7 @@ void ConnectionHandler::Initialize(Rhea::ClientConnection* connection)
 		rhea::Avatar* avatar;
 
 		acc_srv = doCast<AccountService>(m_app->getService("accounts"));
-		avatar = new rhea::Avatar(name, "//meworla/avatar");
+		avatar = new rhea::Avatar(name, "//rhea/avatar");
 		avatar->setModel(model);
 		avatar->setPosition(position);
 		acc_srv->CreateAvatar(m_user, avatar, [&, avatar](int err) {

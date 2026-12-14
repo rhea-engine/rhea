@@ -301,7 +301,7 @@ void Ceto::setup()
 
 	rhea::Unit* engine = doCast<rhea::Unit>(m_unit_tree->find("engine"));
 	if (!engine) {
-		engine = m_unit_tree->createUnit("engine", "//core/types/unit", attributes, values);
+		engine = m_unit_tree->createUnit("engine", "//rhea/unit", attributes, values);
 		m_unit_tree->addChild(engine);
 	}
 
@@ -315,7 +315,7 @@ void Ceto::setup()
 		}
 		values["lastused"] = lastused_arr;
 	}
-	rhea::Unit* user = m_unit_tree->createUnit("user", "//core/types/unit", attributes, values);
+	rhea::Unit* user = m_unit_tree->createUnit("user", "//rhea/unit", attributes, values);
 	engine->addChild(user);
 
 	// a color material - uses the shader resource system
@@ -378,7 +378,7 @@ void Ceto::loadMainGUI(CompletionHandler handler)
 {
 	// load the apps gui			
 	std::string app_gui = "//ceto/cetogui.scene";
-	getService<rhea::ResourceService>()->loadResource(app_gui, "//meworla/scene", [handler, this](rhea::Component* res, rhea::ErrorReport r_err) {
+	getService<rhea::ResourceService>()->loadResource(app_gui, "//rhea/scene", [handler, this](rhea::Component* res, rhea::ErrorReport r_err) {
 		rhea::SceneResource* scene_res = doCast<rhea::SceneResource>(res);
 		if (scene_res && !r_err.isError()) {
 			rhea::Unit* parent = doCast<rhea::Unit>(m_unit_tree->find(scene_res->getBaseId()));

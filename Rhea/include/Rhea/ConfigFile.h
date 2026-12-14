@@ -14,13 +14,10 @@ namespace rhea
 {
 	class ConfigFile : public Unit
 	{
-		MECLASS(ConfigFile, Unit)
+		RECLASS(ConfigFile, Unit, "//rhea/config_file")
 	public:
 		ConfigFile(std::string name, std::string type_name) :
 			Unit(name, type_name)
-		{}
-		ConfigFile(std::string name) :
-			ConfigFile(name, "//core/types/configfile")
 		{}
 
 		bool loadFromFile(std::string filename);

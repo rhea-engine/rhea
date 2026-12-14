@@ -297,7 +297,7 @@ namespace rhea {
 
 		if (req->getStream()->IsDir()) {
 			// sepcial case for directory
-			Collection* collection = new Collection(basename, "//core/collection");
+			Collection* collection = new Collection(basename, "//rhea/collection");
 			collection->readFromStream(req->getStream());
 			if (!parent_unit->addChild(collection)) {
 				std::string path = collection->getPathName();
@@ -353,7 +353,7 @@ namespace rhea {
 		// this is only called for unhandled or unknown mime types
 
 		// create a generic resource unit
-		Resource* component = new Resource(basename, "//meworla/resource");
+		Resource* component = new Resource(basename, "//rhea/resource");
 
 		// call load of unit
 		component->load(req, [this, options, parent_unit, component, request_id, logical_rid](ErrorReport result) {

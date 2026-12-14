@@ -24,7 +24,7 @@ namespace rhea
 			rs->onEnd([buf,app,name,handler,res_id](size_t buflen) {
 
 				if (buflen > 0) {
-					TextResource* res = new TextResource(name, "//meworla/text");
+					TextResource* res = new TextResource(name, "//rhea/text");
 					char* dest = (char*)malloc(buf->Remaining());
 					if (dest) {
 						memcpy(dest, buf->reader(), buf->Remaining());

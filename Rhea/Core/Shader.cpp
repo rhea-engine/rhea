@@ -221,11 +221,11 @@ namespace rhea
 
 	void Shader::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "code_hlsl", &Shader::m_shader_code_hlsl, "//meworla/text", ResourceUsage::Load);
-		registerResourceProperty(type, "code_hlsl_vs", &Shader::m_shader_code_hlsl_vs, "//meworla/text", ResourceUsage::Load);
-		registerResourceProperty(type, "code_hlsl_fs", &Shader::m_shader_code_hlsl_fs, "//meworla/text", ResourceUsage::Load);
-		registerResourceProperty(type, "code_glsl_vs", &Shader::m_shader_code_glsl_vs, "//meworla/text", ResourceUsage::Load);
-		registerResourceProperty(type, "code_glsl_fs", &Shader::m_shader_code_glsl_fs, "//meworla/text", ResourceUsage::Load);
-		registerResourceProperty(type, "code", &Shader::m_code, "//meworla/text", ResourceUsage::Load);
+		registerResourceProperty(type, "code_hlsl", &Shader::m_shader_code_hlsl, "//rhea/text", ResourceUsage::Load);
+		registerResourceProperty(type, "code_hlsl_vs", &Shader::m_shader_code_hlsl_vs, "//rhea/text", ResourceUsage::Load);
+		registerResourceProperty(type, "code_hlsl_fs", &Shader::m_shader_code_hlsl_fs, "//rhea/text", ResourceUsage::Load);
+		registerResourceProperty(type, "code_glsl_vs", &Shader::m_shader_code_glsl_vs, "//rhea/text", ResourceUsage::Load);
+		registerResourceProperty(type, "code_glsl_fs", &Shader::m_shader_code_glsl_fs, "//rhea/text", ResourceUsage::Load);
+		registerResourceProperty(type, "code", &Shader::m_code, "//rhea/text", ResourceUsage::Load);
 	}
 }

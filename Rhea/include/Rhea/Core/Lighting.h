@@ -17,7 +17,7 @@ namespace rhea
 {
 	class Lighting : public Unit
 	{
-		RECLASS(Lighting, Unit, "//meworla/lighting");
+		RECLASS(Lighting, Unit, "//rhea/lighting");
 		REPROPERTY(math::Color, "ambient", Label("Ambient"), Edit, Read);
 	public:
 		Lighting(std::string name, std::string type_name) :

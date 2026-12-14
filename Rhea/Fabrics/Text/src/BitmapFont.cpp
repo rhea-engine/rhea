@@ -131,9 +131,9 @@ namespace rhea
 
 	void BitmapFont::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "texture", &BitmapFont::m_texture_ref, "//meworla/texture", ResourceUsage::Load);
-		registerResourceProperty(type, "shader", &BitmapFont::m_shader_ref, "//meworla/shader", ResourceUsage::Load);
-		registerResourceProperty(type, "font_info", &BitmapFont::m_font_info_ref, "//meworla/fontinfo", ResourceUsage::Load);
+		registerResourceProperty(type, "texture", &BitmapFont::m_texture_ref, "//rhea/image", ResourceUsage::Load);
+		registerResourceProperty(type, "shader", &BitmapFont::m_shader_ref, "//rhea/shader", ResourceUsage::Load);
+		registerResourceProperty(type, "font_info", &BitmapFont::m_font_info_ref, "//rhea/text", ResourceUsage::Load);
 	}
 
 	void BitmapFont::ready()
@@ -170,7 +170,7 @@ namespace rhea
 
 		// load font description if any				
 		TextResource* font_info = static_cast<TextResource*>(m_app->getUnitTree()->resolve(m_font_info_ref));
-		if (font_info && font_info->isA("//meworla/text")) {
+		if (font_info && font_info->isA("//rhea/text")) {
 			char* buf;
 			size_t buflen;
 			font_info->getRaw(&buf, &buflen);

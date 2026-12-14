@@ -16,7 +16,7 @@ namespace rhea
 {
 	class Geometry : public Component
 	{
-		MECLASS_VIRTUAL(Geometry, Component)
+		RECLASS_VIRTUAL(Geometry, Component, "//rhea/geometry")
 	public:
 		Geometry(std::string path_name, std::string type_name) :
 			Component(path_name, type_name)

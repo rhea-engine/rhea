@@ -14,7 +14,7 @@ namespace rhea
 {
 	class DirectionalLight : public Light
 	{
-		RECLASS(DirectionalLight, Light, "//meworla/directional_light");
+		RECLASS(DirectionalLight, Light, "//rhea/directional_light");
 		REPROPERTY(math::Vector3, "direction", Label("Direction"), Edit, Read);
 	public:
 		DirectionalLight(std::string name, std::string type) :

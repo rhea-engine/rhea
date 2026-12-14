@@ -31,14 +31,14 @@ protected:
         app->init();
 
         // add local Realm
-        realm = new rhea::Realm ("local", "//meworla/realm");
+        realm = new rhea::Realm ("local", "//rhea/realm");
 		app->getUnitTree()->addChild(realm);
 
         // add world server item
         simpleparser::Type::registerType<World>("//meworla/world");
         // user and avatar types
         simpleparser::Type::registerTypeName<rhea::Unit>("//meworla/user");
-        simpleparser::Type::registerType<rhea::Avatar>("//meworla/avatar");
+        rhea::Avatar::_register_Avatar();
 
         // World
         world = new World("testworld", "//meworla/world");

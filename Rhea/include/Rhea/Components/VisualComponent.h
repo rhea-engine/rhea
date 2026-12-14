@@ -30,7 +30,7 @@ namespace rhea
     /** Manages visual properties and rendering phases */
     class VisualComponent : public Component
     {
-        RECLASS(VisualComponent, Component, "//meworla/visualcomponent");
+        RECLASS(VisualComponent, Component, "//rhea/visual_component");
         REPROPERTY(bool, "hidden", Label("Hidden"), Edit, Read);
         REPROPERTY(bool, "has_clipping", Label("Has Clipping"), Edit, Read);
         REPROPERTY(ClipRect, "clip_rect", Label("Clip Rect"), Edit, Read);

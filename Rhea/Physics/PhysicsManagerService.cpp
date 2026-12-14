@@ -20,6 +20,8 @@ namespace rhea
 	{
 	}
 
+	PhysicsManagerService::~PhysicsManagerService() = default;
+
 	void PhysicsManagerService::registerBackend(const std::string& id, BackendCreator creator)
 	{
 		m_backend_creators[id] = std::move(creator);

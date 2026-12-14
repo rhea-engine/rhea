@@ -15,7 +15,7 @@ namespace rhea
 {
 	class MovementListenerComponent : public Component
 	{
-		RECLASS_VIRTUAL(MovementListenerComponent, Component, "//meworla/movementlistener")
+		RECLASS_VIRTUAL(MovementListenerComponent, Component, "//rhea/movement_listener_component")
 	public:
 		MovementListenerComponent(std::string name, std::string type_name) :
 			Component(name, type_name)

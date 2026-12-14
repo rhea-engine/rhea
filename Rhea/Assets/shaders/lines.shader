@@ -1,5 +1,5 @@
 [scene]
-type="//meworla/shader"
+type="//rhea/shader"
 name="lines"
 code_hlsl="//rhea/shaders/shader_vp.hlsl"
 code_glsl_vs="//rhea/shaders/shader_vp_vs.glsl"

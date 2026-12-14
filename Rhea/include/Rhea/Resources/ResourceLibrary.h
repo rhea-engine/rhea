@@ -16,7 +16,7 @@ namespace rhea
 {
 	class ResourceLibrary : public Unit
 	{
-		RECLASS(ResourceLibrary, Unit, "//meworla/resourcelibrary")
+		RECLASS(ResourceLibrary, Unit, "//rhea/resource_library")
 	public:
 		ResourceLibrary(std::string name, std::string type_name) :
 			Unit(name, type_name)

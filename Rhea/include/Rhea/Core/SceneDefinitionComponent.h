@@ -8,7 +8,7 @@ namespace rhea
 {
 	class SceneDefinitionComponent : public Component
 	{
-		RECLASS(SceneDefinitionComponent, Component, "//meworla/scenedefinitioncomponent")
+		RECLASS(SceneDefinitionComponent, Component, "//rhea/scene_definition_component")
 	public:
 		SceneDefinitionComponent(std::string name, std::string type_name) :
 			Component(name, type_name)

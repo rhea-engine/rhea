@@ -14,7 +14,7 @@ namespace rhea
 {
     class IPhysicsDebugDraw : public Item
     {
-        RECLASS_VIRTUAL(IPhysicsDebugDraw, Item, "//meworla/if_physicsdebugdraw")
+        RECLASS_VIRTUAL(IPhysicsDebugDraw, Item, "//rhea/physics_debug_draw")
     public:
         IPhysicsDebugDraw(std::string name, std::string type_name) :
             Item(name, type_name)

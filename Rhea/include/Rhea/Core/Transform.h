@@ -19,7 +19,7 @@ namespace rhea
 
 	class Transform : public Component
 	{
-		RECLASS(Transform, Component, "//meworla/transform");
+		RECLASS(Transform, Component, "//rhea/transform");
 		REPROPERTY(math::Vector3, "position", Label("Position"), Edit, Read);
 		REPROPERTY(math::Vector3, "rotation", Label("Rotation"), Edit, Read);
 		REPROPERTY(math::Vector3, "scale", Label("Scale"), Edit, Read);

@@ -18,13 +18,10 @@ namespace rhea
 
 	class Service : public Unit
 	{
-		MECLASS(Service, Unit)
+		RECLASS(Service, Unit, "//rhea/service")
 	public:
 		Service(std::string service_name, std::string type_name) :
 			Unit(service_name, type_name)
-		{}
-		Service(std::string service_name) :
-			Service(service_name, "//meworla/service")
 		{}
 
 		//  events

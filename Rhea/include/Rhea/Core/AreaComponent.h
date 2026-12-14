@@ -19,7 +19,7 @@ namespace rhea
     /** Manages logical area asset - both reference and resolved instance */
     class AreaComponent : public Component
     {
-        RECLASS(AreaComponent, Component, "//meworla/areacomponent")
+        RECLASS(AreaComponent, Component, "//rhea/area_component")
     public:
         AreaComponent(std::string name, std::string type_name) :
             Component(name, type_name)

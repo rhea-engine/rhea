@@ -19,7 +19,7 @@ namespace rhea
 {
 	class AreaService : public Service
 	{
-		RECLASS(AreaService, Service, "//meworla/areaservice")
+		RECLASS(AreaService, Service, "//rhea/area_service")
 	public:
 		AreaService(std::string name, std::string type_name) :
 			Service(std::move(name), std::move(type_name))

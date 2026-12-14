@@ -19,18 +19,15 @@ namespace rhea
 {
 	class Realm : public Unit
 	{
-		MECLASS(Realm, Unit)
+		RECLASS(Realm, Unit, "//rhea/realm")
 	public:
 		Realm(orion::Realm *realm, std::string pathname) :
 			m_realm(realm),
-			Unit(pathname, "//meworla/realm")
+			Unit(pathname, "//rhea/realm")
 		{}
 		Realm(std::string name, std::string type_name) :
 			m_realm(NULL),
 			Unit(name, type_name)
-		{}
-		Realm(std::string name) :
-			Realm(name, "//meworla/realm")
 		{}
 
 		// set the realm

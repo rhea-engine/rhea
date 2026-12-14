@@ -1,5 +1,5 @@
 [scene]
-type="//meworla/shader"
+type="//rhea/shader"
 name="widget"
 code_hlsl="//rhea/shaders/widget.hlsl"
 code_glsl_vs="//rhea/shaders/widget_vs.glsl"

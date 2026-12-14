@@ -15,7 +15,7 @@ namespace rhea
 {
 	class ImageResource : public Resource
 	{
-		RECLASS(ImageResource, Resource, "//meworla/image")
+		RECLASS(ImageResource, Resource, "//rhea/image")
 	public:
 		ImageResource(std::string basename, std::string type_name) :
 			Resource(basename, type_name)

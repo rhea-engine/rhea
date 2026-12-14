@@ -94,11 +94,11 @@ namespace rhea
 #endif // DEBUG
 
 		// register core types
-		simpleparser::Type::registerType<Component>("//core/types/component");
-		simpleparser::Type::registerType<Unit>("//core/types/unit");
-		simpleparser::Type::registerType<UnitTree>("//core/unittree");
-		simpleparser::Type::registerType<Collection>("//core/collection");
-		simpleparser::Type::registerType<ConfigFile>("//core/types/configfile");
+		Component::_register_Component();
+		Unit::_register_Unit();
+		UnitTree::_register_UnitTree();
+		Collection::_register_Collection();
+		ConfigFile::_register_ConfigFile();
 		SceneResource::_register_SceneResource();
 
 		// register core components
@@ -115,13 +115,13 @@ namespace rhea
 		ComponentAttachment::_register_ComponentAttachment();
 
 		// register services
-		simpleparser::Type::registerType<Service>("//meworla/service");
-		simpleparser::Type::registerType<PlatformService>("//meworla/platformservice");
-		simpleparser::Type::registerType<PhysicsManagerService>("//meworla/physicsmanagerservice");
-		simpleparser::Type::registerType<WorldService>("//meworla/worldservice");
-		simpleparser::Type::registerType<ResourceService>("//meworla/resourceservice");
+		Service::_register_Service();
+		PlatformService::_register_PlatformService();
+		PhysicsManagerService::_register_PhysicsManagerService();
+		WorldService::_register_WorldService();
+		ResourceService::_register_ResourceService();
 
-		m_unit_tree.reset((UnitTree*)simpleparser::Type::create("/", "//core/unittree"));
+		m_unit_tree.reset(simpleparser::Type::create<UnitTree>("/"));
 		m_unit_tree->setup(this);
 
 		m_config = simpleparser::Type::create<ConfigFile>("config");
@@ -129,7 +129,7 @@ namespace rhea
 		m_unit_tree->addChild(m_config);
 		m_config->fromCommandLineArgs(argc, argv);
 
-		Service* psio = (PlatformService*)simpleparser::Type::create("PlatformService", "//meworla/platformservice");
+		auto* psio = simpleparser::Type::create<PlatformService>("PlatformService");
 		std::string psio_backend = m_config->getValueString("platform.backend", "auto");
 		psio->setValue("backend", psio_backend);
 		psio->setup(this);
@@ -177,42 +177,42 @@ namespace rhea
 			}
 		}
 
-		Service* world = (WorldService*)simpleparser::Type::create("WorldService", "//meworla/worldservice");
+		auto* world = simpleparser::Type::create<WorldService>("WorldService");
 		world->setup(this);
 		m_services["world"] = world;
 
-		Service* phy_mgr = (PhysicsManagerService*)simpleparser::Type::create("PhysicsManagerService", "//meworla/physicsmanagerservice");
+		auto* phy_mgr = simpleparser::Type::create<PhysicsManagerService>("PhysicsManagerService");
 		phy_mgr->setup(this);
 		m_services["physics_mgr"] = phy_mgr;
 
-		std::string resource_service_class = m_config->getValueString("resourceservice", "//meworla/resourceservice");
+		std::string resource_service_class = m_config->getValueString("resourceservice", ResourceService::staticType()->getName());
 		ResourceService* res_service = (ResourceService*)simpleparser::Type::create("ResourceService", resource_service_class);
 		res_service->setup(this);
 		m_services["resources"] = res_service;
-		simpleparser::Type::registerType<Resource>("//meworla/resource");
+		Resource::_register_Resource();
 
 		// register generic text loader
-		simpleparser::Type::registerType<TextResource>("//meworla/text");
+		TextResource::_register_TextResource();
 		res_service->getResourceLoader()->registerLoader<TextLoader>("text/*");
 
 		// register scene types
-		simpleparser::Type::registerType<Realm>("//meworla/realm");
-		simpleparser::Type::registerType<Scene>("//meworla/scene");
+		Realm::_register_Realm();
+		Scene::_register_Scene();
 		res_service->getResourceLoader()->registerLoader<SceneLoader>("application/vnd.meworla.scene");
-		simpleparser::Type::registerType<Resources>("//meworla/resources");
+		Resources::_register_Resources();
 		ResourceLibrary::_register_ResourceLibrary();
-		simpleparser::Type::registerType<Transform>("//meworla/transform");
+		Transform::_register_Transform();
 		Item::_register_Item();
-		simpleparser::Type::registerType<Mesh>("//meworla/mesh");
-		simpleparser::Type::registerType<Shader>("//meworla/shader");
-		simpleparser::Type::registerType<Lighting>("//meworla/lighting");
+		Mesh::_register_Mesh();
+		Shader::_register_Shader();
+		Lighting::_register_Lighting();
 		Light::_register_Light();
-		simpleparser::Type::registerType<PointLight>("//meworla/pointlight");
-		simpleparser::Type::registerType<SpotLight>("//meworla/spotlight");
-		simpleparser::Type::registerType<DirectionalLight>("//meworla/directionallight");
+		PointLight::_register_PointLight();
+		SpotLight::_register_SpotLight();
+		DirectionalLight::_register_DirectionalLight();
 		orion::MIME::RegisterExtenstion("application/vnd.meworla.scene", "shader");
-		simpleparser::Type::registerType<Material>("//meworla/material");
-		simpleparser::Type::registerType<Avatar>("//meworla/avatar");
+		Material::_register_Material();
+		Avatar::_register_Avatar();
 		SceneInstance::_register_SceneInstance();
 		World::_register_World();
 		Area::_register_Area();
@@ -222,17 +222,15 @@ namespace rhea
 		m_services["area"] = area_srv;
 		Trigger::_register_Trigger();
 		ImageResource::_register_ImageResource();
-		simpleparser::Type::registerType<ImageResource>("//meworla/texture");
 		CubeMap::_register_CubeMap();
 
 		Camera::_register_Camera();
-		simpleparser::Type::registerType<Item2D>("//meworla/widget");
-		simpleparser::Type::registerType<TextResource>("//meworla/fontinfo");
+		Item2D::_register_Item2D();
 		orion::MIME::RegisterExtenstion("text/fontinfo", "fnt");
 
 		//GUIController::Register(this);
 
-		simpleparser::Type::registerType<Geometry>("//meworla/geometry");
+		Geometry::_register_Geometry();
 
 		// register mime type for shader
 		orion::MIME::RegisterExtenstion("text/plain", "hlsl");
@@ -253,7 +251,7 @@ namespace rhea
 		m_dispatcher = new Dispatcher();
 
 		// create a representation for the engine
-		rhea::Unit* engine = doCast<Unit>(m_unit_tree->createUnit("engine", "//core/types/unit", {}, {}));
+		rhea::Unit* engine = doCast<Unit>(m_unit_tree->createUnit("engine", "//rhea/unit", {}, {}));
 		m_unit_tree->addChild(engine);
 	}
 

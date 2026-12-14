@@ -88,7 +88,7 @@ namespace rhea
 		const auto& source_scene = m_model.scenes[scene_index];
 
 		definition.root.name = "gltf_scene";
-		definition.root.type_name = "//meworla/item"; // TODO: scene or item?
+		definition.root.type_name = "//rhea/item"; // TODO: scene or item?
 
 		std::function<bool(int, const std::string&)> append_node;
 		append_node = [&](int node_index, const std::string& parent_id) {
@@ -120,11 +120,11 @@ namespace rhea
 			node.node_id = node_id;
 			node.parent_id = parent_id;
 			node.name = name;
-			node.type_name = "//meworla/item";
+			node.type_name = "//rhea/item";
 			if (source.camera >= 0 &&
 				static_cast<std::size_t>(source.camera) < m_model.cameras.size()) {
 				const auto& camera = m_model.cameras[source.camera];
-				node.type_name = "//meworla/camera";
+				node.type_name = "//rhea/camera";
 				if (camera.type == "perspective") {
 					node.values["vertical_fov_degrees"] = static_cast<float>(camera.perspective.yfov / math::degToRad);
 					node.values["forward_axis"] = "-z";
@@ -149,7 +149,7 @@ namespace rhea
 			transform.node_id = node_id + "/transform";
 			transform.parent_id = node_id;
 			transform.name = "transform";
-			transform.type_name = "//meworla/transform";
+			transform.type_name = "//rhea/transform";
 
 			if (!source.matrix.empty()) {
 				math::Vector3 translation;
@@ -230,7 +230,7 @@ namespace rhea
 		if (auto* existing = doCast<Mesh>(getChild(name)))
 			return existing;
 
-		auto* mesh = new Mesh(name, "//meworla/mesh");
+		auto* mesh = new Mesh(name, "//rhea/mesh");
 		mesh->setup(m_app, {}, {});
 
 		if (!addChild(mesh)) {
@@ -528,7 +528,7 @@ namespace rhea
 	void GltfDocument::initializeType(simpleparser::Type* type)
 	{
 		registerResourceProperty(type, "path", &GltfDocument::m_gltf_ref, "//meworla/gltf+json", ResourceUsage::Load);
-		registerResourceProperty(type, "shader", &GltfDocument::m_shader_ref, "//meworla/shader", ResourceUsage::Load);
+		registerResourceProperty(type, "shader", &GltfDocument::m_shader_ref, "//rhea/shader", ResourceUsage::Load);
 	}
 
 	void GltfDocument::Instantiate(Unit* owner)

@@ -39,7 +39,7 @@ void AssetViewer::createAssetViewerScene(rhea::Application* app, const rhea::Wor
     // Use its canonical address instead of the original input string.
     const std::string asset_id = context.resource->getPath();
 
-    app->getService<ResourceService>()->loadResource("//ceto/assetviewer.scene", "//meworla/scene", [this, asset_id, has_scene, app, completion = std::move(completion)](Component* component, ErrorReport report) mutable {
+    app->getService<ResourceService>()->loadResource("//ceto/assetviewer.scene", "//rhea/scene", [this, asset_id, has_scene, app, completion = std::move(completion)](Component* component, ErrorReport report) mutable {
         if (report.isError()) {
             completion(std::move(report), nullptr);
             return;
@@ -77,30 +77,30 @@ void AssetViewer::createAssetViewerScene(rhea::Application* app, const rhea::Wor
         if (has_scene) {
             auto& source = append_node(
                 "asset_source", "", "asset_source",
-                "//meworla/sceneresource");
+                "//rhea/scene_resource");
             source.values["source"] = asset_id;
 
             auto& instance = append_node(
                 "content/model", "content", "model",
-                "//meworla/sceneinstance");
+                "//rhea/scene_instance");
             instance.values["source"] = "asset_source";
         }
         else {
             auto& mesh = append_node(
                 "asset_mesh", "", "asset_mesh",
-                "//meworla/mesh");
+                "//rhea/mesh");
             mesh.values["geometry"] = asset_id;
             mesh.values["obj_change_handedness"] = false;
 
             auto& model = append_node(
                 "content/model", "content", "model",
-                "//meworla/item");
+                "//rhea/item");
             model.values["mesh"] = "asset_mesh";
             model.values["position"] =
                 std::vector<Variant>{ 0.0f, 0.0f, 0.0f };
         }
 
-        auto viewer = std::make_unique<SceneResource>(viewer_name, "//meworla/sceneresource");
+        auto viewer = std::make_unique<SceneResource>(viewer_name, "//rhea/scene_resource");
         viewer->setup(app);
 
         // Keep the template context for "./images/grid.png".

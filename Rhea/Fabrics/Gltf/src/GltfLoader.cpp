@@ -38,7 +38,7 @@ namespace rhea
             return false;
         }
         auto resource = std::make_unique<ImageResource>(
-            "image_" + std::to_string(image_idx), "//meworla/image");
+            "image_" + std::to_string(image_idx), "//rhea/image");
         resource->setup(scene->getApplication());
         char* destination = static_cast<char*>(malloc(size));
         if (!destination) {

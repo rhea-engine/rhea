@@ -100,7 +100,7 @@ protected:
 		// add an app
 		app = new TestApp();
 		app->init();
-		scene = new rhea::Scene("testscene", "//meworla/scene");
+		scene = new rhea::Scene("testscene", "//rhea/scene");
 
 		simpleparser::Type::registerType<ServerServiceMock>("//meworla/serverservice");
 		simpleparser::Type::registerType<WorldMock>("//meworla/world");
@@ -339,10 +339,10 @@ TEST_F(ClientConnectionTest, OnAvatarSuccess)
 	WorldMock world("testworld", "//meworla/world");
 	app->getUnitTree()->addChild(&world);
 	User user_info("anonymous", "//meworla/user");	
-	rhea::Avatar* avatar = new rhea::Avatar("avatar", "//meworla/avatar");
+	rhea::Avatar* avatar = new rhea::Avatar("avatar", "//rhea/avatar");
 	avatar->setValue("model", "//avatar_model");	
 	user_info.addChild(avatar);
-	rhea::Item* avatar_model = new rhea::Item("avatar_model", "//meworla/item");
+	rhea::Item* avatar_model = new rhea::Item("avatar_model", "//rhea/item");
 	((ProviderMemory*)acc_srv->getProvider())->addUser(&user_info);
 
 	app->getUnitTree()->addChild(avatar_model);
@@ -393,7 +393,7 @@ TEST_F(ClientConnectionTest, CheckMoveMessage)
 	HermesServerMock* hermes_ref = hermes.get();
 	ASSERT_TRUE(hermes_ref != nullptr);
 
-	player = std::make_unique<PlayerMock>("player", "//meworla/item");
+	player = std::make_unique<PlayerMock>("player", "//rhea/item");
 	PlayerMock* player_ref = player.get();
 
 	EXPECT_CALL(*hermes_ref, onMessage)
@@ -427,7 +427,7 @@ TEST_F(ClientConnectionTest, CheckTurnMessage)
 	HermesServerMock* hermes_ref = hermes.get();
 	ASSERT_TRUE(hermes_ref != nullptr);
 
-	player = std::make_unique<PlayerMock>("player", "//meworla/item");
+	player = std::make_unique<PlayerMock>("player", "//rhea/item");
 	PlayerMock* player_ref = player.get();
 
 	EXPECT_CALL(*hermes_ref, onMessage)

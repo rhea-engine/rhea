@@ -6,42 +6,42 @@ debug_physics=false
 linear_gravity=-9.81f
 
 [environment]
-type="//meworla/lighting"
+type="//rhea/lighting"
 ambient=(0.8f, 0.8f, 0.8f, 1.0f)
 
 [maincamera]
-type="//meworla/camera"
+type="//rhea/camera"
 position=(2.0f, 4.0f, -10.0f)
 player_slot=0
 
 [ground]
-type="//meworla/item"
+type="//rhea/item"
 [ground/mc]
-type="//meworla/meshcomponent"
+type="//rhea/mesh_component"
 meshRef="//{{PROJECT_NAME_LOWER}}/groundmesh"
 [ground/transform]
-type="//meworla/transform"
+type="//rhea/transform"
 position=(0.0f, -0.5f, 0.0f)
 [ground/physics]
-type="//meworla/physicsdatacomponent"
+type="//rhea/physics_data_component"
 mass=20.0f
 [ground/physics/collider]
-type="//meworla/collidercomponent"
+type="//rhea/collider_component"
 shape="box"
 half_extents=(10.0f, 0.25f, 10.0f)
 
 [cube]
-type="//meworla/item"
+type="//rhea/item"
 [cube/transform]
-type="//meworla/transform"
+type="//rhea/transform"
 position=(0.0f, 4.0f, 15.0f)
 [cube/mc]
-type="//meworla/meshcomponent"
+type="//rhea/mesh_component"
 meshRef="//{{PROJECT_NAME_LOWER}}/cubemesh"
 [cube/physics]
-type="//meworla/physicsdatacomponent"
+type="//rhea/physics_data_component"
 mass=20.0f
 [cube/physics/collider]
-type="//meworla/collidercomponent"
+type="//rhea/collider_component"
 shape="box"
 half_extents=(0.5f, 0.5f, 0.5f)

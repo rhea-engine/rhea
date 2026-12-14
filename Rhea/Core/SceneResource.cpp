@@ -788,6 +788,6 @@ namespace rhea
 
 	void SceneResource::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "source", &SceneResource::m_source_resource, "//meworla/resource", ResourceUsage::EnsureReady);
+		registerResourceProperty(type, "source", &SceneResource::m_source_resource, "//rhea/resource", ResourceUsage::EnsureReady);
 	}
 }

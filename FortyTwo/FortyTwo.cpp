@@ -30,7 +30,7 @@ void FortyTwo::init(int argc, char* argv[])
 	// user and avatar types
 	AccountService::RegisterFabrics(this);
 	AuthorizationService::RegisterFabrics(this);
-	simpleparser::Type::registerType<rhea::Avatar>("//meworla/avatar");
+	rhea::Avatar::_register_Avatar();
 
 	// add world server item
 	simpleparser::Type::registerType<World>("//meworla/world");
@@ -64,7 +64,7 @@ void FortyTwo::setup()
 	}
 
 	// load the world server definition
-	loadResource(m_server_name, "//meworla/scene", [&](rhea::Unit* scene_unit, ReqError err) {
+	loadResource(m_server_name, "//rhea/scene", [&](rhea::Unit* scene_unit, ReqError err) {
 		rhea::Scene* world_scene = doCast<rhea::Scene>(scene_unit);
 		if (world_scene && err == ReqError::OK) {
 

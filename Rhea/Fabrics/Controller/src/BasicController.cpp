@@ -91,7 +91,7 @@ namespace rhea
 			DLOG(LOG_DEBUG) << "Debug positions";
 			tree->traverse([](std::string& name, Component* u)->bool {
 				std::string type_name = u->getTypeName();
-			if ((type_name == "//meworla/item") || (type_name == "//meworla/camera") || (type_name == "//meworla/terrain") || (type_name == "//meworla/character")) {
+			if ((type_name == "//rhea/item") || (type_name == "//rhea/camera") || (type_name == "//meworla/terrain") || (type_name == "//meworla/character")) {
 				DLOG(LOG_DEBUG) << "debugtree: " << doCast<Unit>(u)->getPath();
 				math::Vector3 pos = ((Item*)u)->getTransform()->getLocalPosition().getTranslation();
 				math::Vector3 pos_d = ((Item*)u)->getTransform()->getWorldPosition().getTranslation();

@@ -34,7 +34,7 @@ namespace rhea
 	*/
 	class Item : public ActiveUnit
 	{
-		RECLASS(Item, ActiveUnit, "//meworla/item");		
+		RECLASS(Item, ActiveUnit, "//rhea/item");
 	public:
 		Item(std::string name, std::string type_name) :
 			m_physics_body(nullptr),

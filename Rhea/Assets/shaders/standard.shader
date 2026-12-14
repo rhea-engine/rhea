@@ -1,5 +1,5 @@
 [scene]
-type="//meworla/shader"
+type="//rhea/shader"
 name="standard"
 code_hlsl="//rhea/shaders/standard.hlsl"
 code_glsl_vs="//rhea/shaders/standard_vs.glsl"

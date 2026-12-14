@@ -15,7 +15,7 @@ namespace rhea
 {
 	class Collection : public Unit
 	{
-		MECLASS(Collection, Unit)
+		RECLASS(Collection, Unit, "//rhea/collection")
 	public:
 		class Entry {
 		public:

@@ -14,7 +14,7 @@ namespace rhea
 {
 	class World : public Scene
 	{
-		RECLASS(World, Scene, "//meworla/world");
+		RECLASS(World, Scene, "//rhea/world");
 	public:
 		World(std::string name, std::string type_name) :
 			Scene(name, type_name)

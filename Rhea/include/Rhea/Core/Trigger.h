@@ -14,7 +14,7 @@ namespace rhea
 {
 	class Trigger : public Area
 	{
-		RECLASS(Trigger, Area, "//meworla/trigger");
+		RECLASS(Trigger, Area, "//rhea/trigger");
 	public:
 		Trigger(std::string name, std::string type_name) :
 			Area(name, type_name)

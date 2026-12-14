@@ -23,6 +23,8 @@ namespace rhea
 	{
 	}
 
+	PlatformService::~PlatformService() = default;
+
 	psio::Engine* PlatformService::createEngine()
 	{
 		// check requested backend

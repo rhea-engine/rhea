@@ -128,7 +128,7 @@ namespace Meworla
 			else {
 				// scene must be loaded first
 
-				m_app->loadResource(m_values["entryscene"], "//meworla/scene", [&](rhea::Unit* u, ReqError err) {
+				m_app->loadResource(m_values["entryscene"], "//rhea/scene", [&](rhea::Unit* u, ReqError err) {
 					if (err == ReqError::OK) {
 						rhea::Scene* entry_scene = doCast<rhea::Scene>(m_app->getUnitTree()->find(m_values["entrypoint"]));
 						if (!entry_scene) {
@@ -168,7 +168,7 @@ namespace Meworla
 		DLOG(LOG_DEBUG) << "target selected was '" << (std::string)target->getValue("value") << "'";
 		std::string avatar_name = (std::string)target->getValue("value");
 
-		m_app->loadResource(m_values["entryscene"], "//meworla/scene", [&, avatar_name](rhea::Unit* u, ReqError err) {
+		m_app->loadResource(m_values["entryscene"], "//rhea/scene", [&, avatar_name](rhea::Unit* u, ReqError err) {
 			if (err == ReqError::OK) {
 				rhea::Scene* entry_scene = doCast<rhea::Scene>(m_app->getUnitTree()->find(m_values["entrypoint"]));
 				if (!entry_scene) {
@@ -203,7 +203,7 @@ namespace Meworla
 		}
 		else {
 			// need to load the scene
-			m_app->loadResource(m_values["entryscene"], "//meworla/scene", [&](rhea::Unit* u, ReqError err) {
+			m_app->loadResource(m_values["entryscene"], "//rhea/scene", [&](rhea::Unit* u, ReqError err) {
 				if (err == ReqError::OK) {
 					rhea::Scene* entry_scene = doCast<rhea::Scene>(m_app->getUnitTree()->find(m_values["entrypoint"]));
 					if (entry_scene) {

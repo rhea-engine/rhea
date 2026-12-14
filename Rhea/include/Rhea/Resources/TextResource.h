@@ -14,7 +14,7 @@ namespace rhea
 {
 	class TextResource : public Resource
 	{
-		MECLASS(TextResource, Resource)
+		RECLASS(TextResource, Resource, "//rhea/text")
 	public:
 		TextResource(std::string basename, std::string type_name) :
 			Resource(basename, type_name)

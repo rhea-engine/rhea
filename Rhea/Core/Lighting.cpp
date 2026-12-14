@@ -21,6 +21,6 @@ namespace rhea
 
 	void Lighting::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "environment", &Lighting::m_environment_ref, "//meworla/texture", ResourceUsage::Load);
+		registerResourceProperty(type, "environment", &Lighting::m_environment_ref, "//rhea/image", ResourceUsage::Load);
 	}
 }

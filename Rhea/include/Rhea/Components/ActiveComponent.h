@@ -15,7 +15,7 @@ namespace rhea
 	// It provides an onFrame method that can be overridden by derived classes to implement custom behavior.
 	class ActiveComponent : public Component
 	{
-		RECLASS(ActiveComponent, Component, "//meworla/activecomponent");
+		RECLASS(ActiveComponent, Component, "//rhea/active_component");
 	public:
 		ActiveComponent(std::string name, std::string type_name) :
 			Component(name, type_name)

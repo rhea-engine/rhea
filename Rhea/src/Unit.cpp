@@ -129,7 +129,7 @@ namespace rhea
 			if (unit_it == m_children.end()) {
 				if (create) {
 					// not found - create a unit as container
-					Unit* u = new Unit(path, "//core/types/unit");
+					Unit* u = new Unit(path, "//rhea/unit");
 					addChild(u);
 					return u;
 				} 
@@ -154,7 +154,7 @@ namespace rhea
 						{
 							if (create) {
 								// not found - create a unit as container
-								Unit* u = new Unit(path, "//core/types/unit");
+								Unit* u = new Unit(path, "//rhea/unit");
 								addChild(u);
 								return u;
 							}
@@ -172,7 +172,7 @@ namespace rhea
 			if (unit_it == m_children.end()) {
 				if (create) {
 					// not found - create a unit as container
-					Unit* u = new Unit(subpath, "//core/types/unit");
+					Unit* u = new Unit(subpath, "//rhea/unit");
 					addChild(u);
 					unit_it = m_children.find(subpath);
 				}

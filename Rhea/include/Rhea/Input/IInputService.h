@@ -17,7 +17,7 @@ namespace rhea
     */
 	class IInputService : public Service
     {
-        MECLASS_VIRTUAL(IInputService, Service)
+        RECLASS_VIRTUAL(IInputService, Service, "//rhea/input_service")
     public:
         IInputService(std::string name, std::string type_name) :
             Service(name, type_name)

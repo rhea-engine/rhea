@@ -93,7 +93,7 @@ namespace rhea
 		if (!mesh_component->getMesh()->getMaterial()) {
 			Material* mat = m_app->getUnitTree()->resolve(m_material_resource);
 			if (!mat) {
-				mat = new Material(m_path + "_material", "//meworla/material");
+				mat = new Material(m_path + "_material", "//rhea/material");
 				addChild(mat);
 			}
 			mesh_component->getMesh()->setMaterial(mat);
@@ -103,8 +103,8 @@ namespace rhea
 
 	void Skybox::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "texture", &Skybox::m_texture_resource, "//meworla/texture", ResourceUsage::Load);
-		registerResourceProperty(type, "shader", &Skybox::m_shader_resource, "//meworla/shader", ResourceUsage::Load);
-		registerResourceProperty(type, "material", &Skybox::m_material_resource, "//meworla/material", ResourceUsage::Load);
+		registerResourceProperty(type, "texture", &Skybox::m_texture_resource, "//rhea/image", ResourceUsage::Load);
+		registerResourceProperty(type, "shader", &Skybox::m_shader_resource, "//rhea/shader", ResourceUsage::Load);
+		registerResourceProperty(type, "material", &Skybox::m_material_resource, "//rhea/material", ResourceUsage::Load);
 	}
 }

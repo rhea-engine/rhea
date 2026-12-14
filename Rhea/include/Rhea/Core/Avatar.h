@@ -15,13 +15,10 @@ namespace rhea
 {
 	class Avatar : public Unit
 	{
-		MECLASS(Avatar, Unit)
+		RECLASS(Avatar, Unit, "//rhea/avatar")
 	public:
 		Avatar(std::string name, std::string type_name) :
 			Unit(name, type_name)
-		{}
-		Avatar(std::string name) :
-			Avatar(name, "//meworla/avatar")
 		{}
 
 		void setup(Application* app, std::unordered_map<std::string, std::string> attributes, std::unordered_map<std::string, Variant> values);

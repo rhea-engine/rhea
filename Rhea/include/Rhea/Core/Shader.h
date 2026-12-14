@@ -43,7 +43,7 @@ namespace rhea
 
 	class Shader : public Unit
 	{
-		MECLASS(Shader, Unit)
+		RECLASS(Shader, Unit, "//rhea/shader")
 	public:
 		Shader(std::string name, std::string type_name) :
 			m_alpha_blending(false),
@@ -55,7 +55,7 @@ namespace rhea
 			m_vertex_elements(-1),
 			m_depth_test(true),
 			m_depth_write(true),
-			Unit(name, "//meworla/shader")
+			Unit(name, type_name)
 		{}
 
 		enum class InputType {

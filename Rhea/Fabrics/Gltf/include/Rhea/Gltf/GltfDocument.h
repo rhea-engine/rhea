@@ -59,8 +59,8 @@ namespace rhea
 
 		void ready() override;
 
-		void ensureReady(InstanceHandler handler) override;
-		void prepare(PrepareHandler handler) override;
+		void ensureReady(ResourceLoadOptions options, InstanceHandler handler) override;
+		void prepare(ResourceLoadOptions options, PrepareHandler handler) override;
 
 		static void initializeType(simpleparser::Type* type);
 		

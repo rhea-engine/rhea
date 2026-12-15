@@ -14,6 +14,7 @@
 #include <Rhea/Animation/AnimationState.h>
 #include <memory>
 #include "AssetViewer.h"
+#include <Rhea/Resources/ResourceService.h>
 
 void AssetViewer::createAssetViewerScene(rhea::Application* app, const rhea::WorldService::OpenResourceContext& context, rhea::WorldService::AdaptResourceCompletion completion)
 {
@@ -38,7 +39,7 @@ void AssetViewer::createAssetViewerScene(rhea::Application* app, const rhea::Wor
     // Use its canonical address instead of the original input string.
     const std::string asset_id = context.resource->getPath();
 
-    app->loadResource("//ceto/assetviewer.scene", "//meworla/scene", [this, asset_id, has_scene, app, completion = std::move(completion)](Component* component, ErrorReport report) mutable {
+    app->getService<ResourceService>()->loadResource("//ceto/assetviewer.scene", "//meworla/scene", [this, asset_id, has_scene, app, completion = std::move(completion)](Component* component, ErrorReport report) mutable {
         if (report.isError()) {
             completion(std::move(report), nullptr);
             return;

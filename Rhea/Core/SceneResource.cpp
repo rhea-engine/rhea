@@ -41,7 +41,7 @@ namespace rhea
 		}
 	}
 
-	void SceneResource::spawn(Unit* parent, const std::string& name, SpawnHandler handler)
+	void SceneResource::spawn(Unit* parent, const std::string& name, ResourceLoadOptions options, SpawnHandler handler)
 	{
 		if (!parent) {
 			if (handler) {
@@ -69,6 +69,7 @@ namespace rhea
 		request.name = name;
 		const std::string root_name = request.name.empty() ? m_definition.root.name : request.name;
 		request.basepath = parent->getPath() + "/" + root_name;
+		request.options = options;
 
 		buildInstance(request, [this, parent, handler](ErrorReport error, Unit* root) {
 			if (error.isError()) {
@@ -91,7 +92,7 @@ namespace rhea
 			});
 	}
 
-	void SceneResource::ensureMaterialized(MaterializeHandler handler)
+	void SceneResource::ensureMaterialized(ResourceLoadOptions options, MaterializeHandler handler)
 	{
 		if (m_materialized_instance) {
 			if (handler)
@@ -108,23 +109,26 @@ namespace rhea
 		m_materializing = true;
 		InstanceRequest request;
 		const std::string root_name = request.name.empty() ? m_definition.root.name : request.name;
-		request.basepath = m_base_id + "/" + root_name;
+		std::string parent_id = m_base_id;
+		if (options.staging_root)
+			parent_id = options.staging_root->getPath() + parent_id;
+		auto* parent = doCast<Unit>(m_app->getUnitTree()->find(parent_id));
+		if (!parent) {	
+			ErrorReport error;
+			error.addError(Error(Error::Code::NOT_FOUND, "Parent unit not found.", m_source_resource_id));
+			completeMaterialization(error, nullptr);
+			return;
+		}
+		request.basepath = parent->getPath() + "/" + root_name;
+		request.options = options;
 
-		buildInstance(request, [this](ErrorReport error, Unit* root) {
+		buildInstance(request, [this, parent](ErrorReport error, Unit* root) {
 			if (error.isError()) {
 				completeMaterialization(error, nullptr);
 				return;
 			}
 
-			Unit* canonical_parent = doCast<Unit>(m_app->getUnitTree()->find(m_base_id));
-			if (!canonical_parent) {
-				root->destroy();
-				error.addError(Error(Error::Code::NOT_FOUND, "Parent unit not found.", m_source_resource_id));
-				completeMaterialization(error, nullptr);
-				return;
-			}
-
-			if (!canonical_parent->addChild(root)) {
+			if (!parent->addChild(root)) {
 				root->destroy();
 				error.addError(Error(Error::Code::INVALID_DATA, "Failed to add child unit.", m_source_resource_id));
 				completeMaterialization(error, nullptr);
@@ -314,6 +318,8 @@ namespace rhea
 		root->setOrigin(Component::ComponentOrigin::Configured);
 		auto rootAttributes = m_definition.root.attributes;
 		rootAttributes["basepath"] = request.basepath;
+		if (request.options.staging_root)
+			rootAttributes["staging_root"] = request.options.staging_root->getPath();
 		root->setup(m_app, rootAttributes, m_definition.root.values);
 		instances[""] = root;
 		instances[m_definition.root.name] = root;
@@ -348,6 +354,8 @@ namespace rhea
 			instances[node.node_id] = component;
 			auto attributes = node.attributes;
 			attributes["basepath"] = request.basepath;
+			if (request.options.staging_root)
+				attributes["staging_root"] = request.options.staging_root->getPath();
 			pending_configs.push_back({ component, node.node_id, attributes, node.values });
 		}
 		if (create_error.isError()) {
@@ -435,7 +443,9 @@ namespace rhea
 						}
 						// Only realm addresses currently have this direct UnitTree mapping.
 						if (resolved_id.compare(0, 8, "realm://") == 0) {
-							const std::string tree_id =	m_app->resourceUriToId(resolved_id);
+							std::string tree_id = m_app->getService<ResourceService>()->resourceUriToId(resolved_id);
+							if (request.options.staging_root)
+								tree_id = request.options.staging_root->getPath() + tree_id;
 							const std::string local_prefix = request.basepath + "/";
 
 							if (!request.basepath.empty() && tree_id.compare(0, local_prefix.size(), local_prefix) == 0) {
@@ -508,9 +518,9 @@ namespace rhea
 			return;
 		}
 
-		auto load_remaining = [this, root, resource_service, resources = std::move(resources), pending_instances, handler](ErrorReport report) mutable {
-			resource_service->loadAsync(resources,
-				[this, root, pending = std::move(pending_instances), handler, report](ResourceList* loaded, ErrorReport error) mutable {
+		auto load_remaining = [this, root, resource_service, resources = std::move(resources), pending_instances, loadoptions = request.options, handler](ErrorReport report) mutable {
+			resource_service->loadAsync(resources, loadoptions,
+				[this, root, pending = std::move(pending_instances), handler, report, loadoptions](ResourceList* loaded, ErrorReport error) mutable {
 					report.merge(std::move(error));
 					if (report.isError()) {
 						root->destroy();
@@ -519,7 +529,7 @@ namespace rhea
 						return;
 					}
 
-					instantiatePendingScenes(*loaded, std::move(pending),
+					instantiatePendingScenes(*loaded, std::move(pending), loadoptions,
 						[this, root, report, handler](ErrorReport result) mutable {
 							report.merge(std::move(result));
 							if (report.isError()) {
@@ -545,15 +555,15 @@ namespace rhea
 		};
 
 		// Materialize libraries before resolving references to their configured nodes.
-		resource_service->loadAsync(ready_resources,
-			[this, root, pending = std::move(ready_instances), load_remaining, handler](ResourceList* loaded, ErrorReport error) mutable {
+		resource_service->loadAsync(ready_resources, request.options,
+			[this, root, pending = std::move(ready_instances), load_remaining, loadoptions = request.options, handler](ResourceList* loaded, ErrorReport error) mutable {
 				if (error.isError()) {
 					root->destroy();
 					if (handler)
 						handler(error, nullptr);
 					return;
 				}
-				instantiatePendingScenes(*loaded, std::move(pending),
+				instantiatePendingScenes(*loaded, std::move(pending), loadoptions,
 					[root, error, load_remaining, handler](ErrorReport result) mutable {
 						error.merge(result);
 						if (result.isError()) {
@@ -570,6 +580,7 @@ namespace rhea
 	void SceneResource::instantiatePendingScenes(
 		ResourceList& resources,
 		std::vector<PendingSceneInstance> pending,
+		ResourceLoadOptions options,
 		CompletionHandler complete)
 	{
 		if (pending.empty()) {
@@ -600,7 +611,7 @@ namespace rhea
 
 		auto state = std::make_shared<PendingState>();
 		state->remaining = pending.size();
-		state->complete = std::move(complete);
+		state->complete = std::move(complete);		
 
 		for (const auto& item : pending) {
 			auto* unit = resources[item.resource_key];
@@ -629,12 +640,12 @@ namespace rhea
 				state->finishOne(ErrorReport());
 				break;
 			case Component::ResourceUsage::Prepare:
-				resource->prepare([state](ErrorReport error) {
+				resource->prepare(options, [state](ErrorReport error) {
 					state->finishOne(error);
 					});
 				break;
 			case Component::ResourceUsage::EnsureReady:
-				resource->ensureReady([state](ErrorReport error, Unit*) {
+				resource->ensureReady(options, [state](ErrorReport error, Unit*) {
 					state->finishOne(error);
 					});
 				break;
@@ -648,6 +659,7 @@ namespace rhea
 				}
 				InstanceRequest request;
 				request.name = item.instance_name;
+				request.options = options;
 				if (request.name.empty() && doCast<SceneResource>(resource))
 					request.name = doCast<SceneResource>(resource)->getDefinition().root.name;
 				request.basepath = item.parent->getPath() + "/" + request.name;
@@ -670,7 +682,7 @@ namespace rhea
 		}
 	}
 
-	void SceneResource::prepare(PrepareHandler handler)
+	void SceneResource::prepare(ResourceLoadOptions options, PrepareHandler handler)
 	{
 		if (m_prepare_state == PrepareState::Prepared) {
 			if (handler)
@@ -689,6 +701,7 @@ namespace rhea
 
 		InstanceRequest request;
 		request.name = "";
+		request.options = options;
 
 		buildInstance(request, [this](ErrorReport error, Unit* root) {
 			if (error.isError()) {

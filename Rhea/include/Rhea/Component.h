@@ -205,6 +205,7 @@ namespace rhea
             std::function<void(Component&, std::string)> set_id;
             std::function<void(Component&, Component&)> copy;
             std::function<void(Component&, const std::string&)> set_base_path;
+            std::function<void(Component&, const std::string&)> set_staging_root;
         };
 
         template<class Owner, class Target>
@@ -231,6 +232,9 @@ namespace rhea
                 },
                 [member](Component& component, const std::string& base_path) {
                     (static_cast<Owner&>(component).*member).setBasePath(base_path);
+                },
+                [member](Component& component, const std::string& staging_root) {
+                    (static_cast<Owner&>(component).*member).setStagingRoot(staging_root);
                 }
                 });
         }       
@@ -248,6 +252,10 @@ namespace rhea
             const std::string base_path = getAttribute("basepath");
             if (!base_path.empty())
                 reference.setBasePath(base_path);
+
+            const std::string staging_root = getAttribute("staging_root");
+            if (!staging_root.empty())
+                reference.setStagingRoot(staging_root);
 
             reference.setId(normalizeReferenceId(reference.id(), context));
         }

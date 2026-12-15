@@ -12,6 +12,7 @@
 
 #include "Resource.h"
 #include <Rhea/Resources/ResourceContext.h>
+#include <Rhea/Resources/ResourceLoadOptions.h>
 #include <Rhea/Error.h>
 
 namespace rhea
@@ -38,7 +39,7 @@ namespace rhea
 		{};
 		~ResourceList();
 
-		void load(Unit::ReadyHandler handler);
+		void load(ResourceLoadOptions options, Unit::ReadyHandler handler);
 
 		bool decrementToLoadAndCheckIfZero(Unit::ReadyHandler handler, ErrorReport* err);
 

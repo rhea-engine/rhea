@@ -188,7 +188,7 @@ namespace rhea
         };
     }
 
-    void GltfLoader::load_impl(const std::string& name, const std::string& res_id, Application* app, orion::ResourceRequest* req,
+    void GltfLoader::load_impl(const std::string& name, const std::string& res_id, Application* app, ResourceLoadOptions options, orion::ResourceRequest* req,
         ResourceContext context, Resource::LoadedHandler handler, bool is_binary)
     {
         if (!req || !req->getStream()) {

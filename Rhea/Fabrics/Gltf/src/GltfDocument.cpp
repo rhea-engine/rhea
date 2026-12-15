@@ -468,9 +468,9 @@ namespace rhea
 		}
 	}
 
-	void GltfDocument::ensureReady(InstanceHandler handler)
+	void GltfDocument::ensureReady(ResourceLoadOptions options, InstanceHandler handler)
 	{
-		prepare([this, handler](ErrorReport error) {
+		prepare(options, [this, handler](ErrorReport error) {
 			if (error.isError()) {
 				handler(error, nullptr);
 				return;
@@ -493,7 +493,7 @@ namespace rhea
 			});
 	}
 
-	void GltfDocument::prepare(PrepareHandler handler)
+	void GltfDocument::prepare(ResourceLoadOptions options, PrepareHandler handler)
 	{
 		// check if we have at least one scene
 		if (!m_model.scenes.size())

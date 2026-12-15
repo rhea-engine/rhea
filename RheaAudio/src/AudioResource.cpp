@@ -46,7 +46,7 @@ namespace rhea::audio
 		Resource::ready();
 	}
 
-	void AudioResource::load(const std::string& name, const std::string& res_id, Application* app, orion::ResourceRequest* req, ResourceContext context, Resource::LoadedHandler handler)
+	void AudioResource::load(const std::string& name, const std::string& res_id, Application* app, rhea::ResourceLoadOptions options, orion::ResourceRequest* req, ResourceContext context, Resource::LoadedHandler handler)
 	{
 		if (req) {
 			std::string mime = req->getMimeType();

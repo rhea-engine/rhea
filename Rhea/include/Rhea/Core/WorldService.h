@@ -11,7 +11,7 @@
 #include <Rhea/Service.h>
 #include "Rhea/Core/Scene.h"
 #include <Rhea/Core/World.h>
-#include <Rhea/Application.h>
+#include <Rhea/Resources/Resource.h>
 #include <Rhea/Event.h>
 #include <Rhea/Core/SceneEntryPoint.h>
 #include <Rhea/Resources/ResourceContext.h>
@@ -19,6 +19,7 @@
 #include <unordered_set>
 #include <string>
 #include <functional>
+#include <Rhea/Resources/ResourceLoadOptions.h>
 
 namespace rhea
 {
@@ -182,7 +183,7 @@ namespace rhea
 		using SceneActivateHandler = std::function<void(ScenePrepareContext*)>;
 		using SceneTransitionActivateHandler = std::function<void(SceneTransitionContext*)>;
 
-		void openWorld(const std::string& resource_id, OpenHandler handler = nullptr);
+		void openWorld(const std::string& resource_id, OpenHandler handler = nullptr, bool force_reload = false);
 		
 		// scene lifecycle management
 		// load a scene without transitioning to it
@@ -242,6 +243,8 @@ namespace rhea
 			Unit* candidate_root = nullptr;
 			bool finished = false;
 			std::string resource_id;
+			bool force_reload = false;
+			ResourceLoadOptions load_options{};
 
 			bool operator ==(const OpenAttempt& other) const {
 				return generation == other.generation && session == other.session;
@@ -352,6 +355,8 @@ namespace rhea
 		std::vector<SceneTransitionActivateHandler> m_scene_transition_activate_handlers;
 		std::vector<DiscardHandler> m_discard_handlers;
 		OpenResourceAdapter m_open_resource_adapter;
+
+		Unit* m_session_staging_root = nullptr;
 	};
 }
 #endif // !RHEA_WORLDSERVICE_H

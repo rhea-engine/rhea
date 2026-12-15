@@ -6,7 +6,7 @@
 
 namespace rhea
 {
-	void ObjFileLoader::load(const std::string& name, const std::string& res_id, Application* app, orion::ResourceRequest* req, ResourceContext context, Resource::LoadedHandler handler)
+	void ObjFileLoader::load(const std::string& name, const std::string& res_id, Application* app, ResourceLoadOptions options, orion::ResourceRequest* req, ResourceContext context, Resource::LoadedHandler handler)
 	{
 		if (!req || !req->getStream()) {
 			if (handler)

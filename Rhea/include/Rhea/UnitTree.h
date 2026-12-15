@@ -64,7 +64,11 @@ namespace rhea
 
 			if (reference.id().compare(0, 8, "realm://") == 0) {
 				// Absolute logical resource address -> absolute UnitTree path.
-				return doCast<T>(find(reference.id().substr(6)));
+				constexpr std::string_view builtin_shader_prefix = "realm://rhea/shaders/";
+				if (reference.id().compare(0, builtin_shader_prefix.size(), builtin_shader_prefix) == 0) {
+					return doCast<T>(find(reference.id().substr(6)));
+				}
+				return doCast<T>(find(reference.stagingRoot() + reference.id().substr(6)));
 			}
 
 			if (reference.basePath().empty())

@@ -14,6 +14,7 @@
 #include <Math/Vector2.h>
 #include <Rhea/Resources/TextResource.h>
 #include <Rhea/Resources/ResourceContext.h>
+#include <Rhea/Resources/ResourceLoadOptions.h>
 
 namespace rhea
 {
@@ -30,9 +31,9 @@ namespace rhea
 
 		void resolveReferences(const std::string& context_root, const std::string& source_root);
 		static void initializeType(simpleparser::Type* type);
-		void prepare(PrepareHandler handler) override;
+		void prepare(ResourceLoadOptions options, PrepareHandler handler) override;
 
-		void prepareOwnData(PrepareHandler handler);
+		void prepareOwnData(ResourceLoadOptions options, PrepareHandler handler);
 
 		void setSourceText(const std::string& text) {
 			m_source_text = text;
@@ -81,7 +82,7 @@ namespace rhea
 		std::string m_mtl_source_text;
 		ResourceContext m_material_context;
 
-		void prepareMaterialLibraries(PrepareHandler handler);
+		void prepareMaterialLibraries(ResourceLoadOptions options, PrepareHandler handler);
 
 	private:
 		struct ParsedData;
@@ -89,6 +90,7 @@ namespace rhea
 
 		std::vector<std::string> m_resolved_diffuse_id;
 		std::vector<std::string> m_resolved_normal_id;
+		std::string m_texture_staging_root;
 	};
 }
 

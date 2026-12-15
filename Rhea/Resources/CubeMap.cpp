@@ -6,6 +6,7 @@
  */
 
 #include "Rhea/Resources/CubeMap.h"
+#include <Rhea/Resources/ResourceContext.h>
 #include <Psio/Log.h>
 #include <Rhea/Application.h>
 #include <Rhea/UnitTree.h>

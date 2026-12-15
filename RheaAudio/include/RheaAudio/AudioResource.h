@@ -44,7 +44,7 @@ namespace rhea::audio
 
         void ready();
 
-        static void load(const std::string& name, const std::string& res_id, Application* app, orion::ResourceRequest* req, ResourceContext context, Resource::LoadedHandler);
+        static void load(const std::string& name, const std::string& res_id, Application* app, ResourceLoadOptions options, orion::ResourceRequest* req, ResourceContext context, Resource::LoadedHandler);
 
         virtual AudioLoadMode getLoadMode() const { return DECODE_FULLY; }
 

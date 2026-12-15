@@ -10,6 +10,7 @@
 #include <Rhea/UnitTree.h>
 #include <Psio/Log.h>
 #include <Rhea/Resources/ImageResource.h>
+#include <Rhea/Resources/ResourceContext.h>
 #include <Rhea/Core/Shader.h>
 #include <algorithm>
 #include <cctype>

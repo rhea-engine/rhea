@@ -49,6 +49,7 @@ public:
 	void followWorldLink(const std::string& target_world_rid);
 
 	void setOrigin(std::string origin);
+	std::string getOrigin() const;
 
 protected:
 	rhea::Camera* m_view;

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+#include <chrono>
 #include <Rhea/Core/Item.h>
 #include <vector>
 #include <string>
@@ -55,6 +57,7 @@ public:
 	void hideWorldLink() { if (m_linkrow) m_linkrow->hide(); }
 
 	void setLoading(bool loading);
+	void updateLoadingSpinner();
 
 private:
 	std::function<void(const std::string&)> m_worldlink_handler;
@@ -73,6 +76,10 @@ private:
 	AlertDialog* m_alert_dialog = nullptr;
 	rhea::Dialog* m_details_dialog = nullptr;
 	rhea::Dialog* m_quit_dialog = nullptr;
+	rhea::Dialog* m_loading_dialog = nullptr;
+	std::array<rhea::Widget*, 8> m_spinner_dots{};
+	std::chrono::steady_clock::time_point m_loading_since;
+	int m_spinner_step = -1;
 	rhea::Widget* m_actionbar = nullptr;
 	rhea::Widget* m_linkrow = nullptr;
 

@@ -46,6 +46,7 @@
 #include <Rhea/Controller/ControllerService.h>
 #include <Rhea/Core/SceneResource.h>
 #include <Orion/ResourceAddress.h>
+#include <Rhea/Resources/ResourceService.h>
 
 #include "Gui/OpenBrowser.h"
 #include "Gui/AlertDialog.h"
@@ -199,6 +200,12 @@ bool Ceto::handleAppShortcuts(const rhea::InputEvent& evt)
 		m_display_coordinates = !m_display_coordinates;
 		if (!m_display_coordinates && m_map_text)
 			m_map_text->setText("");
+	}
+
+	if (evt.isKeyPressed(rhea::Key::F5)) {
+		if (m_browser_controller && !getOrigin().empty())
+			m_browser_controller->openScene(getOrigin(), false, true);
+		return true;
 	}
 
 	if (evt.isKeyPressed(rhea::Key::Num0)) {
@@ -371,11 +378,11 @@ void Ceto::loadMainGUI(CompletionHandler handler)
 {
 	// load the apps gui			
 	std::string app_gui = "//ceto/cetogui.scene";
-	loadResource(app_gui, "//meworla/scene", [handler, this](rhea::Component* res, rhea::ErrorReport r_err) {
+	getService<rhea::ResourceService>()->loadResource(app_gui, "//meworla/scene", [handler, this](rhea::Component* res, rhea::ErrorReport r_err) {
 		rhea::SceneResource* scene_res = doCast<rhea::SceneResource>(res);
 		if (scene_res && !r_err.isError()) {
 			rhea::Unit* parent = doCast<rhea::Unit>(m_unit_tree->find(scene_res->getBaseId()));
-			scene_res->spawn(parent, [handler, this](rhea::ErrorReport r_err, rhea::Unit* res) {
+			scene_res->spawn(parent, {}, [handler, this](rhea::ErrorReport r_err, rhea::Unit* res) {
 				rhea::Scene* gui = doCast<rhea::Scene>(res);
 				if (gui && !r_err.isError()) {
 
@@ -479,6 +486,12 @@ bool Ceto::checkLocalScene(std::string realm_name, std::string path)
 
 bool Ceto::onFrameEnd()
 {
+	// Let the loading dialog render before starting a potentially synchronous load.
+	if (!m_exiting && m_browser_controller)
+		m_browser_controller->startPendingOpen();
+	if (m_ceto_ui)
+		m_ceto_ui->updateLoadingSpinner();
+
 	static float elapsed_s = 0.0f;
 
 	if (m_debug_text) {
@@ -584,6 +597,14 @@ void Ceto::setOrigin(std::string origin)
 	rhea::Unit* engine = doCast<rhea::Unit>(m_unit_tree->getChild("engine"));
 	if (engine)
 		engine->setValue("origin", origin);
+}
+
+std::string Ceto::getOrigin() const
+{
+	rhea::Unit* engine = doCast<rhea::Unit>(m_unit_tree->getChild("engine"));
+	if (engine)
+		return engine->getValueString("origin", "");
+	return "";
 }
 
 int main(int argc, char* argv[])

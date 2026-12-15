@@ -13,6 +13,7 @@
 #include <Rhea/Core/SceneResource.h>
 #include <algorithm>
 #include <Rhea/UnitTree.h>
+#include <Rhea/Application.h>
 #include <Rhea/Physics/PhysicsBody.h>
 
 namespace rhea

@@ -13,12 +13,13 @@
 #include <Rhea/Gltf/GltfDocument.h>
 #include <Rhea/Gltf/GltfMesh.h>
 #include <Rhea/Gltf/GltfGeometry.h>
+#include <Rhea/Resources/ResourceService.h>
 
 void rhea::GltfFabric::Register(Application* app)
 {
 	// register gltf loader	
-	app->getResourceLoader()->registerLoader<GltfLoader>("model/gltf+json");
-	app->getResourceLoader()->registerLoader<GlbLoader>("model/gltf-binary");
+	app->getService<ResourceService>()->getResourceLoader()->registerLoader<GltfLoader>("model/gltf+json");
+	app->getService<ResourceService>()->getResourceLoader()->registerLoader<GlbLoader>("model/gltf-binary");
 
 	// register mime for gltf
 	orion::MIME::RegisterExtenstion("model/gltf+json", "gltf");

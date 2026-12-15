@@ -123,6 +123,7 @@ namespace rhea
 	{
 		const ResourceContext context{ context_root, source_root };
 		const std::string base_path = getAttribute("basepath");
+		const std::string staging_root = getAttribute("staging_root");
 
 		for (auto* type = getType(); type; type = type->getParent()) {
 			const auto properties_it = s_resource_properties.find(type);
@@ -132,6 +133,8 @@ namespace rhea
 			for (const auto& property : properties_it->second) {
 				if (!base_path.empty())
 					property.set_base_path(*this, base_path);
+				if (!staging_root.empty())
+					property.set_staging_root(*this, staging_root);
 
 				const std::string id = property.get_id(*this);
 

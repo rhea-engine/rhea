@@ -17,7 +17,8 @@ public:
 		m_app(app)
 	{}
 
-	void openScene(std::string scene_name, bool mark_preferences = true);
+	void openScene(std::string scene_name, bool mark_preferences = true, bool force_reload = false);
+	void startPendingOpen();
 
 	void addOpenedHandler(OpenedHandler handler) { m_opened_handlers.push_back(handler); }
 	void setLoadingHandler(LoadingHandler handler) { m_loading_handler = handler; }
@@ -25,6 +26,8 @@ public:
 	
 private:
 	rhea::Application* m_app = nullptr;
+	std::function<void()> m_pending_open;
+	bool m_is_loading = false;
 
 	std::vector<OpenedHandler> m_opened_handlers;
 	LoadingHandler m_loading_handler;

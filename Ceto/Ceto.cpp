@@ -259,7 +259,7 @@ void Ceto::setup()
 		log("Ceto: Registering controller service");
 		rhea::ControllerService* srv = new rhea::ControllerService("controllerservice");
 		srv->setup(this);
-		registerService("controller", srv);
+		registerService("controller", std::unique_ptr<rhea::ControllerService>(srv));
 	}
 
 	rhea::Application::setup();

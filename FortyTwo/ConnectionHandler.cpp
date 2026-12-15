@@ -18,7 +18,7 @@
 #include "Accounts/AccountService.h"
 #include <Rhea/Physics/PhysicsManagerService.h>
 
-void ConnectionHandler::Initialize(Rhea::ClientConnection* connection)
+void ConnectionHandler::Initialize(rhea::ClientConnection* connection)
 {
 	m_connection = connection;
 
@@ -47,7 +47,9 @@ void ConnectionHandler::Initialize(Rhea::ClientConnection* connection)
 		AccountService* acc_srv;
 		rhea::Avatar* avatar;
 
-		acc_srv = doCast<AccountService>(m_app->getService("accounts"));
+		acc_srv = m_app->getService<AccountService>();
+		if (!acc_srv)
+			acc_srv = m_app->getUnitTree()->findByType<AccountService>();
 		avatar = new rhea::Avatar(name, "//rhea/avatar");
 		avatar->setModel(model);
 		avatar->setPosition(position);
@@ -91,7 +93,9 @@ int ConnectionHandler::EnterWorld(rhea::Avatar* avatar)
 		// make sure no items with the same name exist
 		internal_name = avatar_name + std::string("-") + std::to_string(++i);
 	}
-	m_player = player_model->instance(internal_name);
+	m_player = doCast<rhea::Item>(player_model->instance(internal_name));
+	if (!m_player)
+		return 2;
 	math::Vector3 position = { 128.0f, 0.0f, 10.0f }; // default position
 	position = avatar->getPosition();
 	m_scene->addChild(m_player);
@@ -99,7 +103,7 @@ int ConnectionHandler::EnterWorld(rhea::Avatar* avatar)
 	m_player->setValue("avatar", avatar);
 
 	// add a network controller
-	rhea::ServerService* server_srv = (rhea::ServerService*)m_app->getService("server");
+	rhea::ServerService* server_srv = m_app->getUnitTree()->findByType<rhea::ServerService>();
 	int id = server_srv->getUID();
 	m_player->addComponentUnique<rhea::NetworkComponent>(m_player, id, NET_ROLE_SERVER);
 

@@ -92,7 +92,7 @@ namespace Meworla
 		std::vector<Variant> avatars_arr;
 		m_values["avatars"] = avatars_arr;
 
-		m_net = doCast<Rhea::ClientService>(m_app->getUnitTree()->find(m_values["netManager"], m_attributes["basepath"], false));
+		m_net = doCast<rhea::ClientService>(m_app->getUnitTree()->find(m_values["netManager"], m_attributes["basepath"], false));
 		if (!m_net) {
 			LOG(LOG_ERROR) << "No network defined.";
 			return;

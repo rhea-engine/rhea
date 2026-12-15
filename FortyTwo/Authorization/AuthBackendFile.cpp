@@ -102,7 +102,7 @@ void AuthBackendFile::loadUsers()
 {
 	// read from auth file
 	std::string cred_path = m_app->getFS()->getFs()->getAppDataDir();
-	cred_path += string("/auth.json");
+	cred_path += std::string("/auth.json");
 
 	if (m_app->getFS()->getFs()->fileExists(cred_path))
 	{
@@ -129,7 +129,7 @@ void AuthBackendFile::loadUsers()
 void AuthBackendFile::saveUsers()
 {
 	std::string cred_path = m_app->getFS()->getFs()->getAppDataDir();
-	cred_path += string("/auth.json");
+	cred_path += std::string("/auth.json");
 
 	std::string s = m_store.toJSON();
 	std::unique_ptr<orion::FileResourceStream> stream = std::make_unique<orion::FileResourceStream>(cred_path);

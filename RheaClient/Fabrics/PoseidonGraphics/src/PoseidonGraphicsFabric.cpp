@@ -33,9 +33,7 @@ namespace rhea::client {
         simpleparser::Type::registerType<GraphicsService>("//meworla/graphicsservice");
     
         // --- create and add graphics service
-        GraphicsService* g_service = (GraphicsService*)simpleparser::Type::create("GraphicsService", "//meworla/graphicsservice");
-        g_service->setup(app);
-        app->registerService("graphics", g_service);
+		auto* g_service = app->registerService<GraphicsService>("graphics", "//meworla/graphicsservice");
 
         rhea::PlatformService* psio = static_cast<rhea::PlatformService*>(app->getService("platform"));
         g_service->setPlatform(psio);
@@ -45,14 +43,10 @@ namespace rhea::client {
         // MediaFabrics::Register(app);       
         
         // register input service
-        PsioInputService* input_service = simpleparser::Type::create<PsioInputService>("PsioInputService");
-		input_service->setup(app);
-		app->registerService("input", input_service);
+        auto* input_service = app->registerService<PsioInputService>("input");
 
 		// register window service
-		WindowRegistryService* window_service = simpleparser::Type::create<WindowRegistryService>("WindowRegistryService");
-		window_service->setup(app);
-		app->registerService("window_registry", window_service);
+		auto* window_service = app->registerService<WindowRegistryService>("window_registry");
 		
 		input_service->setPsioInput(psio->getEngine()->getInput());
         input_service->setWindowRegistryService(window_service);		

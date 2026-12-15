@@ -15,7 +15,6 @@
 void AuthorizationService::setup(rhea::Application* app, std::unordered_map<std::string, std::string> attributes, std::unordered_map<std::string, Variant> values)
 {
 	rhea::Service::setup(app, attributes, values);
-	m_app->registerService("authorization", this);
 
 	// create auth backend
 	m_backend = std::make_unique<AuthBackendFile>();

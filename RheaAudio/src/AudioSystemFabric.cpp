@@ -34,12 +34,10 @@ namespace rhea::audio
 		resource_loader->registerLoader<AudioResource>("audio/mpeg");
 
 		// register audio service
-		auto* audio_service = simpleparser::Type::create<AudioService>("AudioService");
-		audio_service->setup(app);
+		auto* audio_service = app->registerService<AudioService>("audio");
 		if (!audio_service->initialize()) {
 			LOG(LOG_ERROR) << "Failed to initialize audio service";
+			app->unregisterService("audio");
 		}
-		else
-			app->registerService("audio", audio_service);
 	}
 }

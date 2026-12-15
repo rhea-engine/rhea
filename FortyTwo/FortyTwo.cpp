@@ -12,6 +12,8 @@
 #include <Psio/Log.h>
 #include <Rhea/UnitTree.h>
 #include <Rhea/Core/Avatar.h>
+#include <Rhea/Core/SceneResource.h>
+#include <Rhea/Resources/ResourceService.h>
 #include <FortyTwo/Accounts/AccountService.h>
 #include "Authorization/AuthorizationService.h"
 #include <Rhea/Network/ServerService.h>
@@ -64,21 +66,14 @@ void FortyTwo::setup()
 	}
 
 	// load the world server definition
-	loadResource(m_server_name, "//rhea/scene", [&](rhea::Unit* scene_unit, ReqError err) {
+	auto start_server = [this](rhea::ErrorReport report, rhea::Unit* scene_unit) {
 		rhea::Scene* world_scene = doCast<rhea::Scene>(scene_unit);
-		if (world_scene && err == ReqError::OK) {
+		if (world_scene && !report.isError()) {
 
 			// get the server service
 			m_server_service = world_scene->findByType<rhea::ServerService>();
 			if (!m_server_service) {
 
-				/* TODO: if not defined in config add one?
-				m_server_service = (ServerService*)simpleparser::Type::create("ServerService", "//meworla/serverservice");
-				m_services["server"] = m_server_service;
-				m_server_service->setup(this);
-
-				m_server_service->setNetwork(static_cast<rhea::PlatformService*>(m_services["platform"])->getEngine()->getNet());
-				*/
 				LOG(LOG_FATAL) << "no server service defined";
 				exit(1);
 			}
@@ -89,16 +84,13 @@ void FortyTwo::setup()
 			// get the account service
 			AccountService* account_service = world_scene->findByType<AccountService>();
 			if (!account_service) {
-				account_service = (AccountService*)simpleparser::Type::create("AccountService", "//meworla/accountservice");
-				m_services["accounts"] = account_service;
+				auto fallback = std::make_unique<AccountService>("AccountService", "//meworla/accountservice");
 				std::unordered_map<std::string, std::string> attributes;
 				std::unordered_map<std::string, Variant> values;
 				values["provider"] = "memory";
-				account_service->setup(this, attributes, values);
+				fallback->setup(this, attributes, values);
+				registerService("accounts", std::move(fallback));
 				LOG(LOG_INFO) << "No account service defined. Using memory provider.";
-			}
-			else {
-				m_services["accounts"] = account_service;
 			}
 
 			World* world = world_scene->findByType<World>();
@@ -110,8 +102,7 @@ void FortyTwo::setup()
 			if (scene) {
 				m_server_service->setPort(m_port);
 				m_server_service->setScene(scene);
-				m_services["server"] = m_server_service;
-				m_server_service->onConnection([&, scene](Rhea::ClientConnection* connection) {
+				m_server_service->onConnection([this, scene](rhea::ClientConnection* connection) {
 					LOG(LOG_INFO) << "client connected";
 					//  add protocols
 					std::unique_ptr<ConnectionHandler> data = std::make_unique<ConnectionHandler>(this, scene);
@@ -127,7 +118,7 @@ void FortyTwo::setup()
 			}
 
 			// set physics cache
-			auto* mgr = doCast<rhea::PhysicsManagerService>(m_services["physics_mgr"]);
+			auto* mgr = getService<rhea::PhysicsManagerService>();
 			if (mgr)
 				m_physics = mgr->getPhysicsService();
 		}
@@ -135,8 +126,17 @@ void FortyTwo::setup()
 			LOG(LOG_FATAL) << "FortyTwo::setup: could not load scene " << m_server_name;
 			exit(1);
 		}
+	};
+	getService<rhea::ResourceService>()->loadResource(m_server_name, "//rhea/scene",
+		[this, start_server](rhea::Component* component, rhea::ErrorReport report) {
+			auto* resource = doCast<rhea::SceneResource>(component);
+			if (report.isError() || !resource) {
+				start_server(std::move(report), nullptr);
+				return;
+			}
+			auto* parent = doCast<rhea::Unit>(getUnitTree()->find(resource->getBaseId()));
+			resource->spawn(parent, {}, start_server);
 		});
-
 }
 
 bool FortyTwo::onFrameEnd()

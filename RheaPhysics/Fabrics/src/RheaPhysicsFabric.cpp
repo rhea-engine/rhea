@@ -22,11 +22,8 @@ namespace rhea::physics
 
 		// register physics service
 		auto* mgr = static_cast<rhea::PhysicsManagerService*>(app->getService("physics_mgr"));
-        if (!mgr) {
-            mgr = new rhea::PhysicsManagerService("PhysicsManagerService", "//rhea/physics_manager_service");
-            mgr->setup(app);           // if you have setup()
-            app->registerService("PhysicsManager", mgr);
-        }
+        if (!mgr)
+            mgr = app->registerService<PhysicsManagerService>("physics_mgr");
 
         // register null backend
         mgr->registerBackend("null", [](rhea::Application* app)->std::unique_ptr<rhea::PhysicsService> {

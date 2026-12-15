@@ -76,10 +76,6 @@ namespace rhea
 {
 	Application::~Application()
 	{
-		for (auto it = m_services.begin(); it != m_services.end(); ++it)
-		{
-			delete it->second;
-		}
 		m_services.clear();
 		m_unit_tree.reset();
 	}
@@ -133,7 +129,7 @@ namespace rhea
 		std::string psio_backend = m_config->getValueString("platform.backend", "auto");
 		psio->setValue("backend", psio_backend);
 		psio->setup(this);
-		m_services["platform"] = psio;
+		registerService("platform", std::unique_ptr<PlatformService>(psio));
 
 		m_fs = new orion::Orion(static_cast<PlatformService*>(psio)->getEngine(), m_appname);
 
@@ -179,16 +175,16 @@ namespace rhea
 
 		auto* world = simpleparser::Type::create<WorldService>("WorldService");
 		world->setup(this);
-		m_services["world"] = world;
+		registerService("world", std::unique_ptr<WorldService>(world));
 
 		auto* phy_mgr = simpleparser::Type::create<PhysicsManagerService>("PhysicsManagerService");
 		phy_mgr->setup(this);
-		m_services["physics_mgr"] = phy_mgr;
+		registerService("physics_mgr", std::unique_ptr<PhysicsManagerService>(phy_mgr));
 
 		std::string resource_service_class = m_config->getValueString("resourceservice", ResourceService::staticType()->getName());
 		ResourceService* res_service = (ResourceService*)simpleparser::Type::create("ResourceService", resource_service_class);
 		res_service->setup(this);
-		m_services["resources"] = res_service;
+		registerService("resources", std::unique_ptr<ResourceService>(res_service));
 		Resource::_register_Resource();
 
 		// register generic text loader
@@ -219,7 +215,7 @@ namespace rhea
 		AreaService::_register_AreaService();
 		auto* area_srv = new AreaService("area");
 		area_srv->setup(this);
-		m_services["area"] = area_srv;
+		registerService("area", std::unique_ptr<AreaService>(area_srv));
 		Trigger::_register_Trigger();
 		ImageResource::_register_ImageResource();
 		CubeMap::_register_CubeMap();
@@ -243,7 +239,7 @@ namespace rhea
 		InitFabrics();
 
 		// get the input service and set the input handler
-		m_input_service = doCast<IInputService>(m_services["input"]);
+		m_input_service = doCast<IInputService>(getService("input"));
 
 		// add a default input map
 		m_input_map = new InputMap();
@@ -260,12 +256,16 @@ namespace rhea
 		auto srv = m_services.find(name);
 		if (srv == m_services.end())
 			return nullptr;
-		return srv->second;
+		return srv->second.get();
 	}
 
-	void Application::registerService(std::string name, Service* service)
+	void Application::registerService(std::string name, std::unique_ptr<Service> service)
 	{
-		m_services[name] = service;
+		if (m_services.find(name) != m_services.end()) {
+			LOG(LOG_WARNING) << "Service already registered: " << name;
+			return;
+		}
+		m_services[name] = std::move(service);
 	}
 
 	void Application::unregisterService(std::string name)
@@ -320,8 +320,7 @@ namespace rhea
 
 		for (auto it = m_services.begin(); it != m_services.end(); ++it)
 		{
-			Service* s = it->second;
-			s->onInit();
+			it->second->onInit();
 		}
 	}
 
@@ -367,7 +366,7 @@ namespace rhea
 	{
 		// start the loop
 		int ret = 0;
-		psio::Engine* psio = static_cast<PlatformService*>(m_services["platform"])->getEngine();
+		psio::Engine* psio = static_cast<PlatformService*>(getService("platform"))->getEngine();
 
 		int iterations_per_second = 60;
 		float frame_slice = 1.0f / iterations_per_second;

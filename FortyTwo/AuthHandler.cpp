@@ -38,7 +38,7 @@ void AuthHandler::Initialize()
 
 void AuthHandler::CreateUser(std::string method, std::string username, std::string name, std::string ext_id, std::vector<std::string> secrets)
 {
-	AuthorizationService* auth_srv = doCast<AuthorizationService>(m_app->getService("authorization"));
+	AuthorizationService* auth_srv = m_app->getUnitTree()->findByType<AuthorizationService>();
 	if (!auth_srv) {
 		LOG(LOG_ERROR) << "Configuration error: Authorization service not found";
 		// Send auth failure
@@ -62,7 +62,9 @@ void AuthHandler::CreateUser(std::string method, std::string username, std::stri
 			// success
 
 			// create the account for the user
-			AccountService* acc_srv = doCast<AccountService>(m_app->getService("accounts"));
+			AccountService* acc_srv = m_app->getService<AccountService>();
+			if (!acc_srv)
+				acc_srv = m_app->getUnitTree()->findByType<AccountService>();
 			if (!acc_srv) {
 				LOG(LOG_ERROR) << "Configuration error: Account service not found";
 				// Send auth failure
@@ -94,7 +96,7 @@ void AuthHandler::Login(std::string method, std::string username, std::vector<st
 	m_world = (World*)m_app->getUnitTree()->findByType("//meworla/world");
 	if (m_world) {
 		m_username = username;
-		AuthorizationService* auth_srv = doCast<AuthorizationService>(m_app->getService("authorization"));
+		AuthorizationService* auth_srv = m_app->getUnitTree()->findByType<AuthorizationService>();
 		if (!auth_srv) {
 			LOG(LOG_ERROR) << "Configuration error: Authorization service not found";
 			// Send auth failure
@@ -117,7 +119,9 @@ void AuthHandler::Login(std::string method, std::string username, std::vector<st
 					auth_srv->getMethods());
 				return;
 			}
-			AccountService* acc_srv = doCast<AccountService>(m_app->getService("accounts"));
+			AccountService* acc_srv = m_app->getService<AccountService>();
+			if (!acc_srv)
+				acc_srv = m_app->getUnitTree()->findByType<AccountService>();
 			if (!acc_srv) {
 				LOG(LOG_ERROR) << "Configuration error: Account service not found";
 				m_user = nullptr;

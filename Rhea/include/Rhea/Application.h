@@ -11,10 +11,13 @@
 #include <Orion/Orion.h>
 #include "FabricSystem.h"
 #include "Graphics/Window.h"
+#include "Service.h"
 
 #include <string>
 #include <unordered_map>
 #include <memory>
+#include <type_traits>
+#include <utility>
 
 namespace rhea
 {	
@@ -25,7 +28,6 @@ namespace rhea
 	class Controller;
 	class Scene;
 	class SceneView;
-	class Service;
 	class EventInput;
 	class PhysicsService;
 	class ConfigFile;
@@ -41,19 +43,36 @@ namespace rhea
 		void setAppname(std::string appname) { m_appname = appname; };
 		// get the applications name
 		std::string getAppname() { return m_appname; }
+
 		// get a specific service
 		Service* getService(std::string name);
 		template <class T>
 		T* getService() {
-			for (auto& [name, service] : m_services) {
-				if (doCast<T>(service))
-					return doCast<T>(service);
+			for (auto& [name, entry] : m_services) {
+				if (auto* service = doCast<T>(entry.get()))
+					return service;
 			}
 			return nullptr;
 		}
 		// register a service
-		void registerService(std::string name, Service* service);
+		void registerService(std::string name, std::unique_ptr<Service> service);
 		void unregisterService(std::string name);
+		template<class T, class... Args>
+		T* registerService(const std::string& name, Args&&... args)
+		{
+			static_assert(std::is_base_of_v<Service, T>);
+
+			if (m_services.find(name) != m_services.end())
+				return nullptr;
+
+			T::staticType();
+			auto service = std::make_unique<T>(name, std::forward<Args>(args)...);
+			service->setup(this);
+
+			auto* result = service.get();
+			m_services.emplace(name, std::move(service));
+			return result;
+		}
 		// load and set up the resources of the application
 		virtual void setup();
 		// onScene Event
@@ -160,7 +179,7 @@ namespace rhea
 		InputMap* m_input_map = 0;
 		Dispatcher* m_dispatcher = 0;
 		Controller* m_focused_controller = 0;
-		std::unordered_map<std::string, Service*> m_services;
+		std::unordered_map<std::string, std::unique_ptr<Service>> m_services;
 		PhysicsService* m_physics = nullptr;
 		Service* m_wold_service = nullptr;
 		IInputService* m_input_service = nullptr;

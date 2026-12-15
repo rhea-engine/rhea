@@ -5,5 +5,5 @@
   "version": "0.9.0",
   "class": "rhea::NetworkFabric",
   "include": "Rhea/Network/NetworkFabric.h",
-  "cmake_target": "rhea::Network"
+  "cmake_target": "Rhea::Network"
 }

@@ -126,13 +126,14 @@ namespace
             (void)registered;
 
             app.initialize();
-            auto* resources = new ResourceService("resources", "//rhea/resource_service");
+            auto resources = std::make_unique<ResourceService>("resources");
             resources->setup(&app);
-            app.registerService("resources", resources);
+            app.registerService("resources", std::move(resources));
 
-            worlds = new TestWorldService("world", "//rhea/world_service");
-            worlds->setup(&app);
-            app.registerService("world", worlds);
+            auto world_service = std::make_unique<TestWorldService>("world", "//rhea/world_service");
+            world_service->setup(&app);
+            worlds = world_service.get();
+            app.registerService("world", std::move(world_service));
             worlds->onInit();
 
             auto realm = std::make_unique<Unit>("lifecycle-test", "//rhea/unit");
@@ -203,9 +204,8 @@ namespace
         using namespace rhea;
         PhysicsManagerService::_register_PhysicsManagerService();
         PhysicsService::_register_PhysicsService();
-        auto* physics = new PhysicsManagerService("physics_mgr");
-        physics->setup(&app);
-        app.registerService("physics_mgr", physics);
+        auto* physics = app.registerService<PhysicsManagerService>("physics_mgr");
+        ASSERT_NE(physics, nullptr);
         physics->registerBackend("test", [](Application*) { return std::make_unique<TestPhysicsService>(); });
         physics->registerBackend("broken", [](Application*) -> std::unique_ptr<PhysicsService> { return nullptr; });
         physics->onInit();

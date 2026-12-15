@@ -3,7 +3,8 @@
 #include <Rhea/Physics/PhysicsService.h>
 #include <Psio/Log.h>
 #include <Rhea/Controller/ControllerService.h>
-#include <Rhea/Core/WorldService.h>
+#include <Rhea/World/WorldService.h>
+#include <cstring>
 
 // Implementation
 
@@ -22,15 +23,10 @@ void {{PROJECT_NAME}}::setup()
 	addDefaultWindow();
 	m_windows[0].views[0].layers.push_back({ "HUD",0,0,m_windows[0].width, m_windows[0].height });
 
-	Application::setup();
+	if (!getService("controller"))
+		registerService<rhea::ControllerService>("controller");
 
-	// register contoller service
-	if (!getService("controller")) {
-		log("Dragonstemple: Registering controller service");
-		rhea::ControllerService* srv = new rhea::ControllerService("controllerservice");
-		srv->setup(this);
-		registerService("controller", srv);
-	}
+	Application::setup();
 }
 
 int main(int argc, char* argv[])
@@ -41,7 +37,6 @@ int main(int argc, char* argv[])
 	app->init(argc, argv);
 
 	int argi = 1;
-	bool scene_set = false;
 	std::string home_scene = "//{{PROJECT_NAME_LOWER}}/world.scene";
 
 	while (argi < argc) {
@@ -52,7 +47,6 @@ int main(int argc, char* argv[])
 		}
 		else if (argv[argi][0] != '-') {
 			home_scene = argv[argi];
-			scene_set = true;
 		}
 		argi++;
 	}
@@ -61,13 +55,10 @@ int main(int argc, char* argv[])
 
 	auto* worlds = app->getService<rhea::WorldService>();
 
-	worlds->openWorld(home_scene, [app, worlds](rhea::WorldService::OpenError error)
-		{
-			if (error != rhea::WorldService::OpenError::None) {
-				LOG(LOG_ERROR) << "Failed to open world: " << static_cast<int>(error);
-				return;
-			}
-		});
+	worlds->openWorld(home_scene, [](rhea::ErrorReport report) {
+		if (report.isError())
+			LOG(LOG_ERROR) << "Failed to open world: " << report.errors.front().getMessage();
+	});
 
 	app->loop();
 

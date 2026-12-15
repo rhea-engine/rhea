@@ -24,7 +24,11 @@ namespace rhea
 
 	void ControllerService::onInit()
 	{
-		auto* worlds = doCast<WorldService>(m_app->getService("world"));
+		auto* worlds = m_app->getService<WorldService>();
+		if (!worlds) {
+			LOG(LOG_ERROR) << "ControllerService: WorldService not found";
+			return;
+		}
 		worlds->addWorldPrepareHandler([this, worlds](rhea::WorldService::WorldPrepareContext* context, rhea::WorldService::PrepareCompletion completion)->void
 			{
 				onWorldPrepare(context, completion);

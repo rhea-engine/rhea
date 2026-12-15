@@ -9,7 +9,7 @@
 #include <Components/Psio/Log.h>
 #include <Rhea/UnitTree.h>
 #include <Rhea/GUI/Widget.h>
-#include <Rhea/Fabrics/Network/ClientService.h>
+#include <Rhea/Network/ClientService.h>
 #include <Rhea/Lobby/CredentialsService.h>
 
 namespace Meworla
@@ -128,7 +128,7 @@ namespace Meworla
 		if (m_info_w)
 			m_info_w->show();
 
-		Rhea::ClientService* service = doCast<Rhea::ClientService>(m_app->getService("hermesclient"));
+		rhea::ClientService* service = m_app->getUnitTree()->findByType<rhea::ClientService>();
 		if (!service) {
 			LOG(LOG_ERROR) << "Configuration error: no hermesclient service defined";
 			m_error = 1;
@@ -322,7 +322,7 @@ namespace Meworla
 	void ClientConnect::ready()
 	{
 		// preapre my references
-		m_net = doCast<Rhea::ClientService>(m_app->getService("hermesclient"));
+		m_net = m_app->getUnitTree()->findByType<rhea::ClientService>();
 		m_info_w = doCast<rhea::Widget>(m_app->getUnitTree()->find(m_values["infowidget"], m_attributes["basepath"], false));
 		m_error_w = doCast<rhea::Widget>(m_app->getUnitTree()->find(m_values["errorwidget"], m_attributes["basepath"], false));
 		m_trust_w = doCast<rhea::Widget>(m_app->getUnitTree()->find(m_values["logintrustwidget"], m_attributes["basepath"], false));

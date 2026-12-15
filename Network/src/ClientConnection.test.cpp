@@ -93,8 +93,8 @@ protected:
 	std::unique_ptr<HermesServerMock> hermes;
 	hermes::ServerStream::MessageHandler handler;
 	std::unique_ptr<PlayerMock> player;
-	std::unique_ptr<ServerServiceMock> server;
-	std::unique_ptr<AccountService> acc_srv;
+	ServerServiceMock* server = nullptr;
+	AccountService* acc_srv = nullptr;
 
 	void SetUp() override {
 		// add an app
@@ -104,8 +104,9 @@ protected:
 
 		simpleparser::Type::registerType<ServerServiceMock>("//meworla/serverservice");
 		simpleparser::Type::registerType<WorldMock>("//meworla/world");
-		server = std::make_unique<ServerServiceMock>("server", "//meworla/serverservice");
-		app->registerService("server", server.get());
+		auto server_service = std::make_unique<ServerServiceMock>("server", "//meworla/serverservice");
+		server = server_service.get();
+		app->registerService("server", std::move(server_service));
 
 		// setup message stream
 		psio::TCPSocket* tcp_sock = new psio::TCPSocket(nullptr);
@@ -121,8 +122,9 @@ protected:
 			initialized = true;
 		}
 
-		acc_srv = std::make_unique<AccountService>("accountservice", "//meworla/accountservice");
-		app->registerService("accounts", acc_srv.get());
+		auto account_service = std::make_unique<AccountService>("accountservice", "//meworla/accountservice");
+		acc_srv = account_service.get();
+		app->registerService("accounts", std::move(account_service));
 		std::unique_ptr<ProviderMemory> provider = std::make_unique<ProviderMemory>();
 		acc_srv->setProvider(std::move(provider));
 	}
@@ -375,7 +377,7 @@ TEST_F(ClientConnectionTest, OnAvatarSuccess)
 			testing::Return(-1)
 		);
 
-	ServerServiceMock* server_ref = server.get();
+	ServerServiceMock* server_ref = server;
 	EXPECT_CALL(*server_ref, broadcast)
 		.Times(1);
 

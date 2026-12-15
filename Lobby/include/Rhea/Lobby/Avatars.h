@@ -9,7 +9,7 @@
 #define MEWORLA_LOBBY_AVATARS_H
 
 #include <Rhea/Application.h>
-#include <Rhea/Fabrics/Network/ClientService.h>
+#include <Rhea/Network/ClientService.h>
 #include <Rhea/GUI/Widget.h>
 #include <Rhea/Lobby/ClientConnect.h>
 
@@ -46,7 +46,7 @@ namespace Meworla
 		bool onWorldEnter(rhea::Event* ev, rhea::Unit* unit);
 
 	protected:
-		Rhea::ClientService* m_net;
+		rhea::ClientService* m_net;
 		Meworla::ClientConnect* m_connector;
 
 		rhea::Widget* m_avatar_w;

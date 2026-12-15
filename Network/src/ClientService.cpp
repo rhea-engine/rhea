@@ -21,7 +21,6 @@ namespace rhea
 		rhea::PlatformService* psio = static_cast<rhea::PlatformService*>(m_app->getService("platform"));
 		m_network = psio->getEngine()->getNet();
 		m_worldname = getValueString("world", "");
-		m_app->registerService("hermesclient", this);
 		m_msg_factory = std::make_unique<hermes::MessageFactory>();
 		m_msg_factory->registerCoreMessages();
 	}

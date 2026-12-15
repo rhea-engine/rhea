@@ -10,6 +10,7 @@
 #include <Psio/Log.h>
 #include <Rhea/UnitTree.h>
 #include <Orion/FileStream.h>
+#include <Orion/ResourceRequest.h>
 
 void ProviderScene::Setup(rhea::Application* app, std::unordered_map<std::string, Variant>& values)
 {
@@ -103,8 +104,8 @@ void ProviderScene::Save(std::function<void(int)> handler)
 		return;
 	}
 	orion::ResourceRequest* resource = fs->getResource(addr_result.address);
-	resource->resolve([&, handler](orion::ResourceRequest* req, int err) {
-		if (err) {
+	resource->resolve([&, handler](orion::ResourceRequest* req, orion::Error err) {
+		if (err != orion::Error::OK) {
 			LOG(LOG_ERROR) << "ProviderScene: failed to resolve avatarlist scene";	
 			handler(2);
 		}

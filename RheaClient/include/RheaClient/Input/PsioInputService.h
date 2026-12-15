@@ -21,7 +21,7 @@ namespace rhea::client
 
     class PsioInputService : public IInputService
     {
-        RECLASS(PsioInputService, IInputService, "//rhea/psioinputservice")
+        RECLASS(PsioInputService, IInputService, "//rhea/psio_input_service")
     public:
         PsioInputService(std::string name, std::string type_name);
 

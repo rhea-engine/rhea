@@ -24,7 +24,7 @@ public:
 		m_player(nullptr),
 		m_connection(nullptr)
 	{}
-	void Initialize(Rhea::ClientConnection* connection);
+	void Initialize(rhea::ClientConnection* connection);
 protected:
 	std::unique_ptr<hermes::ServerStream> server_stream;
 	std::unique_ptr<AuthHandler> auth_handlers;
@@ -34,7 +34,7 @@ protected:
 	rhea::Application* m_app;
 	rhea::Item* m_player;
 	rhea::Scene* m_scene;
-	Rhea::ClientConnection* m_connection;
+	rhea::ClientConnection* m_connection;
 
 	int EnterWorld(rhea::Avatar* avatar);
 };

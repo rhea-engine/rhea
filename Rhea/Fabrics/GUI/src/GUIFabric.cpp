@@ -59,9 +59,7 @@ namespace rhea
 		app->getService<ResourceService>()->getResourceLoader()->registerLoader<CssLoader>("text/css");
 		simpleparser::Type::registerType<GuiService>("//meworla/gui/service");
 
-		GuiService* service = simpleparser::Type::create<GuiService>("GuiService");
-		service->setup(app);
-		app->registerService("gui", service);
+		app->registerService<GuiService>("gui", "//meworla/gui/service");
 
 		// no physics
 		auto* mgr = static_cast<PhysicsManagerService*>(app->getService("physics_mgr"));

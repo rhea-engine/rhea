@@ -7,6 +7,7 @@
 
 #include "ProviderMemory.h"
 #include "User.h"
+#include <ctime>
 
 void ProviderMemory::GetAccount(AuthInfo& auth_info, std::function<void(User*, int)> handler)
 {
@@ -20,8 +21,8 @@ void ProviderMemory::CreateAccount(std::string user_id, std::string name, std::f
 {
 	User* user = new User(user_id);
 	user->setDisplayName(name);
-	user->setCreationTime(time(0));
-	user->setLastLoginTime(time(0));
+	user->setCreationTime(std::time(nullptr));
+	user->setLastLoginTime(std::time(nullptr));
 	m_users[user_id] = user;
 
 	handler(user, 0);

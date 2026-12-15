@@ -9,7 +9,7 @@
 #define MEWORLA_LOBBY_CONNECT_H
 
 #include <Rhea/Application.h>
-#include <Rhea/Fabrics/Network/ClientService.h>
+#include <Rhea/Network/ClientService.h>
 #include <Rhea/GUI/Widget.h>
 #include <Rhea/Fabrics/Network/LobbyClient.h>
 #include <Hermes/ClientStream.h>
@@ -67,7 +67,7 @@ namespace Meworla
 
 		int m_connection_state;
 		int m_error;
-		Rhea::ClientService* m_net;
+		rhea::ClientService* m_net;
 		rhea::Widget* m_info_w;
 		rhea::Widget* m_error_w;
 		rhea::Widget* m_trust_w;

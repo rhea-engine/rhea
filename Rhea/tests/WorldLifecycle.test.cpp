@@ -10,7 +10,9 @@
 #include <Orion/Orion.h>
 #include <Rhea/Application.h>
 #include <Rhea/Core/SceneResource.h>
-#include <Rhea/Core/WorldService.h>
+#include <Rhea/Physics/PhysicsManagerService.h>
+#include <Rhea/Physics/PhysicsService.h>
+#include <Rhea/World/WorldService.h>
 #include <Rhea/Resources/ResourceService.h>
 #include <Rhea/UnitTree.h>
 
@@ -70,6 +72,18 @@ namespace
     };
 
     enum class RootForm { Standalone, Embedded, External };
+
+    class TestPhysicsService : public rhea::PhysicsService
+    {
+    public:
+        TestPhysicsService() : PhysicsService("test_physics", "//rhea/physics_service") {}
+        void shutdown() override {}
+        void activateScene(rhea::Scene*) override {}
+        void deactivateScene(rhea::Scene*) override {}
+        void initializeItem(rhea::Item*) override {}
+        void removeItem(rhea::Item*) override {}
+        bool sphereCast(const math::Vector3&, const math::Vector3&, float, PhysicsQueryHit&, const rhea::Unit*) override { return false; }
+    };
 
     struct Completion
     {
@@ -145,12 +159,14 @@ namespace
             ASSERT_EQ(worlds->pendingGeneration(), 0u);
         }
 
-        void addDefinition(const std::string& filename, const std::string& name, RootForm form)
+        void addDefinition(const std::string& filename, const std::string& name, RootForm form,
+            const std::string& physics = "none")
         {
             rhea::SceneResource::SceneDefinition definition;
             definition.root.name = name;
             definition.root.type_name =
                 form == RootForm::Standalone ? "//rhea/scene" : "//rhea/world";
+            definition.root.values.emplace("physics", physics);
 
             if (form == RootForm::Embedded) {
                 definition.root.values.emplace("startscene", std::string("initial"));
@@ -181,6 +197,44 @@ namespace
         int session_events = 0;
         int primary_events = 0;
     };
+
+    TEST_P(WorldLifecycleTest, PreservesActivePhysicsOnBackendFailureAndClearsItOnNextActivation)
+    {
+        using namespace rhea;
+        PhysicsManagerService::_register_PhysicsManagerService();
+        PhysicsService::_register_PhysicsService();
+        auto* physics = new PhysicsManagerService("physics_mgr");
+        physics->setup(&app);
+        app.registerService("physics_mgr", physics);
+        physics->registerBackend("test", [](Application*) { return std::make_unique<TestPhysicsService>(); });
+        physics->registerBackend("broken", [](Application*) -> std::unique_ptr<PhysicsService> { return nullptr; });
+        physics->onInit();
+
+        addDefinition("with_physics.scene", "with_physics", RootForm::Embedded, "test");
+        addDefinition("broken_physics.scene", "broken_physics", GetParam(), "broken");
+
+        Completion started;
+        worlds->openWorld("realm://lifecycle-test/with_physics.scene", started.handler());
+        ASSERT_EQ(started.calls, 1);
+        ASSERT_FALSE(started.report.isError());
+        auto* active_backend = physics->getPhysicsService();
+        auto* active_scene = worlds->getPrimaryScene();
+        ASSERT_NE(active_backend, nullptr);
+        ASSERT_NE(active_scene, nullptr);
+
+        Completion rejected;
+        worlds->openWorld("realm://lifecycle-test/broken_physics.scene", rejected.handler());
+        ASSERT_EQ(rejected.calls, 1);
+        EXPECT_TRUE(rejected.hasError(Error::Code::UNAVAILABLE));
+        EXPECT_EQ(worlds->getPrimaryScene(), active_scene);
+        EXPECT_EQ(physics->getPhysicsService(), active_backend);
+
+        Completion disabled;
+        worlds->openWorld("realm://lifecycle-test/candidate.scene", disabled.handler());
+        ASSERT_EQ(disabled.calls, 1);
+        EXPECT_FALSE(disabled.report.isError());
+        EXPECT_EQ(physics->getPhysicsService(), nullptr);
+    }
 
     TEST_P(WorldLifecycleTest, RejectsOverlapAndRetriesAfterPrepareFailure)
     {

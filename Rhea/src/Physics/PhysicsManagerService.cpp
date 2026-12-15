@@ -56,81 +56,89 @@ namespace rhea
 		}
 	}
 
+	std::unique_ptr<PhysicsService> PhysicsManagerService::makePhysicsService(const std::string& backend_id)
+	{
+		auto backend = m_backend_creators.find(backend_id);
+		if (backend == m_backend_creators.end())
+			return nullptr;
+		return backend->second(m_app);
+	}
+
+	void PhysicsManagerService::installPhysicsService(std::unique_ptr<PhysicsService> service)
+	{
+		if (m_phy_service)
+			m_phy_service->shutdown();
+
+		m_phy_service = std::move(service);
+		if (!m_phy_service)
+			return;
+
+		m_phy_service->setup(m_app);
+		for (auto& [name, creator] : m_component_creators)
+			m_phy_service->registerPhysicsComponent(name, creator);
+
+		for (auto& hook : m_backend_hooks)
+			hook(m_phy_service.get());
+	}
+
 	PhysicsService* PhysicsManagerService::createPhysicsService(const std::string& backend_id)
 	{
-		auto it = m_backend_creators.find(backend_id);
-		if (it == m_backend_creators.end()) return nullptr;		
-
-		auto phy_service = it->second(m_app);         // m_app from Service base
-		if (!phy_service) return nullptr;
-
-		if (m_phy_service) {
-			m_phy_service->shutdown();
-			m_phy_service.reset();
-		}
-
-		m_phy_service = std::move(phy_service);         // m_app from Service base
-		m_phy_service->setup(m_app);
-
-		// forward all already registered component creators
-		for (auto& kv : m_component_creators) {
-			m_phy_service->registerPhysicsComponent(kv.first, kv.second);
-		}
-		
-		for (auto& h : m_backend_hooks) h(m_phy_service.get());
-
+		auto service = makePhysicsService(backend_id);
+		if (!service)
+			return nullptr;
+		installPhysicsService(std::move(service));
 		return m_phy_service.get();
 	}
 
 	void PhysicsManagerService::onInit()
 	{
-		// register in worldservice to be called during world prepare
-		WorldService* world_service = doCast<WorldService>(m_app->getService("world"));
-		if (world_service) {
-			world_service->addWorldActivateHandler([this](rhea::WorldService::WorldPrepareContext* context) -> rhea::Error {
-				
-				// initialize physics
+		auto* worlds = doCast<WorldService>(m_app->getService("world"));
+		if (!worlds)
+			return;
 
-				std::string backend = "none";
-				if (!context || (!context->world) && (!context->standalone_scene)) {
-					LOG(LOG_ERROR) << "WorldService has no world and no scene. Physics will be disabled.";
-					return rhea::Error(rhea::Error::Code::UNAVAILABLE, "WorldService has no world and no scene. Physics will be disabled.");
-				}
-				std::string phy = "none";
-				if (context->world)
-					phy = context->world->getValueString("physics", "none");
-				else if (context->standalone_scene)
-					phy = context->standalone_scene->getValueString("physics", "none");
-				if (phy == std::string("world") || phy == std::string("bullet")) {
-					backend = "world";
-				}
-				else if (phy == std::string("null")) {
-					backend = "null";
-				}
-				else if (!phy.empty()) {
-					// allow future backends by id, e.g. "physx"
-					backend = phy;
-				}
+		worlds->addWorldPrepareHandler([this](WorldService::WorldPrepareContext* context,
+			WorldService::PrepareCompletion complete) {
+			Unit* root = context->world ? static_cast<Unit*>(context->world) : context->standalone_scene;
+			if (!root) {
+				complete(Error(Error::Code::UNAVAILABLE, "Physics requires a world or standalone scene"));
+				return;
+			}
 
-				// if no physics backend is specified or explicitly disabled with "none", we return early and do not initialize physics
-				if (backend == "none")
-					return rhea::Error();
+			auto backend = root->getValueString("physics", "none");
+			if (backend == "bullet")
+				backend = "world";
 
-				// create service by id (manager handles fallback to "none" if unknown/unavailable)
-				rhea::PhysicsService* physics = createPhysicsService(backend);
-				if (!physics) {
-					LOG(LOG_ERROR) << "Failed to create physics service for backend: " << backend;
-					return rhea::Error(rhea::Error::Code::UNAVAILABLE, "Failed to create physics service for backend: " + backend);
+			std::unique_ptr<PhysicsService> service;
+			if (!backend.empty() && backend != "none") {
+				service = makePhysicsService(backend);
+				if (!service) {
+					complete(Error(Error::Code::UNAVAILABLE, "Failed to create physics service for backend: " + backend));
+					return;
 				}
-				if (physics) {
-					physics->onInit();
-					m_app->setPhysicsService(physics);
-					return rhea::Error();
-				}
+			}
 
-				return rhea::Error(rhea::Error::Code::UNAVAILABLE, "Physics initialization failed");
-				});
-		}
+			m_pending_physics = std::move(service);
+			m_pending_generation = context->open_generation;
+			complete({});
+		});
+
+		worlds->addWorldActivateHandler([this](WorldService::WorldPrepareContext* context) {
+			if (m_pending_generation != context->open_generation)
+				return;
+
+			m_pending_generation = 0;
+			installPhysicsService(std::move(m_pending_physics));
+			m_app->setPhysicsService(m_phy_service.get());
+			if (m_phy_service)
+				m_phy_service->onInit();
+		});
+
+		worlds->addDiscardHandler([this](uint64_t generation) {
+			if (m_pending_generation == generation) {
+				m_pending_physics.reset();
+				m_pending_generation = 0;
+			}
+		});
 	}
 
 	// note: currently physics_service is stored directly in application

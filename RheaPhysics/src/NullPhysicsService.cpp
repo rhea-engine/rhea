@@ -69,6 +69,13 @@ namespace rhea::physics
 		item->deleteComponent<PhysicsComponent>();
 	}
 	
+	void NullPhysicsService::shutdown()
+	{
+		auto* tree = m_app->getUnitTree();
+		tree->unregisterEventHandler("scene_activate", this);
+		tree->unregisterEventHandler("scene_deactivate", this);
+	}
+
 	void NullPhysicsService::onInit()
 	{
 		m_app->getUnitTree()->registerEventHandler("scene_activate", this, [&](rhea::Event* ev, rhea::Unit* tree)->bool {

@@ -9,7 +9,7 @@
 #include <Rhea/Physics/PhysicsService.h>
 #include <Rhea/Physics/PhysicsBody.h>
 #include <Rhea/Core/Item.h>
-#include <Rhea/Core/WorldService.h>
+#include <Rhea/World/WorldService.h>
 #include <Rhea/Application.h>
 #include <Psio/Log.h>
 

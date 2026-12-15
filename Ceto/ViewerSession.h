@@ -3,7 +3,7 @@
 #include <functional>
 #include <vector>
 #include <Rhea/Core/Scene.h>
-#include <Rhea/Core/World.h>
+#include <Rhea/World/World.h>
 #include <Rhea/Core/Camera.h>
 #include <Rhea/Core/Controller.h>
 #include <Rhea/Animation/AnimationComponent.h>

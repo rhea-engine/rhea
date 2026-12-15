@@ -5,7 +5,7 @@
  * See LICENSE file in the project root for full license information.
  */
 
-#include <Rhea/Core/WorldService.h>
+#include <Rhea/World/WorldService.h>
 
 #include <Rhea/Application.h>
 #include <Rhea/UnitTree.h>

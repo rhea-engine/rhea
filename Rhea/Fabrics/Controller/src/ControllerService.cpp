@@ -5,7 +5,7 @@
  * See LICENSE file in the project root for full license information.
  */
 #include <Rhea/Controller/ControllerService.h>
-#include <Rhea/Core/WorldService.h>
+#include <Rhea/World/WorldService.h>
 #include <Psio/Log.h>
 #include <Rhea/Core/Item.h>
 #include <Rhea/Core/Camera.h>

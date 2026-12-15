@@ -52,8 +52,8 @@
 #include <Rhea/Resources/ResourceLibrary.h>
 #include <Rhea/Resources/Collection.h>
 #include <Rhea/Core/Shader.h>
-#include <Rhea/Core/WorldService.h>
-#include <Rhea/Core/World.h>
+#include <Rhea/World/WorldService.h>
+#include <Rhea/World/World.h>
 #include "Rhea/Core/Light.h"
 #include "Rhea/Core/DirectionalLight.h"
 #include <Rhea/Core/Lighting.h>

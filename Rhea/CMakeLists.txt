@@ -16,30 +16,33 @@ else()
 endif()
 
 add_subdirectory(ThirdParty)
-add_subdirectory(Resources)
 add_subdirectory(Fabrics)
 
 option(RHEA_BUILD_SAMPLES "Build Rhea samples" ${PROJECT_IS_TOP_LEVEL})
 
-add_library(RheaBase "src/Unit.cpp" "src/UnitTree.cpp" "src/Realm.cpp" "src/Dispatcher.cpp"  "Platform/PlatformService.cpp" 
+add_library(RheaBase "src/Unit.cpp" "src/UnitTree.cpp" "src/Realm.cpp" "src/Dispatcher.cpp"  "src/Platform/PlatformService.cpp" 
  "src/EventInput.cpp" "src/Application.cpp" "src/Component.cpp"
-"Core/Material.cpp" "Core/SceneLoader.cpp" "Core/Scene.cpp" "Core/Avatar.cpp" "Core/Position.cpp"
-"Core/Transform.cpp" "Core/Shader.cpp" "Core/Item.cpp" "Core/Item2D.cpp"
-"Core/WorldService.cpp" "Core/Lighting.cpp"
-"Core/Camera.cpp" "Core/Mesh.cpp" 
-"Core/Light.cpp" "Core/DirectionalLight.cpp" "Core/PointLight.cpp" 
-"Core/SpotLight.cpp"
-"Physics/PhysicsManagerService.cpp" "include/Rhea/Graphics/SizeEvent.h" "include/Rhea/ConfigFile.h" "src/ConfigFile.cpp" 
+"src/Core/Material.cpp" "src/Core/SceneLoader.cpp" "src/Core/Scene.cpp" "src/Core/Avatar.cpp" "src/Core/Position.cpp"
+"src/Core/Transform.cpp" "src/Core/Shader.cpp" "src/Core/Item.cpp" "src/Core/Item2D.cpp"
+"src/World/WorldService.cpp" "src/Core/Lighting.cpp"
+"src/Core/Camera.cpp" "src/Core/Mesh.cpp" 
+"src/Core/Light.cpp" "src/Core/DirectionalLight.cpp" "src/Core/PointLight.cpp" 
+"src/Core/SpotLight.cpp"
+"src/Physics/PhysicsManagerService.cpp" "include/Rhea/Graphics/SizeEvent.h" "include/Rhea/ConfigFile.h" "src/ConfigFile.cpp" 
 "src/Input/InputMap.cpp" "include/Rhea/Graphics/Window.h" 
-"include/Rhea/Components/PhysicsDataComponent.h" "Components/PhysicsDataComponent.cpp"
-"include/Rhea/Components/ColliderComponent.h" "Components/ColliderComponent.cpp" "include/Rhea/Core/World.h" "Core/World.cpp" 
-"include/Rhea/Components/ActiveComponent.h" "include/Rhea/Core/Trigger.h" "Core/Trigger.cpp" 
-"include/Rhea/Core/Area.h" "Core/AreaService.cpp" "Core/Area.cpp" "include/Rhea/Core/AreaService.h"
-"include/Rhea/Core/AreaComponent.h" "Core/AreaComponent.cpp" "Core/Controller.cpp" "include/Rhea/Core/SceneEntryPoint.h" "Core/SceneResource.cpp"
-"include/Rhea/Core/SceneInstance.h" "include/Rhea/Core/SceneDocument.h" "include/Rhea/Core/SceneDefinitionComponent.h" "include/Rhea/Components/ComponentAttachement.h" "ThirdParty/MikkTSpace/mikktspace.h" "include/Rhea/Resources/ResourceLoadOptions.h")
+"include/Rhea/Components/PhysicsDataComponent.h" "src/Components/PhysicsDataComponent.cpp"
+"include/Rhea/Components/ColliderComponent.h" "src/Components/ColliderComponent.cpp" "include/Rhea/World/World.h" "src/World/World.cpp"
+"include/Rhea/Components/ActiveComponent.h" "include/Rhea/Core/Trigger.h" "src/Core/Trigger.cpp" 
+"include/Rhea/Core/Area.h" "src/Core/AreaService.cpp" "src/Core/Area.cpp" "include/Rhea/Core/AreaService.h"
+"include/Rhea/Core/AreaComponent.h" "src/Core/AreaComponent.cpp" "src/Core/Controller.cpp" "include/Rhea/World/SceneEntryPoint.h" "src/Core/SceneResource.cpp"
+"include/Rhea/Core/SceneInstance.h" "include/Rhea/Core/SceneDocument.h" "include/Rhea/Core/SceneDefinitionComponent.h"
+"include/Rhea/Components/ComponentAttachement.h" "ThirdParty/MikkTSpace/mikktspace.h" "include/Rhea/Resources/ResourceLoadOptions.h")
+
+add_subdirectory(src/Resources)
+
 add_library(Rhea::Core ALIAS RheaBase)
 
-target_link_libraries(RheaBase PUBLIC Meworla::Math Meworla::Orion SimpleParser RheaResources Psio)
+target_link_libraries(RheaBase PUBLIC Meworla::Math Meworla::Orion SimpleParser Psio)
 
 target_include_directories(RheaBase PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>

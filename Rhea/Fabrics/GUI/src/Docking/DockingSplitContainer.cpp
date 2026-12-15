@@ -165,7 +165,7 @@ namespace rhea
 		return MouseCursor::Default;
 	}
 
-	bool DockingSplitContainer::isOverSplitLine(const Vector2& mouse_pos, Vector2& split_line_pos, float threshold) const
+	bool DockingSplitContainer::isOverSplitLine(const Vector2& mouse_pos, Vector2 split_line_pos, float threshold) const
 	{
 		if (m_orientation == DockNode::Orientation::Horizontal) {
 			// adjust for gap if in gap mode

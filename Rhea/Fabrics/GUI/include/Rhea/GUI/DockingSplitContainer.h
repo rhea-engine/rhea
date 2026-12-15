@@ -44,7 +44,7 @@ namespace rhea
 		bool onDragEnd(Event* ev, Unit* u) override;
 
 		MouseCursor getMouseCursor(const InputEvent& e) const override;
-		bool isOverSplitLine(const Vector2& mouse_pos, Vector2& split_line_pos, float threshold = 5.0f) const;
+		bool isOverSplitLine(const Vector2& mouse_pos, Vector2 split_line_pos, float threshold = 5.0f) const;
 
 	private:
 		DockNode::Orientation m_orientation;

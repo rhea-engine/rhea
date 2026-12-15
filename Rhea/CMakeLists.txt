@@ -16,7 +16,6 @@ else()
 endif()
 
 add_subdirectory(ThirdParty)
-add_subdirectory(src/Resources)
 add_subdirectory(Fabrics)
 
 option(RHEA_BUILD_SAMPLES "Build Rhea samples" ${PROJECT_IS_TOP_LEVEL})
@@ -38,9 +37,12 @@ add_library(RheaBase "src/Unit.cpp" "src/UnitTree.cpp" "src/Realm.cpp" "src/Disp
 "include/Rhea/Core/AreaComponent.h" "src/Core/AreaComponent.cpp" "src/Core/Controller.cpp" "include/Rhea/World/SceneEntryPoint.h" "src/Core/SceneResource.cpp"
 "include/Rhea/Core/SceneInstance.h" "include/Rhea/Core/SceneDocument.h" "include/Rhea/Core/SceneDefinitionComponent.h"
 "include/Rhea/Components/ComponentAttachement.h" "ThirdParty/MikkTSpace/mikktspace.h" "include/Rhea/Resources/ResourceLoadOptions.h")
+
+add_subdirectory(src/Resources)
+
 add_library(Rhea::Core ALIAS RheaBase)
 
-target_link_libraries(RheaBase PUBLIC Meworla::Math Meworla::Orion SimpleParser RheaResources Psio)
+target_link_libraries(RheaBase PUBLIC Meworla::Math Meworla::Orion SimpleParser Psio)
 
 target_include_directories(RheaBase PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>

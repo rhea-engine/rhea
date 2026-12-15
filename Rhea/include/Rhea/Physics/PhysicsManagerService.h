@@ -10,6 +10,7 @@
 
 #include <Rhea/Service.h>
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -63,7 +64,12 @@ namespace rhea
 		bool onFrameFinal(float delta) override;
 
 	private:
+		std::unique_ptr<PhysicsService> makePhysicsService(const std::string& backend_id);
+		void installPhysicsService(std::unique_ptr<PhysicsService> service);
+
 		std::unique_ptr<PhysicsService> m_phy_service;
+		std::unique_ptr<PhysicsService> m_pending_physics;
+		uint64_t m_pending_generation = 0;
 
 		std::unordered_map<std::string, BackendCreator> m_backend_creators;
 		std::unordered_map<std::string, ComponentCreator> m_component_creators;

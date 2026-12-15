@@ -52,7 +52,7 @@ namespace rhea {
 			ResourceList res_list(app, context);
 			std::vector<Unit::ResourceReference> references = css->getReferences();
 			for (auto ref_it = references.begin(); ref_it != references.end(); ++ref_it) {
-				res_list.push(ref_it->name, ref_it->value.toString(), ref_it->type);
+				res_list.push(ref_it->name, ref_it->value.toString());
 			}
 			delete buf;
 			static_cast<ResourceService*>(app->getService("resources"))->loadAsync(res_list, options, [css, handler](ResourceList* rh, ErrorReport err) {

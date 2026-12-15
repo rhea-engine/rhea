@@ -22,7 +22,7 @@ namespace rhea
 	std::vector<Unit::ResourceReference> StyleSheet::getReferences()
 	{
 		if (m_values.find("path") != m_values.end())
-			refs.push_back({ "path", "text/css", m_values["path"] });
+			refs.push_back({ "path", m_values["path"] });
 		return refs;
 	}
 
@@ -52,7 +52,7 @@ namespace rhea
 
 						if (prop->id == StylePropertyId::kBackgroundImage) {
 							if (values[0].value != "none")
-								refs.push_back({ "image_" + std::to_string(i++), "image/png", values[0].value });
+								refs.push_back({ "image_" + std::to_string(i++), values[0].value });
 						}
 					}
 				}

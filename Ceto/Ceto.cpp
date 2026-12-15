@@ -379,7 +379,7 @@ void Ceto::loadMainGUI(CompletionHandler handler)
 {
 	// load the apps gui			
 	std::string app_gui = "//ceto/cetogui.scene";
-	getService<rhea::ResourceService>()->loadResource(app_gui, "//rhea/scene", [handler, this](rhea::Component* res, rhea::ErrorReport r_err) {
+	getService<rhea::ResourceService>()->loadResource(app_gui, [handler, this](rhea::Component* res, rhea::ErrorReport r_err) {
 		rhea::SceneResource* scene_res = doCast<rhea::SceneResource>(res);
 		if (scene_res && !r_err.isError()) {
 			rhea::Unit* parent = doCast<rhea::Unit>(m_unit_tree->find(scene_res->getBaseId()));

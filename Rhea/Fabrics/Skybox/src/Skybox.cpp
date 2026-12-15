@@ -103,8 +103,8 @@ namespace rhea
 
 	void Skybox::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "texture", &Skybox::m_texture_resource, "//rhea/image", ResourceUsage::Load);
-		registerResourceProperty(type, "shader", &Skybox::m_shader_resource, "//rhea/shader", ResourceUsage::Load);
-		registerResourceProperty(type, "material", &Skybox::m_material_resource, "//rhea/material", ResourceUsage::Load);
+		registerResourceProperty(type, "texture", &Skybox::m_texture_resource, ResourceUsage::Load);
+		registerResourceProperty(type, "shader", &Skybox::m_shader_resource, ResourceUsage::Load);
+		registerResourceProperty(type, "material", &Skybox::m_material_resource, ResourceUsage::Load);
 	}
 }

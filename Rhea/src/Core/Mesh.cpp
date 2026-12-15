@@ -77,7 +77,6 @@ namespace rhea
 			if (!m_diffuse_texture_refs[i].empty()) {
 				references.push_back({
 					"diffuse_tex_" + std::to_string(i),
-					"//rhea/image",
 					m_diffuse_texture_refs[i].id()
 					});
 			}
@@ -87,7 +86,6 @@ namespace rhea
 			if (!m_normal_texture_refs[i].empty()) {
 				references.push_back({
 					"normal_tex_" + std::to_string(i),
-					"//rhea/image",
 					m_normal_texture_refs[i].id()
 					});
 			}
@@ -351,9 +349,9 @@ namespace rhea
 
 	void Mesh::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "geometry", &Mesh::m_geometry_ref, "//meworla/geometryloader", ResourceUsage::Prepare);
-		registerResourceProperty(type, "shader", &Mesh::m_shader_ref, "//rhea/shader", ResourceUsage::Load);
-		registerResourceProperty(type, "texture", &Mesh::m_texture_ref, "//rhea/image", ResourceUsage::Load);
-		registerResourceProperty(type, "material", &Mesh::m_material_ref, "//rhea/material", ResourceUsage::Load);
+		registerResourceProperty(type, "geometry", &Mesh::m_geometry_ref, ResourceUsage::Prepare);
+		registerResourceProperty(type, "shader", &Mesh::m_shader_ref, ResourceUsage::Load);
+		registerResourceProperty(type, "texture", &Mesh::m_texture_ref, ResourceUsage::Load);
+		registerResourceProperty(type, "material", &Mesh::m_material_ref, ResourceUsage::Load);
 	}
 }

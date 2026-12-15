@@ -41,7 +41,7 @@ namespace rhea
 	{
 		std::vector<ResourceReference> refs = FontFamily::getReferences();
 		for (const auto& font : m_font_refs)
-			refs.push_back({ "font_" + std::to_string(font.first), "//meworla/bitmapfont", font.second.id() });
+			refs.push_back({ "font_" + std::to_string(font.first), font.second.id(), ResourceUsage::Load });
 		return refs;
 	}
 

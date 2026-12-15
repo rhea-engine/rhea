@@ -310,12 +310,12 @@ namespace rhea
 
 	void Terrain::initializeType(simpleparser::Type* type)
 	{		
-		registerResourceProperty(type, "heightmap", &Terrain::m_heightmap_resource, "//meworla/heightmap", ResourceUsage::Load);
-		registerResourceProperty(type, "shader", &Terrain::m_shader_resource, "//rhea/shader", ResourceUsage::Load);
-		registerResourceProperty(type, "blendmap", &Terrain::m_blendmap_resource, "//rhea/image", ResourceUsage::Load);
-		registerResourceProperty(type, "texture1", &Terrain::m_texture1_resource, "//rhea/image", ResourceUsage::Load);
-		registerResourceProperty(type, "texture2", &Terrain::m_texture2_resource, "//rhea/image", ResourceUsage::Load);
-		registerResourceProperty(type, "texture3", &Terrain::m_texture3_resource, "//rhea/image", ResourceUsage::Load);
-		registerResourceProperty(type, "texture4", &Terrain::m_texture4_resource, "//rhea/image", ResourceUsage::Load);
+		registerResourceProperty(type, "heightmap", &Terrain::m_heightmap_resource, ResourceUsage::Load);
+		registerResourceProperty(type, "shader", &Terrain::m_shader_resource, ResourceUsage::Load);
+		registerResourceProperty(type, "blendmap", &Terrain::m_blendmap_resource, ResourceUsage::Load);
+		registerResourceProperty(type, "texture1", &Terrain::m_texture1_resource, ResourceUsage::Load);
+		registerResourceProperty(type, "texture2", &Terrain::m_texture2_resource, ResourceUsage::Load);
+		registerResourceProperty(type, "texture3", &Terrain::m_texture3_resource, ResourceUsage::Load);
+		registerResourceProperty(type, "texture4", &Terrain::m_texture4_resource, ResourceUsage::Load);
 	}
 }

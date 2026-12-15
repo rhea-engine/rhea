@@ -270,7 +270,7 @@ namespace rhea
 
 	void Item2D::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "texture", &Item2D::m_bg_image_ref, "//rhea/image", ResourceUsage::Load);
-		registerResourceProperty(type, "shader", &Item2D::m_shader_resource, "//rhea/shader", ResourceUsage::Load);
+		registerResourceProperty(type, "texture", &Item2D::m_bg_image_ref, ResourceUsage::Load);
+		registerResourceProperty(type, "shader", &Item2D::m_shader_resource, ResourceUsage::Load);
 	}
 }

@@ -26,7 +26,6 @@ namespace rhea
 	public:
 		struct ResourceInfo {
 			std::string id;
-			std::string type;
 			Resource::Status status = Resource::Status::SETUP;
 			Unit* resource = nullptr;
 		};
@@ -44,7 +43,7 @@ namespace rhea
 		bool decrementToLoadAndCheckIfZero(Unit::ReadyHandler handler, ErrorReport* err);
 
 		// add a resource info to the list
-		void push(std::string key, std::string id, std::string type, bool replace = false, Unit* unit = nullptr);
+		void push(std::string key, std::string id, bool replace = false, Unit* unit = nullptr);
 
 		// get resource with id
 		Unit* get(const std::string& key);

@@ -52,8 +52,8 @@ namespace rhea
 			if (!m_cubemap_refs[i].empty()) {
 				references.push_back({
 					"cubemap_" + std::to_string(i),
-					"//rhea/image",
-					m_cubemap_refs[i].id()
+					m_cubemap_refs[i].id(),
+					ResourceUsage::Load
 					});
 			}
 		}
@@ -62,9 +62,9 @@ namespace rhea
 				const auto& reference = m_mip_refs[mip][face];
 				if (!reference.empty()) {
 					references.push_back({
-						"mip" + std::to_string(mip + 1) + "_cubemap_" + std::to_string(face),
-						"//rhea/image",
-						reference.id()
+						"mip" + std::to_string(mip + 1) + "_cubemap_" + std::to_string(face),						
+						reference.id(),
+						ResourceUsage::Load
 						});
 				}
 			}

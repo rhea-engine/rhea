@@ -107,6 +107,6 @@ namespace rhea::audio
 	}
 	void AudioResource::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "path", &AudioResource::m_audio_ref, "//meworla/audio", ResourceUsage::Load);
+		registerResourceProperty(type, "path", &AudioResource::m_audio_ref, ResourceUsage::Load);
 	}
 }

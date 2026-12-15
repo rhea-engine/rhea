@@ -769,7 +769,7 @@ namespace rhea
 
 	void ObjDocument::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "path", &ObjDocument::m_obj_ref, "//meworla/wavefront-object", ResourceUsage::Load);
-		registerResourceProperty(type, "material", &ObjDocument::m_mtl_ref, "//meworla/wavefront-material", ResourceUsage::Load);
+		registerResourceProperty(type, "path", &ObjDocument::m_obj_ref, ResourceUsage::Load);
+		registerResourceProperty(type, "material", &ObjDocument::m_mtl_ref, ResourceUsage::Load);
 	}
 }

@@ -102,8 +102,7 @@ namespace rhea
             Instantiate     // instantiate
         };
         struct ResourceReference {
-            std::string name;
-            std::string type;
+            std::string name;            
             simpleparser::Variant value;
             ResourceUsage usage = ResourceUsage::Load;
         };
@@ -199,8 +198,7 @@ namespace rhea
 
 		// resource property metadata
         struct ResourceProperty {
-            std::string name;
-            std::string resource_type;
+            std::string name;            
             ResourceUsage usage;
 
             std::function<std::string(const Component&)> get_id;
@@ -214,13 +212,11 @@ namespace rhea
         static void registerResourceProperty(
             simpleparser::Type* type,
             std::string name,
-            Ref<Target> Owner::* member,
-            std::string resource_type,
+            Ref<Target> Owner::* member,            
             ResourceUsage usage)
         {
             s_resource_properties[type].push_back({
-                std::move(name),
-                std::move(resource_type),
+                std::move(name),                
                 usage,
                 [member](const Component& component) {
                     return (static_cast<const Owner&>(component).*member).id();

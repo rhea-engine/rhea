@@ -39,7 +39,7 @@ void AssetViewer::createAssetViewerScene(rhea::Application* app, const rhea::Wor
     // Use its canonical address instead of the original input string.
     const std::string asset_id = context.resource->getPath();
 
-    app->getService<ResourceService>()->loadResource("//ceto/assetviewer.scene", "//rhea/scene", [this, asset_id, has_scene, app, completion = std::move(completion)](Component* component, ErrorReport report) mutable {
+    app->getService<ResourceService>()->loadResource("//ceto/assetviewer.scene", [this, asset_id, has_scene, app, completion = std::move(completion)](Component* component, ErrorReport report) mutable {
         if (report.isError()) {
             completion(std::move(report), nullptr);
             return;

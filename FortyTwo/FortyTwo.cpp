@@ -127,7 +127,7 @@ void FortyTwo::setup()
 			exit(1);
 		}
 	};
-	getService<rhea::ResourceService>()->loadResource(m_server_name, "//rhea/scene",
+	getService<rhea::ResourceService>()->loadResource(m_server_name,
 		[this, start_server](rhea::Component* component, rhea::ErrorReport report) {
 			auto* resource = doCast<rhea::SceneResource>(component);
 			if (report.isError() || !resource) {

@@ -31,7 +31,7 @@ namespace rhea
 
 	void ImageResource::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "path", &ImageResource::m_image_ref, "//rhea/image", ResourceUsage::Load);
+		registerResourceProperty(type, "path", &ImageResource::m_image_ref, ResourceUsage::Load);
 	}
 
 	void ImageResource::ready()

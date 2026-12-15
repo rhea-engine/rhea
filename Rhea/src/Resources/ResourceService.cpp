@@ -65,13 +65,13 @@ namespace rhea {
 			handler(component, report);
 	}
 
-	void ResourceService::loadResource(const std::string& resource_id, const std::string& type_name, std::function<void(Component*, ErrorReport error)> handler)
+	void ResourceService::loadResource(const std::string& resource_id, std::function<void(Component*, ErrorReport error)> handler)
 	{
 		ResourceLoadOptions options;
-		loadResource(resource_id, options, {}, type_name, handler);
+		loadResource(resource_id, options, {}, handler);
 	}
 
-	void ResourceService::loadResource(const std::string& resource_id, ResourceLoadOptions options, const ResourceContext& context, const std::string& type_name, std::function<void(Component*, ErrorReport error)> handler)
+	void ResourceService::loadResource(const std::string& resource_id, ResourceLoadOptions options, const ResourceContext& context, std::function<void(Component*, ErrorReport error)> handler)
 	{
 		// copy context	
 

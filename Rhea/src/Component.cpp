@@ -177,8 +177,7 @@ namespace rhea
 					continue;
 
 				references.push_back({
-					property.name,
-					property.resource_type,
+					property.name,					
 					id,
 					property.usage
 					});

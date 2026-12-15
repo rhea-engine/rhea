@@ -471,7 +471,7 @@ namespace rhea
 					const bool ensure_ready = reference.usage == Component::ResourceUsage::EnsureReady;
 					auto& resource_list = ensure_ready ? ready_resources : resources;
 					auto& pending_list = ensure_ready ? ready_instances : pending_instances;
-					resource_list.push(key, resolved_id, reference.type, false, target);
+					resource_list.push(key, resolved_id, false, target);
 					if (reference.usage != Component::ResourceUsage::Load) {
 						pending_list.push_back({
 							key,
@@ -788,6 +788,6 @@ namespace rhea
 
 	void SceneResource::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "source", &SceneResource::m_source_resource, "//rhea/resource", ResourceUsage::EnsureReady);
+		registerResourceProperty(type, "source", &SceneResource::m_source_resource, ResourceUsage::EnsureReady);
 	}
 }

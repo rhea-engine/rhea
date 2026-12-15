@@ -197,8 +197,8 @@ void CetoUI::initializeBrowser(BrowserController* controller, ViewerSession* vie
 std::vector<rhea::Unit::ResourceReference> CetoUI::getReferences()
 {
     auto refs = Item::getReferences();
-    refs.push_back({ "browser", "//rhea/scene_resource", m_browser_ref.id(), ResourceUsage::Prepare});
-	refs.push_back({ "viewerpanel", "//rhea/scene_resource", m_viewerpanel_ref.id(), ResourceUsage::Prepare });
+    refs.push_back({ "browser", m_browser_ref.id(), ResourceUsage::Prepare});
+	refs.push_back({ "viewerpanel", m_viewerpanel_ref.id(), ResourceUsage::Prepare });
 	return refs;
 }
 

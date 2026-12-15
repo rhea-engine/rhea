@@ -71,7 +71,7 @@ namespace rhea {
 					decrementToLoadAndCheckIfZero(handler, nullptr);
 				}
 				else {
-					m_app->getService<ResourceService>()->loadResource(res.id, options, m_resource_context, res.type, [&, res, key, handler](Component* component, ErrorReport err) {
+					m_app->getService<ResourceService>()->loadResource(res.id, options, m_resource_context, [&, res, key, handler](Component* component, ErrorReport err) {
 						Unit* resource = doCast<Unit>(component);
 						if (resource && !err.isError()) {
 							m_resources[key].status = Resource::Status::LOADED;
@@ -107,7 +107,7 @@ namespace rhea {
 		return true;
 	}
 	
-	void ResourceList::push(std::string key, std::string id, std::string type, bool replace, Unit* unit)
+	void ResourceList::push(std::string key, std::string id, bool replace, Unit* unit)
 	{
 		assert(id.compare("No type"));
 
@@ -115,7 +115,6 @@ namespace rhea {
 		if (m_resources.find(key) == m_resources.end()) {
 			m_resources[key] = {
 				id,
-				type,
 				Resource::Status::SETUP,
 				unit
 			};
@@ -124,7 +123,6 @@ namespace rhea {
 			// if replace option was set - replace resources that where not loaded yet
 			if (m_resources[key].status == Resource::Status::SETUP) {
 				m_resources[key].id = id;
-				m_resources[key].type = type;
 				m_resources[key].resource = unit;
 			}
 			else {

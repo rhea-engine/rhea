@@ -31,8 +31,8 @@ namespace rhea
 		void loadAsync(ResourceList& resreq, ResourceLoadOptions options, OnLoadHandler onLoaded);
 
 		// get a resource and load it as type
-		void loadResource(const std::string& resource_id, const std::string& type_name, std::function<void(Component*, ErrorReport error)> handler);
-		void loadResource(const std::string& resource_id, ResourceLoadOptions options, const ResourceContext& context, const std::string& type_name, std::function<void(Component*, ErrorReport error)> handler);
+		void loadResource(const std::string& resource_id, std::function<void(Component*, ErrorReport error)> handler);
+		void loadResource(const std::string& resource_id, ResourceLoadOptions options, const ResourceContext& context, std::function<void(Component*, ErrorReport error)> handler);
 		void completeLoadResource(const std::string& resource_id, ResourceLoadOptions options, const ResourceContext& context, orion::ResourceRequest* req, orion::Error err);
 
 		std::string resourceUriToId(const std::string& resource_id);

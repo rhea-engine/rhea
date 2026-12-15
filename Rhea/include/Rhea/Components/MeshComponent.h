@@ -44,7 +44,7 @@ namespace rhea
 
         static void initializeType(simpleparser::Type* type)
         {
-            registerResourceProperty(type, "meshRef", &MeshComponent::m_meshRef, "//rhea/mesh", ResourceUsage::Load);
+            registerResourceProperty(type, "meshRef", &MeshComponent::m_meshRef, ResourceUsage::Load);
         }
 
     private:

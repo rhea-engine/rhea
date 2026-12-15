@@ -131,9 +131,9 @@ namespace rhea
 
 	void BitmapFont::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "texture", &BitmapFont::m_texture_ref, "//rhea/image", ResourceUsage::Load);
-		registerResourceProperty(type, "shader", &BitmapFont::m_shader_ref, "//rhea/shader", ResourceUsage::Load);
-		registerResourceProperty(type, "font_info", &BitmapFont::m_font_info_ref, "//rhea/text", ResourceUsage::Load);
+		registerResourceProperty(type, "texture", &BitmapFont::m_texture_ref, ResourceUsage::Load);
+		registerResourceProperty(type, "shader", &BitmapFont::m_shader_ref, ResourceUsage::Load);
+		registerResourceProperty(type, "font_info", &BitmapFont::m_font_info_ref, ResourceUsage::Load);
 	}
 
 	void BitmapFont::ready()

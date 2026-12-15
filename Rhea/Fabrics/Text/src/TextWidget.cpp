@@ -33,8 +33,8 @@ namespace rhea
 
 	void TextWidget::initializeType(simpleparser::Type* type)
 	{		
-		registerResourceProperty(type, "font", &TextWidget::m_font_ref, "//meworla/bitmapfont", ResourceUsage::Load);
-		registerResourceProperty(type, "font_family", &TextWidget::m_font_family_ref, "//meworla/fontfamily", ResourceUsage::Load);
+		registerResourceProperty(type, "font", &TextWidget::m_font_ref, ResourceUsage::Load);
+		registerResourceProperty(type, "font_family", &TextWidget::m_font_family_ref, ResourceUsage::Load);
 	}
 
 	void TextWidget::ready()

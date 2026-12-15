@@ -67,8 +67,8 @@ namespace rhea
 
 	void GUIController::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "stylesheet", &GUIController::m_stylesheet_ref, "text/css", ResourceUsage::Load);
-		registerResourceProperty(type, "default_font", &GUIController::m_default_font_ref, "meworla/scene", ResourceUsage::EnsureReady);
+		registerResourceProperty(type, "stylesheet", &GUIController::m_stylesheet_ref, ResourceUsage::Load);
+		registerResourceProperty(type, "default_font", &GUIController::m_default_font_ref, ResourceUsage::EnsureReady);
 	}
 
 	void GUIController::ready()

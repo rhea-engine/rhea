@@ -527,8 +527,8 @@ namespace rhea
 
 	void GltfDocument::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "path", &GltfDocument::m_gltf_ref, "//meworla/gltf+json", ResourceUsage::Load);
-		registerResourceProperty(type, "shader", &GltfDocument::m_shader_ref, "//rhea/shader", ResourceUsage::Load);
+		registerResourceProperty(type, "path", &GltfDocument::m_gltf_ref, ResourceUsage::Load);
+		registerResourceProperty(type, "shader", &GltfDocument::m_shader_ref, ResourceUsage::Load);
 	}
 
 	void GltfDocument::Instantiate(Unit* owner)

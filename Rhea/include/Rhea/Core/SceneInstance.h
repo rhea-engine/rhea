@@ -25,8 +25,7 @@ namespace rhea
         {
 			std::vector<ResourceReference> refs = Item::getReferences();
             refs.push_back({
-                "source",
-                "//rhea/scene_resource",
+                "source",                
                 getValue("source"),
                 ResourceUsage::Instantiate
                 });

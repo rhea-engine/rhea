@@ -16,7 +16,7 @@ namespace rhea
 {
 	void GltfMesh::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "path", &GltfMesh::m_gltf_ref, "//meworla/geometryloader", ResourceUsage::Load);
+		registerResourceProperty(type, "path", &GltfMesh::m_gltf_ref, ResourceUsage::Load);
 	}
 
 	bool GltfMesh::load(rhea::Mesh* mesh)

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Rhea/Core/WorldService.h>
+#include <Rhea/World/WorldService.h>
 #include <Rhea/Core/Scene.h>
 #include <cstdint>
 #include <Rhea/Application.h>

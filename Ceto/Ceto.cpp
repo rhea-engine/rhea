@@ -17,7 +17,7 @@
 #include "Rhea/Core/Camera.h"
 #include "Rhea/Physics/PhysicsManagerService.h"
 #include "Rhea/Physics/PhysicsService.h"
-#include <Rhea/Core/WorldService.h>
+#include <Rhea/World/WorldService.h>
 #include <Rhea/Graphics/IGraphicsService.h>
 
 #include "Poseidon/Material.h"
@@ -47,6 +47,7 @@
 #include <Rhea/Core/SceneResource.h>
 #include <Orion/ResourceAddress.h>
 #include <Rhea/Resources/ResourceService.h>
+#include <Rhea/Core/Controller.h>
 
 #include "Gui/OpenBrowser.h"
 #include "Gui/AlertDialog.h"

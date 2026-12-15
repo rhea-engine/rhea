@@ -1,5 +1,5 @@
 #include "BrowserController.h"
-#include <Rhea/Core/WorldService.h>
+#include <Rhea/World/WorldService.h>
 #include <Psio/Log.h>
 #include <utility>
 

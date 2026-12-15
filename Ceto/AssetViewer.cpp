@@ -1,7 +1,7 @@
 #include <Rhea/Core/SceneResource.h>
 #include <Rhea/Core/SceneDefinitionComponent.h>
 #include <Rhea/Core/Geometry.h>
-#include <Rhea/Core/WorldService.h>
+#include <Rhea/World/WorldService.h>
 #include <Rhea/Application.h>
 #include <Rhea/UnitTree.h>
 #include <Rhea/Core/Item.h>

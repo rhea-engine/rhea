@@ -4,7 +4,7 @@
  * Licensed under the MIT License.
  * See LICENSE file in the project root for full license information.
  */
-#include <Rhea/Core/World.h>
+#include <Rhea/World/World.h>
 
 namespace rhea
 {

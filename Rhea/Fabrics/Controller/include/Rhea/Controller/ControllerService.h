@@ -9,7 +9,7 @@
 
 #include <Rhea/Service.h>
 #include <Rhea/Core/Controller.h>
-#include <Rhea/Core/WorldService.h>
+#include <Rhea/World/WorldService.h>
 #include <cstdint>
 #include <functional>
 #include <vector>

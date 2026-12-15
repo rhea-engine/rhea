@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include <Orion/Orion.h>
 #include <Rhea/Application.h>
 #include <Rhea/Core/SceneResource.h>
 #include <Rhea/Core/WorldService.h>
@@ -31,13 +32,19 @@ namespace
     class TestApplication : public rhea::Application
     {
     public:
-        void initializeTree()
+        void initialize()
         {
-            m_unit_tree = std::make_unique<rhea::UnitTree>("/", "//core/unittree");
+            m_fs = &m_orion;
+            m_orion.addLocalRealm("lifecycle-test", ".");
+            m_unit_tree = std::make_unique<rhea::UnitTree>("/", "//rhea/unit_tree");
             m_unit_tree->setup(this);
         }
 
         void onScene(rhea::Scene*) override {}
+
+    private:
+        psio::Engine m_io;
+        orion::Orion m_orion{ &m_io, "rhea-world-lifecycle-test" };
     };
 
     class TestWorldService : public rhea::WorldService
@@ -91,30 +98,30 @@ namespace
         {
             using namespace rhea;
             static const bool registered = [] {
-                simpleparser::Type::registerType<Component>("//core/types/component");
-                simpleparser::Type::registerType<Unit>("//core/types/unit");
-                simpleparser::Type::registerType<UnitTree>("//core/unittree");
-                simpleparser::Type::registerType<Resource>("//meworla/resource");
-                simpleparser::Type::registerType<Scene>("//meworla/scene");
-                simpleparser::Type::registerType<WorldService>("//meworla/worldservice");
-                simpleparser::Type::registerType<ResourceService>("//meworla/resourceservice");
+                Component::_register_Component();
+                Unit::_register_Unit();
+                UnitTree::_register_UnitTree();
+                Resource::_register_Resource();
+                Scene::_register_Scene();
+                WorldService::_register_WorldService();
+                ResourceService::_register_ResourceService();
                 SceneResource::_register_SceneResource();
                 World::_register_World();
                 return true;
             }();
             (void)registered;
 
-            app.initializeTree();
-            auto* resources = new ResourceService("resources", "//meworla/resourceservice");
+            app.initialize();
+            auto* resources = new ResourceService("resources", "//rhea/resource_service");
             resources->setup(&app);
             app.registerService("resources", resources);
 
-            worlds = new TestWorldService("world", "//meworla/worldservice");
+            worlds = new TestWorldService("world", "//rhea/world_service");
             worlds->setup(&app);
             app.registerService("world", worlds);
             worlds->onInit();
 
-            auto realm = std::make_unique<Unit>("lifecycle-test", "//core/types/unit");
+            auto realm = std::make_unique<Unit>("lifecycle-test", "//rhea/unit");
             realm->setup(&app);
             ASSERT_TRUE(app.getUnitTree()->addChild(realm.get()));
             parent = realm.release();
@@ -143,14 +150,14 @@ namespace
             rhea::SceneResource::SceneDefinition definition;
             definition.root.name = name;
             definition.root.type_name =
-                form == RootForm::Standalone ? "//meworla/scene" : "//meworla/world";
+                form == RootForm::Standalone ? "//rhea/scene" : "//rhea/world";
 
             if (form == RootForm::Embedded) {
                 definition.root.values.emplace("startscene", std::string("initial"));
                 rhea::SceneResource::NodeDefinition initial;
                 initial.node_id = "initial";
                 initial.name = "initial";
-                initial.type_name = "//meworla/scene";
+                initial.type_name = "//rhea/scene";
                 definition.nodes.push_back(std::move(initial));
             } else if (form == RootForm::External) {
                 definition.root.values.emplace("startscene", std::string("/initial.scene"));
@@ -159,10 +166,10 @@ namespace
             // Seed parsed resources under their real cache addresses. Application::loadResource,
             // SceneResource::spawn and all lifecycle code still execute normally.
             auto resource = std::make_unique<rhea::SceneResource>(
-                filename, "//meworla/sceneresource");
+                filename, "//rhea/scene_resource");
             resource->setup(&app);
             resource->setDefinition(std::move(definition),
-                "realm://lifecycle-test/", "realm://lifecycle-test/",
+                { "realm://lifecycle-test/", "realm://lifecycle-test/", {} },
                 "//lifecycle-test/" + filename);
             ASSERT_TRUE(parent->addChild(resource.get()));
             resource.release();

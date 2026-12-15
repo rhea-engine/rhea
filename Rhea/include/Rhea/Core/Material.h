@@ -30,7 +30,7 @@ namespace rhea
 
 	class Material : public Unit
 	{
-		RECLASS(Material, Unit, "//meworla/material")
+		RECLASS(Material, Unit, "//rhea/material")
 	public:
 		Material(std::string name, std::string type_name) :
 			m_shader(nullptr),

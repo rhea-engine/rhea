@@ -19,7 +19,7 @@ namespace rhea
 {
 	class Item2D : public Item
 	{
-		RECLASS(Item2D, Item, "//meworla/Item2D");
+		RECLASS(Item2D, Item, "//rhea/item2d");
 		REPROPERTY(math::Vector2, "position", Label("Position"), Edit, Read);
 		REPROPERTY(math::Vector2, "size", Label("Size"), Edit, Read);
 		REPROPERTY(math::Vector2, "tiling", Label("Tiling"), Edit, Read);

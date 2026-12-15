@@ -20,7 +20,7 @@ namespace rhea
 
 	class ResourceService : public Service
 	{
-		MECLASS(ResourceService, Service)
+		RECLASS(ResourceService, Service, "//rhea/resource_service")
 	public:
 		ResourceService(std::string name, std::string type_name) :
 			Service("ResourceManager", type_name)

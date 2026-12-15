@@ -52,7 +52,7 @@ namespace rhea
 			if (!m_cubemap_refs[i].empty()) {
 				references.push_back({
 					"cubemap_" + std::to_string(i),
-					"//meworla/texture",
+					"//rhea/image",
 					m_cubemap_refs[i].id()
 					});
 			}
@@ -63,7 +63,7 @@ namespace rhea
 				if (!reference.empty()) {
 					references.push_back({
 						"mip" + std::to_string(mip + 1) + "_cubemap_" + std::to_string(face),
-						"//meworla/texture",
+						"//rhea/image",
 						reference.id()
 						});
 				}

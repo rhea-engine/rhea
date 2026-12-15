@@ -1,5 +1,5 @@
 [scene]
-type="//meworla/shader"
+type="//rhea/shader"
 name="pbr_skeletal"
 code_hlsl_vs="//rhea/shaders/skeletal.hlsl"
 code_hlsl_fs="//rhea/shaders/pbr.hlsl"

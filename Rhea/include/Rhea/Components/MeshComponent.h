@@ -19,7 +19,7 @@ namespace rhea
     /** Manages logical mesh asset - both reference and resolved instance */
     class MeshComponent : public Component
     {
-        RECLASS(MeshComponent, Component, "//meworla/meshcomponent")
+        RECLASS(MeshComponent, Component, "//rhea/mesh_component")
         REPROPERTY(Ref<Mesh>, "meshRef", Label("Mesh Reference"), Edit, Read);
     public:
         MeshComponent(std::string name, std::string type_name) :
@@ -44,7 +44,7 @@ namespace rhea
 
         static void initializeType(simpleparser::Type* type)
         {
-            registerResourceProperty(type, "meshRef", &MeshComponent::m_meshRef, "//meworla/mesh", ResourceUsage::Load);
+            registerResourceProperty(type, "meshRef", &MeshComponent::m_meshRef, "//rhea/mesh", ResourceUsage::Load);
         }
 
     private:

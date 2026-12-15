@@ -25,7 +25,7 @@ namespace rhea
 
     class PhysicsService : public Service
     {
-        MECLASS_VIRTUAL(PhysicsService, Service)
+        RECLASS_VIRTUAL(PhysicsService, Service, "//rhea/physics_service")
     public:
         PhysicsService(std::string name, std::string type_name)
             : Service(std::move(name), std::move(type_name)) {

@@ -42,7 +42,7 @@ public:
         Application::setup();
 
         // Application::setup() has already instantiated the standard shader.
-        m_resources.push("kies_texture", "//basic-app/kies.png", "//meworla/texture");
+        m_resources.push("kies_texture", "//basic-app/kies.png", "//rhea/image");
         m_resources.load([this](rhea::ErrorReport report) {
             if (report.isError()) {
                 for (auto& error : report.errors)

@@ -19,7 +19,7 @@ namespace rhea
 {
 	struct RigidBody
 	{
-		RESTRUCT(RigidBody, "//meworla/rigidbody");
+		RESTRUCT(RigidBody, "//rhea/rigid_body");
 
 		enum class MotionType {
 			Static,
@@ -27,7 +27,7 @@ namespace rhea
 			Kinematic
 		};
 
-		REENUM(MotionType, "//meworla/rigidbody/motiontype", Static, Dynamic, Kinematic);
+		REENUM(MotionType, "//rhea/rigid_body/motion_type", Static, Dynamic, Kinematic);
 
 		REPROPERTY(MotionType, "motion", Label("Motion Type"), Edit, Read);
 		REPROPERTY(float, "mass", Label("Mass"), Edit, Read);
@@ -50,7 +50,7 @@ namespace rhea
 
 	class PhysicsDataComponent : public Unit
 	{
-		RECLASS(PhysicsDataComponent, Unit, "//meworla/physicsdatacomponent");
+		RECLASS(PhysicsDataComponent, Unit, "//rhea/physics_data_component");
 		REPROPERTY(RigidBody, "rigid_body", Label("Rigid Body"), Edit, Read);	
 	public:
 		PhysicsDataComponent(std::string name, std::string type_name) :

@@ -28,7 +28,7 @@ namespace rhea
 
 	class Mesh : public Unit
 	{
-		RECLASS(Mesh, Unit, "//meworla/mesh")
+		RECLASS(Mesh, Unit, "//rhea/mesh")
 	public:
 		Mesh(std::string name, std::string type_name) :
 			m_material(nullptr),

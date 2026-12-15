@@ -32,7 +32,7 @@ protected:
         // add an app
         app = std::make_unique<TestApp>();
         app->init();
-        scene = new rhea::Scene("testscene", "//meworla/scene");
+        scene = new rhea::Scene("testscene", "//rhea/scene");
         app->getUnitTree()->addChild(scene);
         static bool initialized = false;
 
@@ -97,11 +97,11 @@ TEST_F(ProviderSceneTest, GetUser)
     ProviderScene provider;
     std::unordered_map<std::string, Variant> values;
     values["avatarlist"] = "//avatarlist";
-    rhea::Unit avatarlist("avatarlist", "//core/types/unit");
+    rhea::Unit avatarlist("avatarlist", "//rhea/unit");
     app->getUnitTree()->addChild(&avatarlist);
     User* user_someone = new User("someone");
     avatarlist.addChild(user_someone);
-    rhea::Avatar some_avatar("johndoe", "//meworla/avatar");
+    rhea::Avatar some_avatar("johndoe", "//rhea/avatar");
     user_someone->addChild(&some_avatar);
 
     provider.Setup(app.get(), values);
@@ -125,11 +125,11 @@ TEST_F(ProviderSceneTest, GetUserNoUser)
     ProviderScene provider;
     std::unordered_map<std::string, Variant> values;
     values["avatarlist"] = "//avatarlist";
-    rhea::Unit avatarlist("avatarlist", "//core/types/unit");
+    rhea::Unit avatarlist("avatarlist", "//rhea/unit");
     app->getUnitTree()->addChild(&avatarlist);
     User* user_someone = new User("someone");
     avatarlist.addChild(user_someone);
-    rhea::Avatar some_avatar("johndoe", "//meworla/avatar");
+    rhea::Avatar some_avatar("johndoe", "//rhea/avatar");
     user_someone->addChild(&some_avatar);
 
     provider.Setup(app.get(), values);

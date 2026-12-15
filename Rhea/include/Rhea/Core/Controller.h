@@ -19,7 +19,7 @@ namespace rhea
 	// class to controll an object with user input
 	class Controller : public ActiveUnit
 	{
-		MECLASS_VIRTUAL(Controller, ActiveUnit)
+		RECLASS_VIRTUAL(Controller, ActiveUnit, "//rhea/controller")
 	public:
 		Controller(std::string path_name, std::string type_name) :
 			m_target(NULL),

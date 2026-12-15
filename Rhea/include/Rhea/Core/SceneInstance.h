@@ -14,7 +14,7 @@ namespace rhea
 {
     class SceneInstance : public rhea::Item
     {
-        RECLASS(SceneInstance, rhea::Item, "//meworla/sceneinstance")
+        RECLASS(SceneInstance, rhea::Item, "//rhea/scene_instance")
 
     public:
         SceneInstance(std::string name, std::string type)
@@ -26,7 +26,7 @@ namespace rhea
 			std::vector<ResourceReference> refs = Item::getReferences();
             refs.push_back({
                 "source",
-                "//meworla/sceneresource",
+                "//rhea/scene_resource",
                 getValue("source"),
                 ResourceUsage::Instantiate
                 });

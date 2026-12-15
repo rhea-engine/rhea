@@ -19,7 +19,7 @@ namespace rhea
 
 	class Camera : public Item
 	{
-		RECLASS(Camera, Item, "//meworla/camera")
+		RECLASS(Camera, Item, "//rhea/camera")
 	public:
 		enum class CameraForwardAxis {
 			PositiveZ,

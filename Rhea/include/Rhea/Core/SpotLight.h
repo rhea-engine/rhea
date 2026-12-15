@@ -14,7 +14,7 @@ namespace rhea
 {
 	class SpotLight : public PointLight
 	{
-		RECLASS(SpotLight, PointLight, "//meworla/spotlight");
+		RECLASS(SpotLight, PointLight, "//rhea/spot_light");
 		REPROPERTY(float, "cone_angle", Label("Cone Angle"), Edit, Read);
 	public:
 		SpotLight(std::string name, std::string type) :

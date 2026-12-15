@@ -1,5 +1,5 @@
 [scene]
-type="//meworla/shader"
+type="//rhea/shader"
 name="text"
 cull_mode="none"
 code_hlsl="//rhea/shaders/text.hlsl"

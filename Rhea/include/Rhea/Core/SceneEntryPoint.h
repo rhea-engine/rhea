@@ -13,7 +13,7 @@ namespace rhea
 {
     class SceneEntryPoint : public Item
     {
-        RECLASS(SceneEntryPoint, Item, "//meworla/entrypoint")
+        RECLASS(SceneEntryPoint, Item, "//rhea/entry_point")
 
     public:
 		SceneEntryPoint(std::string name, std::string type_name) :

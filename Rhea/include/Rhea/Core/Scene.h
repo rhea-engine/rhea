@@ -19,7 +19,7 @@ namespace rhea
 	// a scene is a holder for various corresponding scene objects
 	class Scene : public Unit
 	{
-		RECLASS(Scene, Unit, "//meworla/scene")
+		RECLASS(Scene, Unit, "//rhea/scene")
 	public:
 		Scene(std::string name, std::string type_name) :
 			m_is_active(false),

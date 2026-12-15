@@ -21,9 +21,10 @@ namespace rhea
 {
 	class PlatformService : public Service
 	{
-		MECLASS(PlatformService, Service)
+		RECLASS(PlatformService, Service, "//rhea/platform_service")
 	public:
 		PlatformService(std::string name, std::string type_name);
+		~PlatformService() override;
 
 		psio::Engine* getEngine() { if (!m_psio) createEngine(); return m_psio.get(); }
 

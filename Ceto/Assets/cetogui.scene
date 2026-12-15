@@ -10,7 +10,7 @@ font_size=20
 font_info="//rhea/fonts/Inter20.fnt"
 
 [arrowup]
-type="//meworla/texture"
+type="//rhea/image"
 path="//ceto/images/arrow-up.png"
 
 [ceto_ui]

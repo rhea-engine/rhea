@@ -23,7 +23,7 @@ namespace rhea
 	// it is also a Unit factory
 	class UnitTree : public Unit
 	{
-		MECLASS(UnitTree, Unit)
+		RECLASS(UnitTree, Unit, "//rhea/unit_tree")
 	public:
 
 		class Binding {

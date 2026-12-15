@@ -39,7 +39,7 @@ namespace rhea
             simpleparser::Variant(simpleparser::Type::get(type_name))
         {}
         Component(std::string name) :
-            Component(name, "//core/types/component")
+            Component(name, "//rhea/component")
         {}
         // Copy constructor
         Component(const Component& other) :
@@ -164,7 +164,7 @@ namespace rhea
                 if (!newType) {
 
                     simpleparser::Type* parent = nullptr;
-                    newType = simpleparser::Type::Register("Component", Component::createType);
+                    newType = simpleparser::Type::Register("//rhea/component", Component::createType);
                     newType->setParent(parent);
                     _static_type = newType;
                     Component::initializeType(_static_type);
@@ -172,6 +172,8 @@ namespace rhea
             }
             return _static_type;
         }
+
+        static void _register_Component() { staticType(); }
 
         // set Application
         void setApplication(Application* app) { m_app = app; }

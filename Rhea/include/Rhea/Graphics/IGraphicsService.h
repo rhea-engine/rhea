@@ -22,7 +22,7 @@ namespace rhea
      */
     class IGraphicsService : public Service
     {
-        MECLASS_VIRTUAL(IGraphicsService, Service)
+        RECLASS_VIRTUAL(IGraphicsService, Service, "//rhea/graphics_service")
     public:
         IGraphicsService(std::string name, std::string type) :
             Service(name, type)

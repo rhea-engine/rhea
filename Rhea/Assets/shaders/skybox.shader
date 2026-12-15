@@ -1,5 +1,5 @@
 [scene]
-type="//meworla/shader"
+type="//rhea/shader"
 name="skybox"
 code_hlsl="//rhea/shaders/skybox.hlsl"
 code_glsl_vs="//rhea/shaders/skybox_vs.glsl"

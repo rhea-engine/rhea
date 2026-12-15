@@ -29,7 +29,7 @@ namespace rhea
 
 	class Unit : public Component
 	{
-		MECLASS(Unit, Component)
+		RECLASS(Unit, Component, "//rhea/unit")
 	public:
 		Unit(std::string path_name, std::string type_name) :
 			m_path(path_name),

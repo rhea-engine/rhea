@@ -14,7 +14,7 @@ namespace rhea
 {
 	class PointLight : public Light
 	{
-		RECLASS(PointLight, Light, "//meworla/point_light");
+		RECLASS(PointLight, Light, "//rhea/point_light");
 		REPROPERTY(math::Vector3, "attenuation", Label("Attenuation"), Edit, Read);
 	public:
 		PointLight(std::string name, std::string type) :

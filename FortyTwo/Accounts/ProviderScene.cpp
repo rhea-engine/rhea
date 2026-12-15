@@ -122,7 +122,7 @@ void ProviderScene::Save(std::function<void(int)> handler)
 					user->children([&, name, buf](std::string avatar_name, rhea::Component* unit)->bool {
 						rhea::Avatar* avatar = doCast<rhea::Avatar>(unit);
 						if (avatar) {
-							int size = snprintf(buf->writer(), buf->FreeBufSize(), "[%s/%s]\ntype=\"//meworla/avatar\"\nname=\"%s\"\n",
+							int size = snprintf(buf->writer(), buf->FreeBufSize(), "[%s/%s]\ntype=\"//rhea/avatar\"\nname=\"%s\"\n",
 								name.c_str(), avatar_name.c_str(), avatar_name.c_str());
 							buf->Produce(size);
 

@@ -2,15 +2,15 @@
 name="resources"
 
 [grid]
-type="//meworla/texture"
+type="//rhea/image"
 path="//dragonstemple/grid.png"
 
 [uv_d]
-type="//meworla/texture"
+type="//rhea/image"
 path="//dragonstemple/uv_debug.png"
 
 [groundmesh]
-type="//meworla/mesh"
+type="//rhea/mesh"
 geometry="ground_obj"
 
 [ground_obj]
@@ -20,7 +20,7 @@ material="//dragonstemple/ground.mtl"
 diffuse_tex=("grid")
 
 [cubemesh]
-type="//meworla/mesh"
+type="//rhea/mesh"
 geometry="cube_obj"
 [cube_obj]
 type="//meworla/wavefront"

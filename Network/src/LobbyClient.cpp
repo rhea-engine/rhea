@@ -83,7 +83,7 @@ namespace rhea
 		}
 		if (msg->avatars.size()) {
 			for (auto it = msg->avatars.begin(); it != msg->avatars.end(); it++) {
-				rhea::Avatar* avatar = (rhea::Avatar*)m_app->getUnitTree()->createUnit((*it).avatar, "//meworla/avatar");
+				rhea::Avatar* avatar = (rhea::Avatar*)m_app->getUnitTree()->createUnit((*it).avatar, "//rhea/avatar");
 				avatar->setModel((*it).type_name);
 				avatar_list->addChild(avatar);
 			}

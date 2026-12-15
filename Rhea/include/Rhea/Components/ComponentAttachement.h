@@ -7,7 +7,7 @@ namespace rhea
 {
 	class ComponentAttachment : public Component
 	{
-		RECLASS(ComponentAttachment, Component, "//meworla/componentattachment")
+		RECLASS(ComponentAttachment, Component, "//rhea/component_attachment")
 	public:
 		ComponentAttachment(std::string name, std::string type_name) :
 			Component(name, type_name)

@@ -15,7 +15,7 @@ namespace rhea
 {
 	class Light : public Item
 	{
-		RECLASS(Light, Item, "//meworla/light");
+		RECLASS(Light, Item, "//rhea/light");
 		REPROPERTY(math::Color, "ambient", Label("Ambient"), Edit, Read);
 		REPROPERTY(math::Color, "diffuse", Label("Diffuse"), Edit, Read);
 		REPROPERTY(math::Color, "specular", Label("Specular"), Edit, Read);

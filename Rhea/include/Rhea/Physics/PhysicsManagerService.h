@@ -25,7 +25,7 @@ namespace rhea
 
 	class PhysicsManagerService : public Service
 	{
-		MECLASS(PhysicsManagerService, Service)
+		RECLASS(PhysicsManagerService, Service, "//rhea/physics_manager_service")
 	public:
 		using ComponentCreator = std::function<std::unique_ptr<PhysicsBody>(PhysicsService*, Item*)>;
 		using BackendHook = std::function<void(PhysicsService*)>;
@@ -34,6 +34,7 @@ namespace rhea
 		using BackendCreator = std::function<std::unique_ptr<PhysicsService>(Application* app)>;
 
 		PhysicsManagerService(std::string name, std::string type_name);
+		~PhysicsManagerService() override;
 
 		// Backends call this during module/fabric register
 		void registerBackend(const std::string& id, BackendCreator creator);

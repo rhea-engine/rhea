@@ -16,7 +16,7 @@ namespace rhea
 {
 	class CubeMap : public ImageResource
 	{
-		RECLASS(CubeMap, ImageResource, "//meworla/cubemap")
+		RECLASS(CubeMap, ImageResource, "//rhea/cube_map")
 	public:
 		CubeMap(std::string name, std::string type_name) :
 			m_setup(false),

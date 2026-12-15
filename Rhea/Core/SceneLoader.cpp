@@ -64,7 +64,7 @@ namespace rhea
 
 		// initialize the scene
 		scene_def.root.name = name;
-		std::string type_name = "//meworla/scene";
+		std::string type_name = "//rhea/scene";
 		if (sections.size() > 0 && sections[0].section_name == "scene") {
 			if (sections[0].values["type"].length()) {
 				type_name = sections[0].values["type"].toString();

@@ -396,16 +396,16 @@ namespace rhea::client {
 		ResourceLoadOptions options;
 
 		// load shaders
-		res_list.push("standard_shader", "//rhea/shaders/standard.shader", "//meworla/shader");
-		res_list.push("pbr_shader", "//rhea/shaders/pbr.shader", "//meworla/shader");
-		res_list.push("widget_shader", "//rhea/shaders/widget.shader", "//meworla/shader");
-		res_list.push("text_shader", "//rhea/shaders/text.shader", "//meworla/shader");
-		res_list.push("terrain_shader", "//rhea/shaders/terrain.shader", "//meworla/shader");
-		res_list.push("skeletal_shader", "//rhea/shaders/skeletal.shader", "//meworla/shader");
-		res_list.push("pbr_skeletal_shader", "//rhea/shaders/pbr_skeletal.shader", "//meworla/shader");
-		res_list.push("lines_shader", "//rhea/shaders/lines.shader", "//meworla/shader");
-		res_list.push("brdf_lut", "//rhea/shaders/brdf_lut.png", "//meworla/image");
-		res_list.push("water_shader", "//rhea/shaders/water.shader", "//meworla/shader");
+		res_list.push("standard_shader", "//rhea/shaders/standard.shader", "//rhea/shader");
+		res_list.push("pbr_shader", "//rhea/shaders/pbr.shader", "//rhea/shader");
+		res_list.push("widget_shader", "//rhea/shaders/widget.shader", "//rhea/shader");
+		res_list.push("text_shader", "//rhea/shaders/text.shader", "//rhea/shader");
+		res_list.push("terrain_shader", "//rhea/shaders/terrain.shader", "//rhea/shader");
+		res_list.push("skeletal_shader", "//rhea/shaders/skeletal.shader", "//rhea/shader");
+		res_list.push("pbr_skeletal_shader", "//rhea/shaders/pbr_skeletal.shader", "//rhea/shader");
+		res_list.push("lines_shader", "//rhea/shaders/lines.shader", "//rhea/shader");
+		res_list.push("brdf_lut", "//rhea/shaders/brdf_lut.png", "//rhea/image");
+		res_list.push("water_shader", "//rhea/shaders/water.shader", "//rhea/shader");
 
 		// skybox		
 		hippios::DepthStencilStateDesc dss{};
@@ -413,7 +413,7 @@ namespace rhea::client {
 		dss.depth_write_mask = hippios::DepthWriteMask::DEPTH_WRITE_ALL;
 		dss.depth_func = hippios::ComparisonFunction::COMPARE_LESS_EQUAL;
 		doCast<GraphicsService>(m_app->getService("graphics"))->getEngine()->get_renderer()->createStencilState("skybox", dss);
-		res_list.push("skybox_shader", "//rhea/shaders/skybox.shader", "//meworla/shader");
+		res_list.push("skybox_shader", "//rhea/shaders/skybox.shader", "//rhea/shader");
 
 		// note: for locally installed resources this is actually synchronous
 		res_list.load(options, [this](rhea::ErrorReport err){

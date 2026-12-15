@@ -42,7 +42,7 @@ namespace rhea
 
 	void Material::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "shader", &Material::m_shader_ref, "//meworla/shader", ResourceUsage::Load);
+		registerResourceProperty(type, "shader", &Material::m_shader_ref, "//rhea/shader", ResourceUsage::Load);
 	}
 
 	void Material::resolveReferences(const std::string& context_root, const std::string& source_root)
@@ -61,7 +61,7 @@ namespace rhea
 		
 		// add all referenced textures 
 		for (const auto& [key, value] : m_texture_refs) {
-			refs.push_back({ key, "//meworla/texture", value.id()});
+			refs.push_back({ key, "//rhea/image", value.id()});
 		}
 		return refs;
 	}

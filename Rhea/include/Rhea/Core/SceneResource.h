@@ -22,7 +22,7 @@ namespace rhea
 
 	class SceneResource : public Resource
 	{
-		RECLASS(SceneResource, Resource, "//meworla/sceneresource")
+		RECLASS(SceneResource, Resource, "//rhea/scene_resource")
 
 	public:
 		struct NodeDefinition {

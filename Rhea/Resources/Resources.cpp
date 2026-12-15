@@ -17,7 +17,7 @@ namespace rhea
 		for (auto it = m_values.begin(); it != m_values.end(); ++it)
 		{
 			if (it->first.compare("type"))
-				refs.push_back({ it->first, "//meworla/scene", it->second, ResourceUsage::EnsureReady });
+				refs.push_back({ it->first, "//rhea/scene", it->second, ResourceUsage::EnsureReady });
 		}
 		return refs;
 	}

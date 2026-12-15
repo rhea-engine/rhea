@@ -1,5 +1,5 @@
 [scene]
-type="//meworla/world"
+type="//rhea/world"
 name="world"
 physics="world"
 ground=true
@@ -9,11 +9,11 @@ linear_gravity=-9.81f
 controllers="controllers"
 
 [resources]
-type="//meworla/resources"
+type="//rhea/resources"
 path="//{{PROJECT_NAME_LOWER}}/resources.scene"
 
 [controllers]
-type="//core/types/unit"
+type="//rhea/unit"
 [controllers/player_controller]
 type="//meworla/controller"
 player_slot=0

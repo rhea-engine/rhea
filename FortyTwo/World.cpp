@@ -29,7 +29,7 @@ std::vector<Unit::ResourceReference> World::getReferences()
 	std::vector<ResourceReference> refs = Unit::getReferences();
 
 	if (m_values.find("scene") != m_values.end()) {
-		refs.push_back({ "scene", "//meworla/scene", m_values["scene"] });
+		refs.push_back({ "scene", "//rhea/scene", m_values["scene"] });
 	}
 	else {
 		LOG(LOG_ERROR) << "No scene defined. Exiting.";

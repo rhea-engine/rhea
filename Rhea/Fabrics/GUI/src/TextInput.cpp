@@ -56,7 +56,7 @@ namespace rhea
 			val["font"] = getValue("font");
 
 		// A non-widget decoration does not intercept mouse input or affect layout.
-		m_selection_background = static_cast<Item2D*>(m_app->getUnitTree()->createUnit(getPathName() + "_selection", "//meworla/Item2D", attr, {}));
+		m_selection_background = static_cast<Item2D*>(m_app->getUnitTree()->createUnit(getPathName() + "_selection", "//rhea/item2d", attr, {}));
 		m_selection_background->setBackgroundColor(65, 110, 170);
 		addChild(m_selection_background);
 

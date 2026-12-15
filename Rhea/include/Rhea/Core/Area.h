@@ -14,7 +14,7 @@ namespace rhea
 {
 	class Area : public Item
 	{
-		RECLASS(Area, Item, "//meworla/area");
+		RECLASS(Area, Item, "//rhea/area");
 	public:
 		Area(std::string name, std::string type_name) :
 			Item(name, type_name)

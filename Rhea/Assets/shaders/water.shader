@@ -1,5 +1,5 @@
 [scene]
-type="//meworla/shader"
+type="//rhea/shader"
 name="water"
 code_hlsl="//rhea/shaders/water.hlsl"
 code_glsl_vs="//rhea/shaders/water_vs.glsl"

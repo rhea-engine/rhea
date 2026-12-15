@@ -59,7 +59,7 @@ namespace rhea
 
 	class ColliderComponent : public Component
 	{
-		RECLASS(ColliderComponent, Component, "//meworla/collidercomponent")
+		RECLASS(ColliderComponent, Component, "//rhea/collider_component")
 	public:
 		ColliderComponent(std::string name, std::string type_name) :
 			Component(name, type_name)

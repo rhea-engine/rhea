@@ -1,5 +1,5 @@
 [scene]
-type="//meworla/shader"
+type="//rhea/shader"
 name="skeletal"
 code_hlsl="//rhea/shaders/skeletal.hlsl"
 code_glsl_vs="//rhea/shaders/skeletal_vs.glsl"

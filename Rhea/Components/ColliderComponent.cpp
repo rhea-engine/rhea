@@ -85,7 +85,7 @@ namespace rhea
 	{
 		std::vector<ResourceReference> refs = Component::getReferences();
 		if (shape && shape->getShapeType() == "Mesh")
-			refs.push_back({ "mesh", "//meworla/mesh", static_cast<MeshColliderShape*>(shape)->meshRef.id() });
+			refs.push_back({ "mesh", "//rhea/mesh", static_cast<MeshColliderShape*>(shape)->meshRef.id() });
 		
 		return refs;
 	}

@@ -7,7 +7,7 @@ namespace rhea
 {
 	class SceneDocument : public Resource
 	{
-		RECLASS(SceneDocument, Resource, "//rhea/components/scenedocument")
+		RECLASS(SceneDocument, Resource, "//rhea/scene_document")
 	public:
 		SceneDocument(std::string name, std::string type_name) :
 			Resource(name, type_name)

@@ -30,7 +30,7 @@ namespace rhea
 
 	class WorldService : public Service
 	{
-		MECLASS(WorldService, Service)
+		RECLASS(WorldService, Service, "//rhea/world_service")
 	public:
 
 		enum class State

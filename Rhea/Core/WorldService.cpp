@@ -64,7 +64,7 @@ namespace rhea
 				return;
 			}
 
-			auto* staging_root = new Unit(std::to_string(m_open_attempt.session), "//core/types/unit");
+			auto* staging_root = new Unit(std::to_string(m_open_attempt.session), "//rhea/unit");
 			if (!reload_root->addChild(staging_root)) {
 				delete staging_root;
 				finishAttempt(m_open_attempt, Error(Error::Code::UNAVAILABLE, "Could not attach reload staging root"), handler);
@@ -177,7 +177,7 @@ namespace rhea
 	{
 		ResourceContext context;
 		context.realm_alias = realm_alias;		
-		m_app->getService<ResourceService>()->loadResource(rid, open_attempt.load_options, context, "//meworla/world", [this, rid, realm_alias, open_attempt, context, handler, allow_collection](Component* component, ErrorReport report) {
+		m_app->getService<ResourceService>()->loadResource(rid, open_attempt.load_options, context, "//rhea/world", [this, rid, realm_alias, open_attempt, context, handler, allow_collection](Component* component, ErrorReport report) {
 			if (open_attempt != m_open_attempt) {
 				report.addError(Error(Error::Code::CANCELED, "Request canceled"));
 				finishAttempt(open_attempt, std::move(report), handler);
@@ -349,7 +349,7 @@ namespace rhea
 		if (!inserted)
 			return; // Resource already being loaded, handler will be called when loading is complete
 
-		m_app->getService<ResourceService>()->loadResource(rid, open_attempt.load_options, context, "//meworla/scene", [this, rid, handler, open_attempt, report](Component* component, ErrorReport result) mutable {
+		m_app->getService<ResourceService>()->loadResource(rid, open_attempt.load_options, context, "//rhea/scene", [this, rid, handler, open_attempt, report](Component* component, ErrorReport result) mutable {
 			SceneResource* scene_resource = doCast<SceneResource>(component);
 
 			report.merge(std::move(result));

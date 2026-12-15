@@ -297,7 +297,7 @@ namespace rhea
 
 				const std::string resolved_texture_id =	resolved.address.toString();
 				m_resolved_diffuse_id.push_back(resolved_texture_id);
-				textures.push("diffuse_" + std::to_string(i), resolved_texture_id, "//meworla/texture");
+				textures.push("diffuse_" + std::to_string(i), resolved_texture_id, "//rhea/image");
 			}
 			else
 				m_resolved_diffuse_id.push_back("");
@@ -312,7 +312,7 @@ namespace rhea
 
 				const std::string resolved_texture_id =	resolved.address.toString();
 				m_resolved_normal_id.push_back(resolved_texture_id);
-				textures.push("normal_" + std::to_string(i), resolved_texture_id, "//meworla/texture");
+				textures.push("normal_" + std::to_string(i), resolved_texture_id, "//rhea/image");
 			}
 			else
 				m_resolved_normal_id.push_back("");

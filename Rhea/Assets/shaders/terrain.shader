@@ -1,5 +1,5 @@
 [scene]
-type="//meworla/shader"
+type="//rhea/shader"
 name="terrain"
 code_hlsl="//rhea/shaders/terrain.hlsl"
 code_glsl_vs="//rhea/shaders/terrain_vs.glsl"

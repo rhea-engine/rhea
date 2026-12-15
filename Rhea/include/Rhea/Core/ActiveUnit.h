@@ -16,7 +16,7 @@ namespace rhea
 	*/
 	class ActiveUnit : public Unit
 	{
-		RECLASS_VIRTUAL(ActiveUnit, Unit, "//meworla/activeunit")
+		RECLASS_VIRTUAL(ActiveUnit, Unit, "//rhea/active_unit")
 	public:
 		ActiveUnit(std::string name, std::string type_name) :			
 			Unit(name, type_name)

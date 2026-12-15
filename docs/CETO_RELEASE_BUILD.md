@@ -52,21 +52,21 @@ Windows system before publishing.
 
 ## Create a ZIP package
 
-Enable packaging in the same Release preset. Choose the intended version; the
-version below is an example. The samples path must contain `Courtyard/world.scene`.
-It can point to a separate copy of the examples outside the engine clone.
+Enable packaging in the same Release preset. The samples path must contain
+`Courtyard/world.scene` and the rest of the Courtyard assets. For v0.4.0, use a
+copy of Courtyard migrated to the [v0.4 scene type IDs](MIGRATING_TO_0_4.md).
 
 ```powershell
 cmake --preset x64-release-vcpkg `
   -DRHEA_PACKAGE_CETO=ON `
-  -DCETO_PACKAGE_VERSION=0.2.0 `
+  -DCETO_PACKAGE_VERSION=0.4.0 `
   -DCETO_PACKAGE_SAMPLES_DIR="C:/path/to/Examples"
 
 cmake --build out/build/x64-release-vcpkg --target ceto-package
 ```
 
 The target builds Ceto and creates
-`out/build/x64-release-vcpkg/packages/Ceto-0.2.0-windows-x64.zip`.
+`out/build/x64-release-vcpkg/packages/Ceto-0.4.0-windows-x64.zip`.
 Repeat the build command after code or resource changes to create a new package.
 
 The ZIP includes the executable, resolved non-system DLL dependencies, the MSVC
@@ -76,7 +76,8 @@ installed ports' copyright files are included as well. It excludes unrelated
 build output and SDK installation components. CPack reports unresolved runtime
 dependencies as errors instead of silently creating a package without them.
 
-Extract into a fresh directory and start Ceto.exe by double-clicking. Select
-Samples, Courtyard, then world.scene. A test on another Windows
-system without development tools remains necessary before publishing; packaging
-alone does not verify that the application runs there.
+Extract into a fresh directory and start `Ceto.exe` on a Windows system
+without development tools. Check that the main GUI opens, then select
+**Samples → Courtyard → world.scene** and press **F5** to reload the world.
+Verify that Ceto can still display the open world after a failed attempt to
+open another one.

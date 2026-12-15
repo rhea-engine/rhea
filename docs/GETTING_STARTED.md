@@ -87,7 +87,7 @@ For engine composition and integration into your own CMake project, continue wit
 
 ## Next: Ceto and larger applications
 
-Ceto is the scene viewer intended to demonstrate scene loading and exploration. Its public walkthrough will specify a redistributable scene, launch configuration, and controls once these are validated.
+Ceto opens Rhea worlds and previews glTF, GLB, and OBJ assets. Press **F5** to reload a world after saving changes. See the [v0.4.0 release notes](releases/v0.4.0.md) for Ceto changes and the [migration guide](MIGRATING_TO_0_4.md) if you are opening a scene from an earlier version.
 
 Novara is a larger external application for studying how Rhea is used in practice. It is planned to become public alongside the SDK. Its repository link, build instructions, and compatible engine revision will be documented for publication. Neither Ceto nor Novara is needed to complete this introductory sample.
 

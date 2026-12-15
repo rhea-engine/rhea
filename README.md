@@ -22,12 +22,11 @@ Using the CMake build system, Rhea can be built and linked as a single library o
 
 ## Status
 
-See the [v0.3.3 release notes](docs/releases/v0.3.3.md) for SmallCove Harbour,
-Ceto world navigation, and updates to water rendering and mesh collision. The
-[v0.3.2 release notes](docs/releases/v0.3.2.md) cover glTF rendering and Ceto
-camera and lighting controls. See the
-[v0.3.1 release notes](docs/releases/v0.3.1.md) for the introduction of direct
-asset previews and skeletal animation controls in Ceto.
+See the [v0.4.0 release notes](docs/releases/v0.4.0.md) for Ceto world reload,
+GUI docking, and SDK changes. The [migration guide](docs/MIGRATING_TO_0_4.md)
+covers scene type IDs, C++ resource loading, and service registration. The
+[v0.3.3 release notes](docs/releases/v0.3.3.md) describe SmallCove Harbour,
+water rendering, and collision meshes.
 
 > ⚠️ Rhea is currently experimental and under active development.
 >
@@ -45,7 +44,7 @@ Rhea targets C++ developers who want to build their own 3D applications and comp
 ## Start here
 
 1. **Build and modify BasicApp:** follow the [Getting Started guide](docs/GETTING_STARTED.md) to explore a small application with a scene, camera, light, and textured cube.
-2. **Explore scenes with Ceto:** follow the [SmallCove Harbour walkthrough](docs/releases/v0.3.3.md#explore-smallcove-harbour), open the bundled Courtyard tutorial in the Windows x64 package, or preview a glTF, GLB, or OBJ file.
+2. **Explore scenes with Ceto.** Open a v0.4-compatible Rhea world or preview a glTF, GLB, or OBJ file. Press **F5** to reload an open world after making changes.
 3. **Study a larger application:** Novara is an external, more complex example. It is public alongside the SDK; it is not required for Getting Started.
 
 ## Architecture

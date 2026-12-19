@@ -99,4 +99,8 @@ if(RHEA_BUILD_TESTS AND TARGET GTest::gtest_main)
     add_executable(rhea_world_lifecycle_test tests/WorldLifecycle.test.cpp)
     target_link_libraries(rhea_world_lifecycle_test PRIVATE Rhea::Core GTest::gtest_main)
     add_test(NAME rhea_world_lifecycle_test COMMAND rhea_world_lifecycle_test)
+
+    add_executable(rhea_camera_navigation_test tests/CameraNavigation.test.cpp)
+    target_link_libraries(rhea_camera_navigation_test PRIVATE Rhea::Core GTest::gtest_main)
+    add_test(NAME rhea_camera_navigation_test COMMAND rhea_camera_navigation_test)
 endif()

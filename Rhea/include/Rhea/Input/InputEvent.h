@@ -84,8 +84,11 @@ namespace rhea
         int dx = 0;
         int dy = 0;
 
+        // Raw wheel delta: 120 units per notch (also for SDL input).
         int wheelX = 0;
         int wheelY = 0;
+
+        float wheelYSteps() const { return static_cast<float>(wheelY) / 120.0f; }
 
         std::string text;
         uint32_t codepoint = 0;

@@ -409,6 +409,7 @@ namespace rhea::client {
 		res_list.push("skeletal_shader", "//rhea/shaders/skeletal.shader", "//rhea/shader");
 		res_list.push("pbr_skeletal_shader", "//rhea/shaders/pbr_skeletal.shader", "//rhea/shader");
 		res_list.push("lines_shader", "//rhea/shaders/lines.shader", "//rhea/shader");
+		res_list.push("overlay_lines_shader", "//rhea/shaders/overlay_lines.shader", "//rhea/shader");
 		res_list.push("brdf_lut", "//rhea/shaders/brdf_lut.png", "//rhea/image");
 		res_list.push("water_shader", "//rhea/shaders/water.shader", "//rhea/shader");
 

@@ -135,21 +135,10 @@ namespace rhea
 
 		// watch for updates
 		registerEventHandler("scene_enter", this, std::bind(&GUIController::onSceneEnter, this, std::placeholders::_1, std::placeholders::_2));
-		registerEventHandler("scene_leave", this, [&](Event* ev, Unit* u)->bool {
-			rhea::Unit* target = ev->getTarget();
-			// if the leaving unit is currently captured clear the reference
-			target->traverse([&](std::string name, rhea::Component* c)->bool {
-				if (c == m_target)
-					m_target = nullptr;
-				if (c == m_captured)
-					m_captured = nullptr;
-				if (c == m_pressed)
-					m_pressed = nullptr;
-				validateFocus();
-				return true;
-				});
-			return GUIController::onGuiUpdate(ev, u);
-			});
+		// Item::onRemoved emits detached_item before the subtree is unparented.
+		// Cover ordinary removeChild()/destroy() as well as legacy scene_leave events.
+		registerEventHandler("detached_item", this, std::bind(&GUIController::onWidgetDetached, this, std::placeholders::_1, std::placeholders::_2));
+		registerEventHandler("scene_leave", this, std::bind(&GUIController::onWidgetDetached, this, std::placeholders::_1, std::placeholders::_2));
 		registerEventHandler("gui_redraw", this, std::bind(&GUIController::onGuiUpdate, this, std::placeholders::_1, std::placeholders::_2));
 		registerEventHandler("need_resize", this, [&](Event* ev, Unit* u)->bool {
 			m_need_resize = true; return false; 
@@ -159,6 +148,45 @@ namespace rhea
 		registerEventHandler("show", this, std::bind(&GUIController::onShowWidget, this, std::placeholders::_1, std::placeholders::_2));
 		registerEventHandler("hide", this, std::bind(&GUIController::onHideWidget, this, std::placeholders::_1, std::placeholders::_2));
 	}
+
+																																													bool GUIController::onWidgetDetached(Event* ev, Unit*)
+					{
+																																auto* leaving = ev->getTarget();
+																		if (!leaving)
+																						return false;
+
+																																																															// The subtree still exists. Compare addresses without trying to validate
+																																																					// or choose a replacement focus while it is being removed.
+																																																							leaving->traverse([this](std::string&, Component* c) -> bool {
+																											if (c == m_target) {
+																																																																// A normal focus_lost callback can commit edits and rebuild the
+																																																																// inspector again. Do not dispatch callbacks during detachment.
+																																																														m_target->setWidgetState(Widget::WidgetState::kFocus, false);
+																															m_target = nullptr;
+													}
+																											if (c == m_captured)
+																																m_captured = nullptr;
+																											if (c == m_pressed)
+																															m_pressed = nullptr;
+																															if (c == m_drag_widget) {
+																																		m_drag_widget = nullptr;
+																															m_dragging = false;
+													}
+																													if (c == m_top_widget)
+																																		m_top_widget = nullptr;
+																																										if (c == m_previous_focus_before_scope)
+																																														m_previous_focus_before_scope = nullptr;
+																																			if (c == m_focus_scope_root) {
+																																						m_focus_scope_root = nullptr;
+																																														m_previous_focus_before_scope = nullptr;
+													}
+																					return true;
+											});
+
+																																																																// The next layout/input pass can choose a widget from the remaining tree.
+																							invalidateLayout();
+																		return false;
+					}
 
 	bool GUIController::onViewportSize(Event* ev, Unit* unit)
 	{
@@ -239,8 +267,8 @@ namespace rhea
 			int mx = e->getEvent().x;
 			int my = e->getEvent().y;
 
-			if (mx != m_mx || my != m_my) {
-				// mouse really moved - call mouse move
+			if (mx != m_mx || my != m_my || !m_captured) {
+				// Mouse moved, or its previous capture was detached.
 
 				// update mouse position
 				m_mx = mx;
@@ -421,7 +449,7 @@ namespace rhea
 		}
 		else {
 			// If focus was in dialog validate anew
-			if (m_target && (m_target == dialog || dialog->isAncestor(m_target))) {
+			if (m_target && (m_target == dialog || m_target->isAncestor(dialog))) {
 				validateFocus();
 			}
 		}
@@ -483,7 +511,8 @@ namespace rhea
 			//LOG(LOG_DEBUG) << "Focus lost: " << old->getPath();
 		}
 
-		if (w) {
+		// Losing focus can synchronously rebuild the GUI and remove w.
+		if (w && m_target == w) {
 			Event focus("focus", w);
 			w->sendEvent("focus", &focus);
 			//LOG(LOG_DEBUG) << "Focus gained: " << w->getPath();
@@ -725,9 +754,7 @@ namespace rhea
 		
 		// loose focus if focus is on child
 		if (m_target && hidden_widget && (hidden_widget == m_target || m_target->isAncestor(hidden_widget))) {
-			Event focus_lost("focus_lost", m_target);
-			m_target->bubbleEvent("focus_lost", &focus_lost);
-			m_target = nullptr;
+			clearFocus();
 		}
 		if (m_captured && hidden_widget && (hidden_widget == m_captured || m_captured->isAncestor(hidden_widget))) {
 			m_captured = nullptr;

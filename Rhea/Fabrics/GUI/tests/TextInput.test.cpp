@@ -2,6 +2,7 @@
 #include <Rhea/Application.h>
 #include <Rhea/EventInput.h>
 #include <Rhea/GUI/TextInput.h>
+#include <Rhea/GUI/GUIController.h>
 
 std::vector<std::unique_ptr<rhea::IFabric>> createFabrics() { return {}; }
 
@@ -148,5 +149,75 @@ namespace
         input.type("\b\r\n\t");
         EXPECT_EQ(input.getText(), "keep");
         EXPECT_EQ(input.getSelectedText(), "keep");
+    }
+}
+
+namespace
+{
+    // Exercise the detachment/focus transitions without a window or renderer.
+    class FocusableWidget : public rhea::Widget
+    {
+    public:
+        explicit FocusableWidget(const std::string& name)
+            : Widget(name, Widget::staticType()->getName()) {}
+        bool isFocusable() const override { return true; }
+    };
+
+    class TestGUIController : public rhea::GUIController
+    {
+    public:
+        TestGUIController() : GUIController("gui", GUIController::staticType()->getName())
+        {
+            registerEventHandler("detached_item", this, [this](rhea::Event* e, rhea::Unit* u) {
+                return onWidgetDetached(e, u);
+            });
+        }
+
+        void simulateCapture(rhea::Widget* w)
+        {
+            m_captured = m_pressed = m_drag_widget = w;
+            m_dragging = true;
+        }
+
+        bool hasCapture() const
+        {
+            return m_captured || m_pressed || m_drag_widget || m_dragging;
+        }
+    };
+
+    TEST(GUIFocus, RemovingFocusedSubtreeClearsInputReferences)
+    {
+        TestGUIController gui;
+        auto* group = new FocusableWidget("group");
+        auto* input = new FocusableWidget("input");
+        auto* remaining = new FocusableWidget("remaining");
+        ASSERT_TRUE(gui.addChild(group));
+        ASSERT_TRUE(group->addChild(input));
+        ASSERT_TRUE(gui.addChild(remaining));
+
+        ASSERT_TRUE(gui.setFocus(input));
+        gui.simulateCapture(input);
+        group->destroy();
+
+        EXPECT_EQ(gui.getFocusedWidget(), nullptr);
+        EXPECT_FALSE(gui.hasCapture());
+        EXPECT_TRUE(gui.setFocus(remaining));
+        EXPECT_EQ(gui.getFocusedWidget(), remaining);
+    }
+
+    TEST(GUIFocus, FocusLostCanRemoveNewTarget)
+    {
+        TestGUIController gui;
+        auto* old = new FocusableWidget("old");
+        auto* next = new FocusableWidget("next");
+        ASSERT_TRUE(gui.addChild(old));
+        ASSERT_TRUE(gui.addChild(next));
+        old->registerEventHandler("focus_lost", &gui, [next](rhea::Event*, rhea::Unit*) {
+            next->destroy();
+            return false;
+        });
+        ASSERT_TRUE(gui.setFocus(old));
+        gui.setFocus(next);
+        EXPECT_EQ(gui.getFocusedWidget(), nullptr);
     }
 }

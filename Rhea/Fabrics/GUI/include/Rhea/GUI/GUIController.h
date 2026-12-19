@@ -117,6 +117,9 @@ namespace rhea
 		// widget added to gui
 		bool onSceneEnter(Event* ev, Unit* unit);
 
+		// A subtree is being removed; forget input references before it is deleted.
+		bool onWidgetDetached(Event* ev, Unit* unit);
+
 		// redraw requested
 		bool onGuiUpdate(Event* ev, Unit* unit);
 

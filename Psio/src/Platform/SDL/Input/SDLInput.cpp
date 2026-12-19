@@ -73,6 +73,7 @@ namespace psio
             }
             case SDL_EVENT_MOUSE_MOTION:
             {
+                const SDL_Keymod mods = SDL_GetModState();
                 addEvent(BuildMouseEvent(
                     InputEventId::MOUSE_MOVE,
                     evt.motion.x,
@@ -80,15 +81,16 @@ namespace psio
                     (evt.motion.state & SDL_BUTTON_LMASK) != 0,
                     (evt.motion.state & SDL_BUTTON_RMASK) != 0,
                     (evt.motion.state & SDL_BUTTON_MMASK) != 0,
-                    false,
-                    false,
-                    false));
+                    (mods & SDL_KMOD_SHIFT) != 0,
+                    (mods & SDL_KMOD_ALT) != 0,
+                    (mods & SDL_KMOD_CTRL) != 0));
                 break;
             }
             case SDL_EVENT_MOUSE_BUTTON_DOWN:
             case SDL_EVENT_MOUSE_BUTTON_UP:
             {
                 const bool pressed = evt.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+                const SDL_Keymod mods = SDL_GetModState();
 
                 const auto id = !pressed
                     ? InputEventId::MOUSE_BTN_RELEASED
@@ -103,9 +105,9 @@ namespace psio
                     evt.button.button == SDL_BUTTON_LEFT,
                     evt.button.button == SDL_BUTTON_RIGHT,
                     evt.button.button == SDL_BUTTON_MIDDLE,
-                    false,
-                    false,
-					false));
+                    (mods & SDL_KMOD_SHIFT) != 0,
+                    (mods & SDL_KMOD_ALT) != 0,
+                    (mods & SDL_KMOD_CTRL) != 0));
                 break;
             }
             case SDL_EVENT_MOUSE_WHEEL:

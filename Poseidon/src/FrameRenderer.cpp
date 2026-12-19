@@ -85,6 +85,17 @@ namespace poseidon
 		if (!target)
 			return false;
 
+		// Producers must finish before on-screen materials sample their output.
+		for (const auto& vp : window->getViewports()) {
+			if (!vp || !vp->isOffscreen() || !vp->isEnabled()) continue;
+			// A color attachment may still be bound for sampling from last frame.
+			for (int slot = 0; slot < 16; ++slot) m_renderer->setTexture(nullptr, slot);
+			auto* offscreen = vp->getRenderTarget();
+			offscreen->setActive();
+			offscreen->clearPass();
+			if (!renderViewport(vp.get(), offscreen, world)) return false;
+		}
+
 		// set render target as active
 		target->setActive();
 		// clear with background color
@@ -93,7 +104,7 @@ namespace poseidon
 		// iterate over all viewports and execute the phases per viewport
 		for (const auto& vp_ptr : window->getViewports()) {
 			Viewport* viewport = vp_ptr.get();
-			if (!viewport)
+			if (!viewport || viewport->isOffscreen() || !viewport->isEnabled())
 				continue;
 			if (!renderViewport(viewport, target, world))
 				return false;
@@ -128,7 +139,8 @@ namespace poseidon
 
 	bool FrameRenderer::renderContext(RenderContext* context, hippios::RenderTarget* target, RenderWorld* world)
 	{
-		target->setViewport(context->getSize());		
+		// renderViewport has already set the target rectangle. Context sizes
+		// describe projection dimensions, not a second window-relative origin.
 		m_renderer->setScissor(0, 0, 0, 0);
 		m_clip_enabled = false;
 		m_scissor_rect = {};
@@ -138,6 +150,13 @@ namespace poseidon
 		context->cullObjects(m_rend_queue, world);
 
 		// render pass
+		const auto output_texture = target->getColorTexture();
+		auto bindTexture = [&](Texture* texture, int slot) {
+			auto* source = texture ? texture->get_texture() : nullptr;
+			// Sampling the active color attachment is undefined (GL) or
+			// automatically rejected (D3D11).
+			m_renderer->setTexture(source == output_texture.get() ? nullptr : source, slot);
+		};
 		
 		// resolve camera from context
 		Camera* camera = nullptr;
@@ -351,7 +370,7 @@ namespace poseidon
 			std::vector<poseidon::Texture*> texs = m_current_material->getTextures();
 			if (texs.size()) {
 				for (int i = 0; i < texs.size(); i++) {
-					m_renderer->setTexture(texs[i] ? texs[i]->get_texture() : nullptr, i);
+					bindTexture(texs[i], i);
 				}
 			} else {
 				// if no textures, unbind any previously bound textures
@@ -364,14 +383,14 @@ namespace poseidon
 			const int environment_slot = mat->getShader()->getEnvironmentSlot();
 			if (environment_slot >= 0) {
 				auto* environment = context->getEnvironmentMap();
-				m_renderer->setTexture(environment ? environment->get_texture() : nullptr, environment_slot);
+				bindTexture(environment, environment_slot);
 			}
 
 			// set BRDF LUT
 			const int brdf_lut_slot = mat->getShader()->getBrdfLutSlot();
 			if (brdf_lut_slot >= 0) {
 				auto* brdf_lut = mat->getShader()->getBrdfLut();
-				m_renderer->setTexture(brdf_lut ? brdf_lut->get_texture() : nullptr, brdf_lut_slot);
+				bindTexture(brdf_lut, brdf_lut_slot);
 			}
 
 			// get scissor information for renderable and set scissor rect if needed

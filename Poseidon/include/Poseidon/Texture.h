@@ -26,7 +26,7 @@ namespace poseidon
 	{
 	protected:
 		hippios::Renderer* m_renderer = 0;
-		std::unique_ptr<hippios::Texture> m_hw_texture;
+		std::shared_ptr<hippios::Texture> m_hw_texture;
 		virtual void createTexture();
 		ColorSpace m_color_space = ColorSpace::Linear;
 	public:
@@ -46,6 +46,14 @@ namespace poseidon
 		virtual bool load(int mip, int index, Texture* tex);
 
 		hippios::Texture* get_texture() { return m_hw_texture.get(); };
+		// Wrap an existing GPU color attachment without uploading pixels.
+		void setRenderTargetTexture(std::shared_ptr<hippios::Texture> texture)
+		{
+			m_hw_texture = std::move(texture);
+			m_width = m_hw_texture ? m_hw_texture->getDesc().width : 0;
+			m_height = m_hw_texture ? m_hw_texture->getDesc().height : 0;
+			m_channels = 4;
+		}
 		virtual void setNumImages(int num_images) {}
 		virtual void setNumMipLevels(int num_mip_levels) {}
 

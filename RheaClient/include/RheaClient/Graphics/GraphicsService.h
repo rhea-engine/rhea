@@ -22,6 +22,8 @@ namespace poseidon
 {
 	class Core;
 	class RenderContext;
+	class Viewport;
+	class Texture;
 }
 
 namespace rhea
@@ -62,6 +64,8 @@ namespace rhea::client {
 
 		// set the camera in a certain layer
 		bool setCamera(const std::string& wind_id, const std::string& vp_id, const std::string& layer_id, rhea::Camera* camera) override;
+		bool resizeOffscreenView(const std::string& wind_id, const std::string& vp_id, int width, int height);
+		poseidon::Texture* getViewTexture(const std::string& wind_id, const std::string& vp_id);
 
 		// get the engine
 		poseidon::Core* getEngine() { return m_core.get(); }
@@ -119,7 +123,10 @@ namespace rhea::client {
 		std::unordered_map<simpleparser::Type*, std::unique_ptr<GraphicsManager>> m_managers;
 
 		poseidon::Viewport* getViewport(const std::string& wind_id, const std::string& vp_id);
-		void updateContextLighting(std::string& context_name);
+		poseidon::Viewport* getSceneViewport(rhea::Scene* scene);
+		poseidon::Viewport* getContextViewport(poseidon::RenderContext* context);
+		void updateContextLighting(poseidon::Viewport* viewport, const std::string& context_name);
+		void updateViewSize(poseidon::Viewport* viewport);
 
 		template<typename T>
 		void addManager(std::unique_ptr<GraphicsManager> mgr) {

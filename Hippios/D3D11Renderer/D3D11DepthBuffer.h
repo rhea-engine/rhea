@@ -22,8 +22,8 @@ namespace hippios
 		ID3D11DepthStencilView* get_view() { return m_depth_stencil_view; };
 	protected:
 		ID3D11Device* m_device;
-		ID3D11DepthStencilView* m_depth_stencil_view;
-		ID3D11Texture2D* m_depth_stencil_buffer;
+		ID3D11DepthStencilView* m_depth_stencil_view = nullptr;
+		ID3D11Texture2D* m_depth_stencil_buffer = nullptr;
 	};
 }
 

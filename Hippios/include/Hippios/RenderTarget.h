@@ -9,11 +9,13 @@
 #define HIPPIOS_RENDERTARGET_H
 
 #include "BaseTypes.h"
+#include <memory>
 
 namespace hippios
 {
 	class Renderer;
 	class SwapChain;
+	class Texture;
 
 	enum class RenderTargetType
 	{
@@ -45,6 +47,8 @@ namespace hippios
 		virtual void setActive() = 0;
 		virtual void clearPass() = 0;
 		virtual void setViewport(ViewportDesc* desc) = 0;
+		// Sampleable color attachment for offscreen targets (null for swapchains).
+		virtual std::shared_ptr<Texture> getColorTexture() const { return {}; }
 	};
 }
 

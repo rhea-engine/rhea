@@ -11,12 +11,13 @@
 #include <memory>
 #include <vector>
 #include <string>
+#include <Hippios/RenderTarget.h>
 
 namespace poseidon
 {
 	class Window;
 	class RenderContext;
-	class RenderTarget;
+	class Texture;
 
 	/// <summary>
 	/// Viewport is one render target, where the rendering occurs (backbuffers etc.)
@@ -50,6 +51,16 @@ namespace poseidon
 		virtual void onResize(int width, int height);		
 
 		void setRect(int x, int y, int width, int height);
+		// Offscreen views render before the window's on-screen views.
+		bool enableOffscreen(int width, int height);
+		bool resizeOffscreen(int width, int height);
+		bool isOffscreen() const { return m_target != nullptr; }
+		hippios::RenderTarget* getRenderTarget() const { return m_target.get(); }
+		// Stable wrapper across resizes; valid for the viewport's lifetime.
+		Texture* getColorTexture() const { return m_color_texture.get(); }
+		bool isColorTextureYFlipped() const;
+		void setEnabled(bool enabled) { m_enabled = enabled; }
+		bool isEnabled() const { return m_enabled; }
 
 		// get position of viewport
 		int getX() { return m_x; }
@@ -63,7 +74,10 @@ namespace poseidon
 		
 	protected:
 		std::string m_name;
-		Window* m_window; // the window this viewport is associated with
+		Window* m_window = nullptr; // the window this viewport is associated with
+		std::unique_ptr<hippios::RenderTarget> m_target;
+		std::unique_ptr<Texture> m_color_texture;
+		bool m_enabled = true;
 
 		int m_x;
 		int m_y;

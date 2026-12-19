@@ -129,21 +129,17 @@ namespace rhea::client {
 		}
 
 		poseidon::RenderContext* context = nullptr;
-
-		std::string own_context = item->getValueString("rendercontext", "");
-
-		if (!own_context.empty()) {
-			context = m_main_window->getDefaultViewport()->getRenderContext(own_context);
+		auto* viewport = getSceneViewport(scene);
+		if (auto* parent = doCast<rhea::Item>(item->getParent())) {
+			if (auto* rc = parent->getComponent<RenderComponent>()) context = rc->ctx;
+			else if (auto* gc = parent->getComponent<GraphicsComponent>()) context = gc->ctx;
+			if (context) viewport = getContextViewport(context);
 		}
-		else if (auto* parent_item = doCast<rhea::Item>(item->getParent())) {
-			if (auto* parent_rc = parent_item->getComponent<RenderComponent>()) {
-				context = parent_rc->ctx;
-			}
-		}
-		else if (scene) {
-			std::string scene_context = scene->getValueString("rendercontext", "default");
-			context = m_main_window->getDefaultViewport()->getRenderContext(scene_context);
-		}
+		const auto own_context = item->getValueString("rendercontext", "");
+		if (viewport && !own_context.empty())
+			context = viewport->getRenderContext(own_context);
+		else if (!context && viewport && scene)
+			context = viewport->getRenderContext(scene->getValueString("rendercontext", "default"));
 
 		if (!context) {
 			LOG(LOG_ERROR) << "No render context for item " << item->getPath();
@@ -175,7 +171,8 @@ namespace rhea::client {
 						LOG(LOG_ERROR) << "GraphicsService::showScene: main window not initialized";
 						return false;
 					}
-					poseidon::RenderContext* render_context = m_main_window->getDefaultViewport()->getRenderContext(render_context_name);
+					auto* viewport = getSceneViewport(scene);
+					poseidon::RenderContext* render_context = viewport ? viewport->getRenderContext(render_context_name) : nullptr;
 					if (!render_context) {
 						LOG(LOG_ERROR) << "GraphicsService::showScene: render context '" << render_context_name << "' not found";
 						return false;
@@ -185,7 +182,7 @@ namespace rhea::client {
 					poseidon::RenderContext* target_ctx = render_context;
 
 					if (!item_ctx_name.empty()) {
-						target_ctx = m_main_window->getDefaultViewport()->getRenderContext(item_ctx_name);
+						target_ctx = viewport->getRenderContext(item_ctx_name);
 						if (!target_ctx) {
 							LOG(LOG_ERROR) << "GraphicsService::showScene: render context '"
 								<< item_ctx_name << "' not found for item '"
@@ -343,6 +340,14 @@ namespace rhea::client {
 					}
 					else {
 						viewport = win->createViewport(vp.name, vp.x, vp.y, vp.width, vp.height);
+					}
+					if (vp.offscreen && vp.name == "default") {
+						LOG(LOG_ERROR) << "The default view must remain an on-screen view.";
+					}
+					else if (vp.offscreen && !viewport->enableOffscreen(vp.width, vp.height)) {
+						LOG(LOG_ERROR) << "Cannot create offscreen view: " << vp.name;
+						viewport->setEnabled(false);
+						continue;
 					}
 					for (auto& layer : vp.layers) {
 						// create context for viewport if not exists
@@ -586,6 +591,56 @@ namespace rhea::client {
 		m_scenes.erase(std::remove(m_scenes.begin(), m_scenes.end(), scene), m_scenes.end());
 	}
 
+	poseidon::Viewport* GraphicsService::getSceneViewport(rhea::Scene* scene)
+	{
+		return m_main_window ? m_main_window->getViewport(scene ? scene->getValueString("renderview", "default") : "default") : nullptr;
+	}
+
+	poseidon::Viewport* GraphicsService::getContextViewport(poseidon::RenderContext* context)
+	{
+		if (m_main_window && context)
+			for (auto& view : m_main_window->getViewports())
+				for (auto& layer : view->getRenderContextList())
+					if (layer.get() == context) return view.get();
+		return nullptr;
+	}
+
+	poseidon::Texture* GraphicsService::getViewTexture(const std::string& wind_id, const std::string& vp_id)
+	{
+		auto* viewport = getViewport(wind_id, vp_id);
+		return viewport ? viewport->getColorTexture() : nullptr;
+	}
+
+	bool GraphicsService::resizeOffscreenView(const std::string& wind_id, const std::string& vp_id, int width, int height)
+	{
+		auto* viewport = getViewport(wind_id, vp_id);
+		if (!viewport || !viewport->resizeOffscreen(width, height)) return false;
+		updateViewSize(viewport);
+		return true;
+	}
+
+	void GraphicsService::updateViewSize(poseidon::Viewport* viewport)
+	{
+		const int width = viewport->getWidth(), height = viewport->getHeight();
+		for (auto& layer : viewport->getRenderContextList()) {
+			auto* context = layer.get();
+			context->setSize(float(width), float(height));
+			auto* manager = static_cast<GraphicsCameraManager*>(getManager<rhea::Camera>());
+			if (manager && context->getCameraHandle() != poseidon::InvalidCamera)
+				manager->syncCameraProjection(getEngine(), context->getCameraHandle(), nullptr, float(width), float(height));
+			auto it = m_context_items.find(context);
+			if (it == m_context_items.end()) continue;
+			const auto snapshot = it->second;
+			for (auto* item : snapshot) {
+				auto current = m_context_items.find(context);
+				if (current == m_context_items.end() ||
+					std::find(current->second.begin(), current->second.end(), item) == current->second.end()) continue;
+				rhea::SizeEvent event(item, width, height);
+				item->sendEvent("size", &event);
+			}
+		}
+	}
+
 	void GraphicsService::showScene(rhea::Scene* scene)
 	{
 		if (!scene) {
@@ -604,13 +659,14 @@ namespace rhea::client {
 			LOG(LOG_ERROR) << "GraphicsService::showScene: main window not initialized";
 			return;
 		}
-		poseidon::RenderContext* render_context = m_main_window->getDefaultViewport()->getRenderContext(render_context_name);
+		auto* viewport = getSceneViewport(scene);
+		poseidon::RenderContext* render_context = viewport ? viewport->getRenderContext(render_context_name) : nullptr;
 		if (!render_context) {
 			LOG(LOG_ERROR) << "GraphicsService::showScene: render context '" << render_context_name << "' not found";
 			return;
 		}
 		
-		updateContextLighting(render_context_name);
+		updateContextLighting(viewport, render_context_name);
 
 		// Add all scene items to the render context
 		scene->children([&](std::string& name, rhea::Component* c)->bool {
@@ -625,9 +681,9 @@ namespace rhea::client {
 			}, true); // add ordered
 	}
 
-	void GraphicsService::updateContextLighting(std::string& context_name)
+	void GraphicsService::updateContextLighting(poseidon::Viewport* viewport, const std::string& context_name)
 	{
-		poseidon::RenderContext* render_context = m_main_window->getDefaultViewport()->getRenderContext(context_name);
+		poseidon::RenderContext* render_context = viewport ? viewport->getRenderContext(context_name) : nullptr;
 		if (!render_context) {
 			LOG(LOG_ERROR) << "GraphicsService::showScene: render context '" << context_name << "' not found";
 			return;
@@ -647,7 +703,7 @@ namespace rhea::client {
 			if (!scene->isShown())
 				continue;
 			std::string scene_context_name = scene->getValueString("rendercontext", "default");
-			if (scene_context_name == context_name) {
+			if (getSceneViewport(scene) == viewport && scene_context_name == context_name) {
 				// Update lighting for this scene
 				if (scene_mgr && scene_mgr->updateLighting(m_core.get(), scene, render_context))				
 				break; // only update the first matching scene
@@ -668,7 +724,8 @@ namespace rhea::client {
 		poseidon::RenderContext* target_ctx = render_context;
 
 		if (!item_ctx_name.empty()) {
-			target_ctx = m_main_window->getDefaultViewport()->getRenderContext(item_ctx_name);
+			auto* viewport = getContextViewport(render_context);
+			target_ctx = viewport ? viewport->getRenderContext(item_ctx_name) : nullptr;
 			if (!target_ctx) {
 				LOG(LOG_ERROR) << "GraphicsService::registerItemToContextRecursive: render context '"
 					<< item_ctx_name << "' not found for item '"
@@ -705,7 +762,7 @@ namespace rhea::client {
 				unregisterItemFromContext(item, rc->ctx);
 			}
 		}
-		updateContextLighting(render_context_name);
+		updateContextLighting(getSceneViewport(scene), render_context_name);
 	}
 
 	bool GraphicsService::onInput(rhea::Event* ev, rhea::Unit* unit)
@@ -748,39 +805,9 @@ namespace rhea::client {
 					// TODO handle special render targets that are not bound to this window
 					window->onResize(viewport_width, viewport_height);
 
-					// iterate over all viewports and find those bound to this window, then update their contexts and cameras
-					for (auto& vp : window->getViewports()) {
-						// iterate over contexts and their cameras and set new values
-						float aspect_ratio = (float)viewport_width / (float)viewport_height;
-						for (const auto& contextPtr : vp->getRenderContextList()) {
-							poseidon::RenderContext* context = contextPtr.get();
-							context->setSize((float)viewport_width, (float)viewport_height);
-							auto* gfxCamMgr = static_cast<rhea::client::GraphicsCameraManager*>(getManager<rhea::Camera>());
-							if (gfxCamMgr && context->getCameraHandle() != poseidon::InvalidCamera) {
-								gfxCamMgr->syncCameraProjection(getEngine(), context->getCameraHandle(), nullptr, (float)viewport_width, (float)viewport_height);
-							}
-							// send resize event to all items of this context - they may need to update render targets or similar
-							auto it = m_context_items.find(context);
-							if (it != m_context_items.end()) {
-								const std::vector<rhea::Item*> snapshot = it->second;
-								for (auto& item : snapshot) {
-									auto current_it = m_context_items.find(context);
-									if (current_it == m_context_items.end())
-										break;
+					for (auto& vp : window->getViewports())
+						if (!vp->isOffscreen()) updateViewSize(vp.get());
 
-									const auto& current_items = current_it->second;
-									if (std::find(
-										current_items.begin(),
-										current_items.end(),
-										item) == current_items.end()) {
-										continue;
-									}
-									rhea::SizeEvent size_ev(item, viewport_width, viewport_height);
-									item->sendEvent("size", &size_ev);
-								}
-							}
-						}
-					}
 					sendEvent("resize", nullptr);
 				}
 
@@ -898,6 +925,9 @@ namespace rhea::client {
 			// scene's render context.
 			if (doCast<rhea::Camera>(item) && rc->hasCamera()) {
 				context->setCameraHandle(rc->camera);
+				auto* manager = static_cast<GraphicsCameraManager*>(getManager<rhea::Camera>());
+				const auto* size = context->getSize();
+				if (manager) manager->syncCameraProjection(getEngine(), rc->camera, doCast<rhea::Camera>(item), size->w, size->h);
 			}
 			//LOG(LOG_DEBUG) << "Registered item '" << item->getPath() << "' to render context '" << context->getName() << "', rc-node id: " << rc->gfx_node_id << ", rendernode id: " << render_node_id << ", parent id: " << parent_id;
 		}
@@ -948,6 +978,8 @@ namespace rhea::client {
 					context->unregisterOrderNode(node_id);
 				}
 
+				if (rc->hasCamera() && context->getCameraHandle() == rc->camera)
+					context->setCameraHandle(poseidon::InvalidCamera);
 				rc->ctx = nullptr;			
 		}
 		else {

@@ -68,7 +68,11 @@ set_target_properties(Poseidon_Sample_03_TexturedCube PROPERTIES
     FOLDER "Samples/Poseidon"
 )
 
-foreach(sample_target IN ITEMS Poseidon_Sample_01_Triangle Poseidon_Sample_02_Cube Poseidon_Sample_03_TexturedCube)
+add_executable(Poseidon_Sample_04_RenderTexture 04_RenderTexture/RenderTexture.cpp)
+target_link_libraries(Poseidon_Sample_04_RenderTexture PRIVATE PoseidonSampleBase)
+set_target_properties(Poseidon_Sample_04_RenderTexture PROPERTIES FOLDER "Samples/Poseidon")
+
+foreach(sample_target IN ITEMS Poseidon_Sample_01_Triangle Poseidon_Sample_02_Cube Poseidon_Sample_03_TexturedCube Poseidon_Sample_04_RenderTexture)
     add_custom_command(TARGET ${sample_target} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory
             "${CMAKE_CURRENT_SOURCE_DIR}/assets"

@@ -7,13 +7,14 @@
 
 #include "GLRenderTarget.h"
 #include "GLRenderer.h"
+#include "GLTexture.h"
+#include <utility>
 #include <cstdio>
 
 namespace hippios
 {
 	GLRenderTarget::GLRenderTarget() :
 		m_framebuffer(0),
-		m_color_texture(0),
 		m_is_default(true)
 	{
 	}
@@ -25,7 +26,9 @@ namespace hippios
 
 	bool GLRenderTarget::create(Renderer* renderer, const RenderTargetDesc& desc)
 	{
+		if (!renderer || desc.width <= 0 || desc.height <= 0) return false;
 		m_renderer = renderer;
+		m_desc = desc;
 		m_width = desc.width;
 		m_height = desc.height;
 
@@ -45,19 +48,21 @@ namespace hippios
 			m_is_default = false;
 			m_swap_chain = nullptr;
 
+			GLint previous_draw = 0, previous_read = 0;
+			glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previous_draw);
+			glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previous_read);
 			glGenFramebuffers(1, &m_framebuffer);
 			glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);
 
-			// Create color texture
-			glGenTextures(1, &m_color_texture);
-			glBindTexture(GL_TEXTURE_2D, m_color_texture);
-			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8,
-				desc.width, desc.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
-				GL_TEXTURE_2D, m_color_texture, 0);
+			TextureDesc texture_desc{};
+			texture_desc.type = TextureDesc::TextureType::TEXTURE_2D;
+			texture_desc.width = desc.width;
+			texture_desc.height = desc.height;
+			texture_desc.depth = texture_desc.array_size = 1;
+			texture_desc.render_target = true;
+			auto texture = std::make_shared<GLTexture>(texture_desc);
+			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture->get(), 0);
+			m_color_texture = std::move(texture);
 
 			// Create depth renderbuffer only for offscreen FBOs
 			if (desc.depth_bits > 0)
@@ -73,11 +78,13 @@ namespace hippios
 			GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
 			if (status != GL_FRAMEBUFFER_COMPLETE) {
 				printf("GLRenderTarget: Framebuffer incomplete: 0x%X\n", status);
-				glBindFramebuffer(GL_FRAMEBUFFER, 0);
+				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, previous_draw);
+				glBindFramebuffer(GL_READ_FRAMEBUFFER, previous_read);
 				return false;
 			}
 
-			glBindFramebuffer(GL_FRAMEBUFFER, 0);
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, previous_draw);
+				glBindFramebuffer(GL_READ_FRAMEBUFFER, previous_read);
 		}
 
 		return true;
@@ -85,36 +92,21 @@ namespace hippios
 
 	bool GLRenderTarget::resize(int width, int height)
 	{
-		if (m_width == width && m_height == height)
-			return true;
-
+		if (width <= 0 || height <= 0) return false;
+		if (m_width == width && m_height == height) return true;
+		if (!m_is_default) {
+			auto desc = m_desc;
+			desc.width = width;
+			desc.height = height;
+			GLRenderTarget replacement;
+			if (!replacement.create(m_renderer, desc)) return false;
+			std::swap(m_framebuffer, replacement.m_framebuffer);
+			std::swap(m_color_texture, replacement.m_color_texture);
+			std::swap(m_depth_buffer, replacement.m_depth_buffer);
+			m_desc = desc;
+		}
 		m_width = width;
 		m_height = height;
-
-		if (m_is_default)
-		{
-			// Default framebuffer resizes automatically with the window.
-			// Nothing to do here.
-			return true;
-		}
-
-		// Resize offscreen color texture
-		if (m_color_texture) {
-			glBindTexture(GL_TEXTURE_2D, m_color_texture);
-			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8,
-				width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-			glBindTexture(GL_TEXTURE_2D, 0);
-		}
-
-		// Recreate depth buffer with new dimensions
-		if (m_depth_buffer) {
-			m_depth_buffer = std::make_unique<GLDepthBuffer>(24, width, height);
-			glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);
-			glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
-				GL_RENDERBUFFER, m_depth_buffer->getRenderbuffer());
-			glBindFramebuffer(GL_FRAMEBUFFER, 0);
-		}
-
 		return true;
 	}
 
@@ -124,10 +116,7 @@ namespace hippios
 			glDeleteFramebuffers(1, &m_framebuffer);
 			m_framebuffer = 0;
 		}
-		if (m_color_texture) {
-			glDeleteTextures(1, &m_color_texture);
-			m_color_texture = 0;
-		}
+		m_color_texture.reset();
 		m_depth_buffer.reset();
 	}
 
@@ -161,7 +150,7 @@ namespace hippios
 		// will NOT be cleared, causing stale depth values and z-fighting.
 		glDepthMask(GL_TRUE);
 
-		glClearColor(0.0f, 0.0f, 0.5f, 0.0f);
+		glClearColor(0.0f, 0.0f, 0.5f, m_is_default ? 0.0f : 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 		// Preserve state expected by the pipeline-state cache.
 		glDepthMask(depth_mask);

@@ -32,7 +32,7 @@ namespace hippios
 		desc.SampleDesc.Quality = 0;
 		desc.Usage = D3D11_USAGE_DEFAULT;
 		desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-		if (tex_desc.generate_mipmaps)
+		if (tex_desc.generate_mipmaps || tex_desc.render_target)
 			desc.BindFlags |= D3D11_BIND_RENDER_TARGET;
 		desc.CPUAccessFlags = 0;
 

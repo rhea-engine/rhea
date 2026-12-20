@@ -21,7 +21,7 @@ namespace rhea::client
         static WindowRegistryService* m_window_service;
 
     protected:
-        static Key translateKey(uint32_t code);
+        static Key translateKey(psio::Key code);
         static MouseButton translateMouseButton(const psio::MouseInputEvent& e);
     };
 }

@@ -11,6 +11,7 @@
 #include <Psio/Input/Keyboard.h>
 #include <Psio/Input/InputEvent.h>
 #include "../Win32Backend.h"
+#include "../Input/Win32KeyTranslation.h"
 
 #include <D2d1.h>
 #include <comutil.h>
@@ -67,21 +68,27 @@ namespace psio
 
 		case WM_KEYDOWN:
 		case WM_KEYUP:
+		case WM_SYSKEYDOWN:
+		case WM_SYSKEYUP:
 		{
 			const bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
 			const bool alt = (GetKeyState(VK_MENU) & 0x8000) != 0;
 			const bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
 
 			const uint32_t scancode = (lParam >> 16) & 0xFF;
-			const auto id = (uMsg == WM_KEYDOWN)
+			const bool extended = (lParam & (1u << 24)) != 0;
+
+			const Key key = TranslateWin32Keycode(static_cast<uint32_t>(wParam), extended);
+			const Key physical_key = TranslateWin32Scancode(scancode, extended);
+
+			const auto id = (uMsg == WM_KEYDOWN || uMsg == WM_SYSKEYDOWN)
 				? psio::InputEventId::KEY_PRESSED
 				: psio::InputEventId::KEY_RELEASED;
 
 			evt = BuildKeyEvent(
 				id,
-				static_cast<uint32_t>(hwKey((int)wParam)),
-				scancode,
-				0,
+				key,
+				physical_key,
 				shift,
 				alt,
 				ctrl);

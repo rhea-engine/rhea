@@ -19,9 +19,8 @@ namespace psio
 
     std::shared_ptr<KeyInputEvent> BuildKeyEvent(
         InputEventId id,
-        uint32_t keycode,
-        uint32_t physicalKeycode,
-        uint8_t unicode,
+        Key key,
+        Key physical_key,
         bool shift,
         bool alt,
         bool ctrl);

@@ -72,33 +72,32 @@ namespace psio
 		if (e->m_id == InputEventId::KEY_RELEASED)
 		{
 			// no modifiers check
-			if (m_keycode)
-				return e->m_keycode == m_keycode;
+			if (m_key)
+				return e->m_key == m_key;
 			else
-				return e->m_physical_keycode == m_physical_keycode;
+				return e->m_physical_key == m_physical_key;
 		}
 		else {
-			if (m_keycode)
-				return e->m_keycode == m_keycode && e->m_alt == m_alt && e->m_shift == m_shift && e->m_ctrl == m_ctrl;
+			if (m_key)
+				return e->m_key == m_key && e->m_alt == m_alt && e->m_shift == m_shift && e->m_ctrl == m_ctrl;
 			else
-				return e->m_physical_keycode == m_physical_keycode && e->m_alt == m_alt && e->m_shift == m_shift && e->m_ctrl == m_ctrl;
+				return e->m_physical_key == m_physical_key && e->m_alt == m_alt && e->m_shift == m_shift && e->m_ctrl == m_ctrl;
 		}
 	}
 
 	void KeyInputEvent::updateHash(int raw)
 	{
-		if (m_keycode)
-			raw |= static_cast<int>(m_keycode << 16);
+		if (m_key)
+			raw |= static_cast<int>(m_key << 16);
 		else
-			raw |= static_cast<int>(m_physical_keycode << 16);
+			raw |= static_cast<int>(m_physical_key << 16);
 		InputEvent::updateHash(raw);
 	}
 	
-	void KeyInputEvent::set(uint32_t keycode, uint32_t physical_keycode, uint8_t unicode)
+	void KeyInputEvent::set(Key key, Key physical_key)
 	{
-		m_keycode = keycode;
-		m_physical_keycode = physical_keycode;
-		m_unicode = unicode;
+		m_key = key;
+		m_physical_key = physical_key;
 		m_hash = 0;
 	}
 	

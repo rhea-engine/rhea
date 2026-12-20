@@ -66,10 +66,11 @@ namespace psio
         CODE_SPACE = 44,
 
         CODE_MINUS = 45,
-        ODE_EQUALS = 46,
+        CODE_EQUALS = 46,
         CODE_LEFTBRACKET = 47,
         CODE_RIGHTBRACKET = 48,
         CODE_BACKSLASH = 49,
+        CODE_NONUSHASH = 50,
 
         CODE_SEMICOLON = 51,
         CODE_APOSTROPHE = 52,
@@ -247,9 +248,6 @@ namespace psio
         CODE_RALT = 230, // ...
         CODE_RGUI = 231
     };
-
-    void initHwKey();
-    Key hwKey(int code);
 }
 
 #endif // !PSIO_KEYBOARD_H

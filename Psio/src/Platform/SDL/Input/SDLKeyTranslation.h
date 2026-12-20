@@ -11,9 +11,11 @@
 #include <Psio/Input/Keyboard.h>
 
 #include <SDL3/SDL_scancode.h>
+#include <SDL3/SDL_keycode.h>
 
 namespace psio
 {
     Key TranslateSDLScancode(SDL_Scancode scancode);
+    Key TranslateSDLKeycode(SDL_Keycode key, SDL_Keymod modifiers);
 }
 #endif // !PSIO_SDLKEYTRANSLATION_H

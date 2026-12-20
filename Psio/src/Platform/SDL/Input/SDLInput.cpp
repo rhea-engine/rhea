@@ -40,9 +40,8 @@ namespace psio
             {
                 addEvent(BuildKeyEvent(
                     InputEventId::KEY_PRESSED,
-                    static_cast<uint32_t>(TranslateSDLScancode(evt.key.scancode)),
-                    static_cast<uint32_t>(evt.key.scancode),
-                    0,
+                    TranslateSDLKeycode(evt.key.key, evt.key.mod),
+                    TranslateSDLScancode(evt.key.scancode),
                     (evt.key.mod & SDL_KMOD_SHIFT) != 0,
                     (evt.key.mod & SDL_KMOD_ALT) != 0,
                     (evt.key.mod & SDL_KMOD_CTRL) != 0));
@@ -52,9 +51,8 @@ namespace psio
             {
                 addEvent(BuildKeyEvent(
                     InputEventId::KEY_RELEASED,
-                    static_cast<uint32_t>(TranslateSDLScancode(evt.key.scancode)),
-                    static_cast<uint32_t>(evt.key.scancode),
-                    0,
+                    TranslateSDLKeycode(evt.key.key, evt.key.mod),
+                    TranslateSDLScancode(evt.key.scancode),
                     (evt.key.mod & SDL_KMOD_SHIFT) != 0,
                     (evt.key.mod & SDL_KMOD_ALT) != 0,
                     (evt.key.mod & SDL_KMOD_CTRL) != 0));

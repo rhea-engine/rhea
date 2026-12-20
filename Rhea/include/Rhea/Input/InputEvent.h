@@ -76,6 +76,7 @@ namespace rhea
         InputEventType type = InputEventType::None;
 
         Key key = Key::Unknown;
+        Key physical_key = Key::Unknown;
         MouseButton mouseButton = MouseButton::None;
         Modifiers modifiers;
 
@@ -91,7 +92,6 @@ namespace rhea
         float wheelYSteps() const { return static_cast<float>(wheelY) / 120.0f; }
 
         std::string text;
-        uint32_t codepoint = 0;
 
 		WindowId window = 0;
 
@@ -100,6 +100,11 @@ namespace rhea
 
         bool isKeyPressed(Key k) const {
             return type == InputEventType::KeyPressed && key == k;
+        }
+
+        bool isPhysicalKeyPressed(Key k) const
+        {
+            return type == InputEventType::KeyPressed && physical_key == k;
         }
 
         bool isKeyReleased(Key k) const {

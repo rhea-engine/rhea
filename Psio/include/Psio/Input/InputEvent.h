@@ -11,6 +11,7 @@
 #include <memory>
 #include <cstdint>
 #include <string>
+#include <Psio/Input/Keyboard.h>
 
 namespace psio
 {
@@ -85,24 +86,22 @@ namespace psio
 	{
 	public:
 		KeyInputEvent(InputEventId id) :
-			m_keycode(0),
-			m_physical_keycode(0),
-			m_unicode(0),
+			m_key(Key::NONE),
+			m_physical_key(Key::NONE),
 			InputEvent(id)
 		{}
 
 		bool isEvent(InputEvent* evt);
 		void updateHash(int raw);
 
-		void set(uint32_t keycode, uint32_t physical_keycode, uint8_t unicode);
+		void set(Key key, Key physical_key);
 
-		uint8_t getCode() const { return m_unicode; }
-		uint32_t getKeyCode() const { return m_keycode; }
+		Key getKey() const { return m_key; }
+		Key getPhysicalKey() const { return m_physical_key; }
 
 	protected:
-		uint32_t m_keycode;
-		uint32_t m_physical_keycode;
-		uint8_t m_unicode;
+		Key m_key;
+		Key m_physical_key;
 	};
 
 	class TextInputEvent : public InputEvent

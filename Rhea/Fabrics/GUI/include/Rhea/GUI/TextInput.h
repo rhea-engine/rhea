@@ -84,6 +84,8 @@ namespace rhea
 		virtual bool isFocusable() const override { return true; }
 		virtual bool acceptsTextInput() const override { return true; }
 
+		void commit();
+
 	protected:
 
 		void updateText(bool isEvent);
@@ -106,8 +108,8 @@ namespace rhea
 		std::string m_text;
 		std::string m_placeholder;
 
-		// the text at focus gained time
-		std::string m_text_at_focus;
+		// the text last stored in the origin (committed)		
+		std::string m_committed_text;
 		
 		// position of cursor in text
 		size_t m_pos;

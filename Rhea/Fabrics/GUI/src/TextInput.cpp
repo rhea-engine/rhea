@@ -312,7 +312,7 @@ namespace rhea
 			replaceSelection("");
 			break;
 		default:
-			break;
+			return false;
 		}
 		ev->stopPropagation();
 		return false;

@@ -102,7 +102,7 @@ if (WIN32)
 	target_sources(Psio PRIVATE 
 	"src/Platform/Win32/Window/Win32Window.cpp" "src/Platform/Win32/Input/Win32Input.cpp" "src/Platform/Win32/Input/Win32KeyTranslation.cpp" "src/Platform/Win32/Win32Timer.cpp" 
 	"src/Platform/Win32/Net/Win32TCPSocket.cpp" "src/Platform/Win32/Net/Win32Socket.cpp" "src/Platform/Win32/Win32Backend.cpp" "src/Platform/Win32/Net/Win32Network.cpp"
-	"src/Platform/Win32/Fs/Win32Fs.cpp" "src/Platform/Win32/Window/Win32Clipboard.cpp")
+	"src/Platform/Win32/Fs/Win32Fs.cpp" "src/Platform/Win32/Window/Win32Clipboard.cpp" "src/Platform/Win32/Win32Encoding.h" "src/Platform/Win32/Win32Encoding.cpp")
 	target_link_libraries(Psio PRIVATE Winmm wsock32 ws2_32)
 elseif(UNIX)
 	target_sources(Psio PRIVATE 

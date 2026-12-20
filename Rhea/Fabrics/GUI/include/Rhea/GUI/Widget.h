@@ -111,6 +111,12 @@ namespace rhea
 		virtual bool onClicked(Event* ev, Unit* unit);
 
 		/**
+		 * @brief Finishes editing the widget.
+		 * @return True if editing was successfully finished, false otherwise.
+		 */
+		virtual bool finishEditing() { return true; }
+
+		/**
 		 * @brief Sets the position of the widget.
 		 * @param position The new position.
 		 */

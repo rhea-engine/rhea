@@ -62,6 +62,8 @@ namespace rhea
 		// update cursor position
 		void updateCursor(bool onlyCursor = false);
 
+		bool finishEditing() override;
+
 		// input handling
 		bool onFocusGained(Event* ev, Unit* unit) override;
 		bool onFocusLost(Event* ev, Unit* unit) override;

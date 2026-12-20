@@ -77,6 +77,12 @@ namespace rhea
 		m_cursor_item->hide();
 	}
 
+	bool TextInput::finishEditing()
+	{
+		commit();
+		return true;
+	}
+
 	void TextInput::setText(std::string text)
 	{
 		m_text = text;

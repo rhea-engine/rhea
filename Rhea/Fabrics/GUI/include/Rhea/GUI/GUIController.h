@@ -54,6 +54,9 @@ namespace rhea
 		// active top-level widget
 		void activateDialog(Widget* w);
 
+		// finish editing the currently focused widget, if any
+		bool finishEditing() override;
+
 		// open a dialog
 		void openDialog(Dialog* dialog);
 

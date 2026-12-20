@@ -491,6 +491,11 @@ namespace rhea
 		return nullptr;
 	}
 
+	bool GUIController::finishEditing()
+	{
+		return !m_target || m_target->finishEditing();
+	}
+
 	bool GUIController::setFocus(Widget* w)
 	{
 		if (w == m_target)

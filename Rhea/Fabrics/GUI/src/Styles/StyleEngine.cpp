@@ -69,6 +69,9 @@ namespace rhea
         else if (pseudo == "disabled") {
             return widget->hasWidgetState(Widget::WidgetState::kDisabled);
         }
+        else if (pseudo == "selected") {
+            return widget->hasWidgetState(Widget::WidgetState::kSelected);
+        }
         
         return false;
     }

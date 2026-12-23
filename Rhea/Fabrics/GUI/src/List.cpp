@@ -137,6 +137,17 @@ namespace rhea
 		}
 	}
 
+	bool ListWidget::selectValue(const std::string& value)
+	{
+		for (auto* item : m_list_items) {
+			if (item->getValueString("value") == value) {
+				selectItem(item);
+				return true;
+			}
+		}
+		return false;
+	}
+
 	void ListWidget::selectItem(ListWidgetItem* item)
 	{
 		if (item == m_selected_item)
@@ -144,12 +155,15 @@ namespace rhea
 
 		if (m_selected_item) {
 			m_selected_item->setWidgetState(Widget::WidgetState::kFocus, false);
+			m_selected_item->setWidgetState(Widget::WidgetState::kSelected, false);
 		}
 		m_selected_item = item;
 		m_selected_value = item ? item->getValueString("value") : "";
 
-		if (item)
-			item->setWidgetState(WidgetState::kFocus, true);
+		if (item) {
+			item->setWidgetState(WidgetState::kSelected, true);
+			item->setWidgetState(WidgetState::kFocus, hasFocus());
+		}
 		invalidateLayout();
 
 

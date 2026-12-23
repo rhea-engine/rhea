@@ -390,7 +390,8 @@ namespace rhea
 			kActive = 1 << 1,
 			kFocus = 1 << 2,
 			kDisabled = 1 << 3,
-			kDefault = 1 << 4
+			kDefault = 1 << 4,
+			kSelected = 1 << 5
 		};
 
 		/**

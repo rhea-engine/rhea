@@ -31,6 +31,8 @@ namespace rhea
 		void setup(Application* app, std::unordered_map<std::string, std::string> attributes, std::unordered_map<std::string, Variant> values);
 
 		void addItem(std::string text, std::string value);
+		// Select an existing item by value, without moving keyboard focus.
+		bool selectValue(const std::string& value);
 
 		// clear the list
 		void clear();

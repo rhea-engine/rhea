@@ -48,6 +48,9 @@ class TypeScanner:
     RECLASS_VIRTUAL_PATTERN = re.compile(
         r'RECLASS_VIRTUAL\s*\(\s*(\w+)\s*,\s*([\w:]+)\s*,\s*"([^"]+)"\s*\)'
     )
+    RECLASS_ROOT_PATTERN = re.compile(
+        r'RECLASS_ROOT\s*\(\s*(\w+)\s*,\s*"([^"]+)"\s*\)'
+    )
 
     # MECLASS without URI: MECLASS(ClassName, BaseClass)
     # Uses stringified class name as type ID: #_MeClass → "ClassName"
@@ -95,6 +98,19 @@ class TypeScanner:
 
     def _scan_reclass(self, content: str, file_path: Path):
         """Scan for RECLASS macros"""
+        for match in self.RECLASS_ROOT_PATTERN.finditer(content):
+            class_name, resource_id = match.groups()
+            type_info = TypeInfo(
+                typeId=resource_id,
+                cppClass=class_name,
+                baseClass="",
+                headerPath=str(file_path)
+            )
+
+            self._scan_properties_for_type(content, match.end(), type_info)
+            self.types.append(type_info)
+            print(f"  Found (root): {class_name} -> {resource_id} ({len(type_info.properties)} properties)")
+
         for match in self.RECLASS_PATTERN.finditer(content):
             class_name = match.group(1)
             base_class = match.group(2)

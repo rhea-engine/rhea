@@ -12,12 +12,6 @@
 
 namespace rhea
 {
-	Component* Component::createType(std::string name, std::string type_name)
-	{
-		Component* ret = new Component(name, type_name);
-		return ret;
-	}
-
 	void Component::setup(Application* app, std::unordered_map<std::string, std::string> attributes, std::unordered_map<std::string, simpleparser::Variant> values)
 	{
 		m_app = app;

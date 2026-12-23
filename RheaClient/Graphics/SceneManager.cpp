@@ -56,11 +56,16 @@ namespace rhea::client {
 
 		// Re-run this for every activation. Individual managers reuse existing
 		// resources and restore scene-dependent state such as the active camera.
-		scene->traverse([&](std::string& name, rhea::Component* c)->bool {
-			rhea::Unit* u = doCast<rhea::Unit>(c);
-			if (u && c != scene) m_service->addElement(u);
+		// Ensure() can add components and resources during initialization.
+		// Collect the existing units first to avoid invalidating traversal.
+		std::vector<rhea::Unit*> units;
+		scene->traverse([&](std::string&, rhea::Component* c) {
+			if (auto* u = doCast<rhea::Unit>(c); u && u != scene)
+				units.push_back(u);
 			return true;
 			});
+		for (auto* unit : units)
+			m_service->addElement(unit);
 		return true;
 	}
 

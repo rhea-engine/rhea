@@ -14,6 +14,7 @@
 #include <Rhea/Components/MeshComponent.h>
 #include <Rhea/Core/Mesh.h>
 #include <Rhea/Core/Scene.h>
+#include <Rhea/Resources/ImageResource.h>
 
 namespace rhea
 {
@@ -46,8 +47,27 @@ namespace rhea
 		if (!mesh_component->getMesh()) {
 			// add a cube as child
 			Mesh* cube = new Mesh(m_pathname + "_mesh");
-			cube->setTextureRef(m_texture_resource);			
-			cube->setShaderRef(m_shader_resource);
+			
+			auto* material = m_app->getUnitTree()->resolve(m_material_resource);
+
+			if (!material) {
+				auto* shader = m_app->getUnitTree()->resolve(m_shader_resource);
+				auto* texture = m_app->getUnitTree()->resolve(m_texture_resource);
+
+				if (!shader)
+					return;
+
+				material = new Material("skybox_material");
+				material->setOrigin(ComponentOrigin::Runtime);
+
+				material->setShader(shader);
+				material->setTexture(shader->getTextureSlotId("BASECOLOR"),texture);
+
+				addChild(material);
+			}
+
+			cube->setMaterial(material);
+
 			std::unordered_map<std::string, Variant> sub_values;
 			sub_values["shadername"] = "skybox";
 			cube->setup(m_app, m_attributes, sub_values);					

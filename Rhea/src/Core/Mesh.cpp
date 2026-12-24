@@ -28,110 +28,43 @@ namespace rhea
 		m_submeshes(m.m_submeshes),
 		m_isDynamic(m.m_isDynamic),
 		m_vertex(m.m_vertex),
-		m_state(m.m_state),
-		m_texture_ref(m.m_texture_ref),
-		m_shader_ref(m.m_shader_ref),
+		m_state(m.m_state),		
 		m_material_ref(m.m_material_ref),
 		m_geometry_ref(m.m_geometry_ref)
 	{
-	}
-
-	void Mesh::setup(Application* app, std::unordered_map<std::string, std::string> attributes, std::unordered_map<std::string, Variant> values)
-	{
-		Unit::setup(app, attributes, values);
-
-		const auto value_it = m_values.find("diffuse_tex");
-		if (value_it != m_values.end()) {
-			const auto& textures = value_it->second;
-
-			for (size_t i = 0; i < textures.size(); ++i)
-				m_diffuse_texture_refs.emplace_back(textures[i].toString());
-		}
-		const auto normal_value_it = m_values.find("normal_tex");
-		if (normal_value_it != m_values.end()) {
-			const auto& textures = normal_value_it->second;
-
-			for (size_t i = 0; i < textures.size(); ++i)
-				m_normal_texture_refs.emplace_back(textures[i].toString());
-		}
-	}
-
-
-	void Mesh::resolveReferences(const std::string& context_root, const std::string& source_root)
-	{
-		Unit::resolveReferences(context_root, source_root);
-
-		const ResourceContext context{ context_root, source_root };
-
-		for (auto& texture : m_diffuse_texture_refs)
-			normalizeReference(texture, context);
-		for (auto& texture : m_normal_texture_refs)
-			normalizeReference(texture, context);
-	}
-
-	std::vector<Component::ResourceReference> Mesh::getReferences()
-	{
-		auto references = Unit::getReferences();
-
-		for (size_t i = 0; i < m_diffuse_texture_refs.size(); ++i) {
-			if (!m_diffuse_texture_refs[i].empty()) {
-				references.push_back({
-					"diffuse_tex_" + std::to_string(i),
-					m_diffuse_texture_refs[i].id()
-					});
-			}
-		}
-
-		for (size_t i = 0; i < m_normal_texture_refs.size(); ++i) {
-			if (!m_normal_texture_refs[i].empty()) {
-				references.push_back({
-					"normal_tex_" + std::to_string(i),
-					m_normal_texture_refs[i].id()
-					});
-			}
-		}
-
-		return references;
-	}
-
-	void Mesh::instanceSetup(Component* source, Component* target, InstantiationContext& context)
-	{
-		Unit::instanceSetup(source, target, context);
-
-		const auto* source_mesh = doCast<Mesh>(source);
-		auto* target_mesh = doCast<Mesh>(target);
-
-		target_mesh->m_diffuse_texture_refs = source_mesh->m_diffuse_texture_refs;
-		target_mesh->m_normal_texture_refs = source_mesh->m_normal_texture_refs;
-	}
+	}	
 	
 	Material* Mesh::getDefaultMaterial()
 	{
 		if (m_material)
 			return m_material;
 
-		if (m_shader_ref.empty())
-			m_shader_ref.setId("//rhea/shaders/standard");
+		Ref<Shader> shader_ref("//rhea/shaders/standard");
 		
 		if (!m_app) {
 			LOG(LOG_ERROR) << "Mesh: Application not set for mesh " << m_path << ". Did you call setup()?";
 			return nullptr;
 		}
 
-		Material* material = new Material("default_material");
-		addChild(material);
-		material->setup(m_app, getAttributes(), { {"shader", m_shader_ref.id()}});
-		Shader* shader_res = m_app->getUnitTree()->resolve(m_shader_ref);
+		
+		Shader* shader_res = m_app->getUnitTree()->resolve(shader_ref);
 		if (!shader_res) {
-			LOG(LOG_ERROR) << "Mesh: Could not find shader " << m_shader_ref.id() << " for mesh " << m_path;
+			LOG(LOG_ERROR) << "Mesh: Could not find shader " << shader_ref.id() << " for mesh " << m_path;			
+			return nullptr;
+		}
+		Material* material = new Material("default_material");		
+		material->setup(m_app, getAttributes(), { { "shader", shader_ref.id() } });
+		material->setShader(shader_res);
+		
+		material->setColor(shader_res->getInputSlotId("DIFFUSE"), math::Color(0.8f, 0.8f, 0.8f, 1.0f));		
+		material->setColor(shader_res->getInputSlotId("EMISSIVE"), math::Color(0.0f, 0.0f, 0.0f, 1.0f));
+
+		material->setOrigin(ComponentOrigin::Runtime);
+
+		if (!addChild(material)) {
 			material->destroy();
 			return nullptr;
 		}
-		material->setShader(shader_res);
-		int diffuse_id = shader_res->getInputSlotId("DIFFUSE");
-		int emmission_id = shader_res->getInputSlotId("EMISSIVE");
-		material->setColor(diffuse_id, math::Color(0.8f, 0.8f, 0.8f, 1.0f));
-		material->setColor(emmission_id, math::Color(0.0f, 0.0f, 0.0f, 1.0f));
 
 		m_material = material;
 		return m_material;
@@ -170,89 +103,22 @@ namespace rhea
 			}
 		}
 
+		Material* override_material = nullptr;
+
 		// if material is set explicitly we use it
 		if (!m_material_ref.empty()) {
-			m_material = m_app->getUnitTree()->resolve(m_material_ref);
-		}
-
-		// override texture applies to all submeshes, if set
-		ImageResource* tex = m_app->getUnitTree()->resolve(m_texture_ref);
-				
-		Material* override_material = nullptr;
-		if (!m_material_ref.empty())
 			override_material = m_app->getUnitTree()->resolve(m_material_ref);
-
-		// set the override
-		for (size_t i = 0; i < m_submeshes.size(); ++i) {
-			Material* material = m_submeshes[i].material;
-
-			bool material_copied = false;
-
-			auto ensure_own_material = [&]()->bool {
-				if (material_copied)
-					return true;
-
-				auto* copy = material->Clone();
-				copy->setName("material_override_" + std::to_string(i));
-				if (!addChild(copy, true)) {
-					LOG(LOG_ERROR) << "Mesh "<< getPath() << ": Failed to add child material " << copy->getPath();
-					copy->destroy();
-					return false;
-				}
-				material = copy;
-				material_copied = true;
-				return true;
-				};
-
 			if (override_material)
-				material = override_material;
-
-			if (!material)
-				material = getDefaultMaterial();
-
-			// if we still dont have a material, we skip this submesh
-			if (!material)
-				continue;
-
-			// apply texture overrides.
-			if (!m_diffuse_texture_refs.empty()) {
-				ImageResource* diffuse_tex = m_app->getUnitTree()->resolve(m_diffuse_texture_refs[i % m_diffuse_texture_refs.size()]);
-				if (diffuse_tex) {
-					if (!ensure_own_material())
-						continue;
-					int diffuse_id = material->getShader()->getTextureSlotId("BASECOLOR");
-					material->setTexture(diffuse_id, diffuse_tex);
-				}
-				else {
-					LOG(LOG_WARNING) << "Mesh '" << getPath() << "': diffuse texture override not found: "
-						<< m_diffuse_texture_refs[i % m_diffuse_texture_refs.size()].id()
-						<< " (basePath=" << m_diffuse_texture_refs[i % m_diffuse_texture_refs.size()].basePath() << ")";
-				}
-			}
-			else if (tex) {
-				int basecolor_id = material->getShader()->getTextureSlotId("BASECOLOR");
-				if (!ensure_own_material())
-					continue;
-				material->setTexture(basecolor_id, tex);
-			}
-			if (!m_normal_texture_refs.empty()) {
-				ImageResource* normal_tex = m_app->getUnitTree()->resolve(m_normal_texture_refs[i % m_normal_texture_refs.size()]);
-				if (normal_tex) {
-					if (!ensure_own_material())
-						continue;
-					int normal_id = material->getShader()->getTextureSlotId("NORMAL");
-					material->setTexture(normal_id, normal_tex);
-				}
-				else {
-					LOG(LOG_WARNING) << "Mesh '" << getPath() << "': normal texture override not found: "
-						<< m_normal_texture_refs[i % m_normal_texture_refs.size()].id()
-						<< " (basePath=" << m_normal_texture_refs[i % m_normal_texture_refs.size()].basePath() << ")";
-				}
-			}
-
-			m_submeshes[i].material = material;
+				m_material = override_material;
 		}
 
+		for (auto& submesh : m_submeshes) {
+			if (override_material)
+				submesh.material = override_material;
+			else if (!submesh.material)
+				submesh.material = getDefaultMaterial();
+		}
+		
 		m_state = 2; // set to ready
 	}
 
@@ -349,9 +215,7 @@ namespace rhea
 
 	void Mesh::initializeType(simpleparser::Type* type)
 	{
-		registerResourceProperty(type, "geometry", &Mesh::m_geometry_ref, ResourceUsage::Prepare);
-		registerResourceProperty(type, "shader", &Mesh::m_shader_ref, ResourceUsage::Load);
-		registerResourceProperty(type, "texture", &Mesh::m_texture_ref, ResourceUsage::Load);
+		registerResourceProperty(type, "geometry", &Mesh::m_geometry_ref, ResourceUsage::Prepare);		
 		registerResourceProperty(type, "material", &Mesh::m_material_ref, ResourceUsage::Load);
 	}
 }

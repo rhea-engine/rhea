@@ -69,14 +69,7 @@ namespace rhea
 		struct SubMesh {
 			std::vector<uint32_t> indices;
 			Material* material = nullptr;
-		};
-		
-		// setup from strings
-		void setup(Application* app, std::unordered_map<std::string, std::string> attributes, std::unordered_map<std::string, Variant> values);
-		
-		void resolveReferences(const std::string& context_root, const std::string& source_root) override;
-		std::vector<ResourceReference> getReferences() override;
-		void instanceSetup(Component* source, Component* target, InstantiationContext& context) override;
+		};			
 
 		// ready handler
 		void ready();
@@ -137,10 +130,7 @@ namespace rhea
 		const math::AABB& getLocalBounds() const { return m_local_bounds; }
 
 		static void initializeType(simpleparser::Type* type);
-
-		void setTextureRef(Ref<ImageResource> texture) { m_texture_ref = texture; }
-		void setShaderRef(Ref<Shader> shader) { m_shader_ref = shader; }
-
+		
 		const Ref<Resource>& geometryRef() const {
 			return m_geometry_ref;
 		}
@@ -158,14 +148,10 @@ namespace rhea
 
 		int m_state;
 
-		bool m_is_indexed = true;
-		Ref<Shader> m_shader_ref;
-		Ref<ImageResource> m_texture_ref;
+		bool m_is_indexed = true;		
 		Ref<Material> m_material_ref;
 		Ref<Resource> m_geometry_ref;
-		std::vector<Ref<ImageResource>> m_diffuse_texture_refs; // override for diffuse texture references
-		std::vector<Ref<ImageResource>> m_normal_texture_refs; // override for normal texture references
-
+		
 		// Copy Constructor 
 		Mesh(const Mesh& m);
 	};

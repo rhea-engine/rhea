@@ -213,8 +213,13 @@ centered=true
 segmentsX=1
 segmentsY=1
 uvScale=(20.0f, 20.0f)
+material="grid_material"
+
+[grid_material]
+type="//rhea/material"
 shader="//rhea/shaders/standard"
-diffuse_tex=("grid_texture")
+texture_basecolor="grid_texture"
+diffuse=(0.8, 0.8, 0.8, 1.0)
 
 [grid_texture]
 type="//rhea/image"

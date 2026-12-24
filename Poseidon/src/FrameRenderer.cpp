@@ -283,14 +283,18 @@ namespace poseidon
 			const float depth = depth_sign * (frameSrc[0] * renderable->worldTransform.getTranslation()).z;
 			for (size_t i = 0; i < renderable->mesh->getMeshCount(); ++i) {
 				auto* submesh = renderable->mesh->getSubMesh(i);
-				if (!submesh || !submesh->material)
+				if (!submesh)
+					continue;
+
+				auto* material = renderable->overrideMaterial ? renderable->overrideMaterial : submesh->material;
+				if (!material)
 					continue;
 
 				auto phase = renderable->renderPhase;
-				if (phase == RenderPhase::Opaque && submesh->material->getBlendMode() == BlendType::Blend)
+				if (phase == RenderPhase::Opaque && material->getBlendMode() == BlendType::Blend)
 					phase = RenderPhase::Transparent;
 
-				draws.push_back({renderable, i, submesh->material, phase, depth});
+				draws.push_back({renderable, i, material, phase, depth});
 			}
 		}
 

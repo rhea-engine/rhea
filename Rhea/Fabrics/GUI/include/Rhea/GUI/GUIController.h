@@ -15,6 +15,7 @@ namespace rhea
 {
 	class Dialog;
 	class Font;
+	class Popup;
 
 	class GUIController : public Widget
 	{
@@ -62,6 +63,12 @@ namespace rhea
 
 		// close a dialog
 		void closeDialog(Dialog* dialog);
+
+		// open a popup
+		void openPopup(Popup* popup, Widget* anchor);
+
+		// close current popup
+		void closePopup();
 
 		// find a focus for dialog
 		Widget* findInitialFocusForDialog(Dialog* dlg) const;
@@ -153,6 +160,9 @@ namespace rhea
 
 		// current active top-level widget
 		Widget* m_top_widget = nullptr;
+
+		// current popup widget, if any
+		Popup* m_active_popup = nullptr;
 
 		// the current hover widget
 		Widget* m_captured;

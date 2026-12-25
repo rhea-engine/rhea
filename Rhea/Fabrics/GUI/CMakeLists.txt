@@ -28,7 +28,7 @@ target_sources(GUI PRIVATE
     src/Docking/DockingSplitContainer.cpp
     src/Docking/DockingTabContainer.cpp
  "include/Rhea/GUI/Styles/DefaultStyleSheet.h" 
- "include/Rhea/GUI/Toolbar.h" "src/Toolbar.cpp")
+ "include/Rhea/GUI/Toolbar.h" "src/Toolbar.cpp" "include/Rhea/GUI/Popup.h" "src/Popup.cpp")
 add_library(Rhea::GUI ALIAS GUI)
 
 # Scoped includes are under include/Rhea/GUI/**

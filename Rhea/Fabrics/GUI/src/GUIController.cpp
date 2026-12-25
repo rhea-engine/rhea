@@ -29,6 +29,7 @@
 #include <Rhea/GUI/Modifier/FillSize.h>
 #include <Rhea/GUI/Column.h>
 #include <Rhea/GUI/Row.h>
+#include <Rhea/GUI/Popup.h>
 #include <Rhea/Graphics/SizeEvent.h>
 #include <Psio/Input/Keyboard.h>
 #include <Rhea/GUI/Styles/DefaultStyleSheet.h>
@@ -287,8 +288,20 @@ namespace rhea
 
 			DLOG(LOG_DEBUG) << "Mouse: x=" << m_mx << "/y=" << m_my;
 			
+			if (m_active_popup)
+			{
+				const bool inside =	m_captured && (m_captured == m_active_popup || m_captured->isAncestor(m_active_popup));
+
+				if (!inside)
+				{
+					closePopup();
+					refreshHoverState();
+				}
+			}
+
 			// do btn down on current input target
 			if (m_captured) {
+				
 				// if clicked in toplevel window - activate it
 				Widget* topWidget = findOwningContainer(m_captured);
 				if (topWidget != m_top_widget) {
@@ -382,6 +395,13 @@ namespace rhea
 
 		case InputEventType::KeyPressed:
 
+			if (m_active_popup && e->isAction("cancel"))
+			{
+				closePopup();
+				e->stopPropagation();
+				return true;
+			}
+
 			// text input
 			if (m_target) {
 				m_target->bubbleEvent("key_pressed", e);
@@ -436,6 +456,43 @@ namespace rhea
 		dialog->show();
 		
 		activateDialog(dialog);
+	}
+
+	void GUIController::openPopup(Popup* popup, Widget* anchor)
+	{
+		if (!popup || !anchor)
+			return;
+
+		if (m_active_popup == popup)
+			return;
+
+		if (m_active_popup)
+			closePopup();
+
+		popup->setAnchorRect(anchor->getScreenPosition(), anchor->getSize());
+
+		m_active_popup = popup;
+		popup->show();
+
+		setFocusScope(popup);
+		activateDialog(popup);
+	}
+
+	void GUIController::closePopup()
+	{
+		if (!m_active_popup)
+			return;
+
+		auto* popup = m_active_popup;
+		m_active_popup = nullptr;
+
+		popup->hide();
+
+		if (m_top_widget == popup)
+			m_top_widget = nullptr;
+
+		if (m_focus_scope_root == popup)
+			clearFocusScope();
 	}
 
 	void GUIController::closeDialog(Dialog* dialog)

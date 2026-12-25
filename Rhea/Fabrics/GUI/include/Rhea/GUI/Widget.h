@@ -523,13 +523,13 @@ namespace rhea
 		virtual bool buildDefaultLayout() { return true; }
 		virtual bool bindLayout(Widget* root) { return true; }
 
-	protected:
-
 		/**
 		 * @brief Gets the screen position of the widget.
 		 * @return The screen position.
 		 */
 		Vector2 getScreenPosition();
+
+	protected:
 
 		/**
 		 * @brief calculates the font size.

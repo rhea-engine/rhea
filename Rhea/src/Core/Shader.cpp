@@ -8,7 +8,8 @@
 #include <Rhea/Application.h>
 #include <Rhea/UnitTree.h>
 #include <Rhea/Core/Shader.h>
-
+#include <algorithm>
+#include <cctype>
 
 namespace rhea
 {
@@ -78,27 +79,32 @@ namespace rhea
 		std::string light_type = getValueString("light_type", "none");		
 		if (light_type == "vertex") {
 			m_property_names = { "AMBIENT", "DIFFUSE", "SPECULAR", "SHININESS", "EMISSIVE" };
-			m_input_slots["AMBIENT"] = 0;
-			m_input_slots["DIFFUSE"] = 1;
-			m_input_slots["SPECULAR"] = 2;
-			m_input_slots["SHININESS"] = 3;
-			m_input_slots["EMISSIVE"] = 4;
+			const Variant white(std::vector<Variant>{1.f, 1.f, 1.f, 1.f});
+			const Variant black(std::vector<Variant>{0.f, 0.f, 0.f, 1.f});
+
+			m_input_slots["AMBIENT"] = { 0, InputType::kVector4, white };
+			m_input_slots["DIFFUSE"] = { 1, InputType::kVector4, white };
+			m_input_slots["SPECULAR"] = { 2, InputType::kVector4, black };
+			m_input_slots["SHININESS"] = { 3, InputType::kFloat, 32.0f };
+			m_input_slots["EMISSIVE"] = { 4, InputType::kVector4, black	};
 			m_num_input_slots = 5;
 		}
 		if (m_values.find("material_slots_ps") != m_values.end() && m_values["material_slots_ps"].isArray()) {
-			int base_index = m_num_input_slots;
-			for (int i = 0; i < m_values["material_slots_ps"].size(); i++) {
-				m_property_names.push_back(m_values["material_slots_ps"][i].toString());
-				m_input_slots[m_values["material_slots_ps"][i].toString()] = base_index + i;
+			size_t base_index = m_num_input_slots;
+			for (size_t i = 0; i < m_values["material_slots_ps"].size(); i++) {
+				std::string slot_name = m_values["material_slots_ps"][i].toString();
+				m_property_names.push_back(slot_name);			
+				m_input_slots[slot_name] = createInputSlot(base_index + i, slot_name, InputType::kFloat);
 				m_num_input_slots = base_index + i + 1;
 			}
 		}
 		if (m_values.find("material_slots_vs") != m_values.end() && m_values["material_slots_vs"].isArray()) {
-			for (int i = 0; i < m_values["material_slots_vs"].size(); i++) {
-				m_property_names_vs.push_back(m_values["material_slots_vs"][i].toString());
-				// TODO support other types than float2
-				m_input_slots_vs[m_values["material_slots_vs"][i].toString()] = {(size_t)i, InputType::kVector2};
-				m_num_input_slots_vs = static_cast<size_t>(i) + 1;
+			size_t base_index = 0; // we have no default input slots for vertex shader, so we start at 0
+			for (size_t i = 0; i < m_values["material_slots_vs"].size(); i++) {
+				std::string slot_name = m_values["material_slots_vs"][i].toString();
+				m_property_names_vs.push_back(slot_name);
+				m_input_slots_vs[slot_name] = createInputSlot(base_index + i, slot_name, InputType::kVector2);
+				m_num_input_slots_vs = base_index + i + 1;
 			}
 		}
 		
@@ -130,7 +136,45 @@ namespace rhea
 			m_texture_slot_descs.push_back({ "BASECOLOR", "BaseColorTexture", 0 });
 		}
 		m_num_texture_slots = (int)m_texture_slot_descs.size();
-	}	
+	}
+
+	Shader::InputSlot Shader::createInputSlot(size_t id, const std::string& name, Shader::InputType fallback_type)
+	{
+		std::string key = name;
+		std::transform(key.begin(), key.end(), key.begin(), [](unsigned char c) { return std::tolower(c); });
+
+		InputType type = fallback_type;
+
+		auto type_it = m_values.find("type_" + key);
+		if (type_it != m_values.end()) {
+			std::string type_key = m_values["type_" + key].toString();
+			std::transform(type_key.begin(), type_key.end(), type_key.begin(), [](unsigned char c) { return std::tolower(c); });
+			if (type_key == "float") {
+				type = InputType::kFloat;
+			}
+			else if (type_key == "vector2") {
+				type = InputType::kVector2;
+			}
+			else if (type_key == "vector4") {
+				type = InputType::kVector4;
+			}
+			else if (type_key == "int") {
+				type = InputType::kInt;
+			}
+			else if (type_key == "color") {
+				type = InputType::kColor;
+			}			
+		}
+
+		Variant default_value;
+
+		auto default_it = m_values.find("default_" + key);
+		if (default_it != m_values.end()) {
+			default_value = default_it->second;
+		}
+
+		return { id, type, default_value };
+	}
 
 	TextResource* rhea::Shader::getShaderCode(ShaderBackend backend, ShaderStage stage)
 	{

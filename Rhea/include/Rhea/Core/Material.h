@@ -13,13 +13,13 @@
 #include <Math/Vector4.h>
 #include <Math/Vector2.h>
 #include <Math/Color.h>
+#include <Rhea/Core/Shader.h>
 
 namespace rhea
 {
 	class Application;
 	class ImageResource;
-	class TextResource;
-	class Shader;
+	class TextResource;	
 
 	enum class BlendType
 	{
@@ -143,7 +143,8 @@ namespace rhea
 		void setBlendMode(BlendType type) { m_blend_type = type; }
 		BlendType getBlendMode() const { return m_blend_type; }
 
-	protected:		
+	protected:	
+		void applyInputSlotValue(const Shader::InputSlot& slot, const Variant& value, bool vertex_shader);
 		Shader* m_shader;
 		std::vector<ImageResource*> m_textures;
 		std::vector<math::Color> m_colors;

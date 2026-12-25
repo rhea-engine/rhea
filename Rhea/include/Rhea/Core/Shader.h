@@ -62,12 +62,14 @@ namespace rhea
 			kFloat,
 			kVector2,
 			kVector4,
-			kInt
+			kInt,
+			kColor,
 		};
 
 		struct InputSlot {
 			size_t slot_id;
 			InputType type;
+			Variant default_value;
 		};
 
 		// setup
@@ -98,7 +100,14 @@ namespace rhea
 		std::vector<VertexAttribute>& getVertexLayout() { return m_vertex_layout; }
 
 		// get input slot id by name
-		int getInputSlotId(std::string name) { if (m_input_slots.find(name) != m_input_slots.end()) return m_input_slots[name]; else return -1; }
+		int getInputSlotId(const std::string& name)
+		{
+			const auto* slot = getInputSlot(name);
+			return slot ? static_cast<int>(slot->slot_id) : -1;
+		}
+
+		// get input slot id by name
+		InputSlot* getInputSlot(std::string name) { if (m_input_slots.find(name) != m_input_slots.end()) return &m_input_slots[name]; else return nullptr; }
 
 		// get max input slot
 		int getNumInputSlots() const { return m_num_input_slots; }
@@ -106,7 +115,7 @@ namespace rhea
 		// get id names of input slots
 		std::vector<std::string>& getInputSlotNames() { return m_property_names; }
 
-		// get input slot id by name
+		// get input slot for VS by name
 		InputSlot* getInputSlotVS(std::string name) { if (m_input_slots_vs.find(name) != m_input_slots_vs.end()) return &m_input_slots_vs[name]; else return nullptr; }		
 
 		// get max input slot
@@ -139,6 +148,8 @@ namespace rhea
 		static void initializeType(simpleparser::Type* type);
 
 	protected:
+		Shader::InputSlot createInputSlot(size_t id, const std::string& name, Shader::InputType fallback_type);
+
 		std::string m_depth_stencil_state;
 		bool m_alpha_blending;
 		bool m_depth_test;
@@ -147,7 +158,7 @@ namespace rhea
 		// vertex layout as a vector of element length
 		std::vector<VertexAttribute> m_vertex_layout;
 		// material input slot ids
-		std::map<std::string, int> m_input_slots;
+		std::map<std::string, InputSlot> m_input_slots;
 		int m_num_input_slots;
 		std::vector<std::string> m_property_names;
 		// material input slot for vertex shader

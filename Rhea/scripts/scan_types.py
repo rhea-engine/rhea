@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Type Registry Scanner for Rhea Engine
-Scans C++ header files for RECLASS and REPROPERTY macros and generates type registry cache.
+Scans C++ headers and resource property registrations to generate the type registry cache.
 
 Usage:
     python scan_types.py <project_root> [output_json]
@@ -39,7 +39,7 @@ class TypeInfo:
     properties: List[PropertyInfo] = field(default_factory=list)
 
 class TypeScanner:
-    """Scans header files for RECLASS and REPROPERTY macro definitions"""
+    """Scans reflected types and registered resource properties."""
 
     # RECLASS with explicit URI: RECLASS(ClassName, BaseClass, "//uri")
     RECLASS_PATTERN = re.compile(
@@ -77,21 +77,44 @@ class TypeScanner:
         r'\);'
     )
 
+    REF_MEMBER_PATTERN = re.compile(
+        r'\b(?:rhea::)?Ref\s*<\s*([\w:]+)\s*>\s+(\w+)\s*(?:;|=|\{)'
+    )
+    RESOURCE_PROPERTY_PATTERN = re.compile(
+        r'\bregisterResourceProperty\s*\(\s*\w+\s*,\s*"([^"\n]+)"\s*,\s*'
+        r'&\s*([\w:]+)::(\w+)\s*,\s*(?:rhea::)?ResourceUsage::\w+\s*\)\s*;'
+    )
+    # Keep string literals (including // type URIs) intact while masking comments.
+    COMMENT_PATTERN = re.compile(r"\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|//[^\n]*|/\*[\s\S]*?\*/")
+
+    @classmethod
+    def _without_comments(cls, content):
+        return cls.COMMENT_PATTERN.sub(
+            lambda m: ''.join('\n' if c == '\n' else ' ' for c in m[0])
+            if m[0].startswith('/') else m[0], content)
+
     def __init__(self):
         self.types: List[TypeInfo] = []
         self.current_type: Optional[TypeInfo] = None
+        self._ref_members: Dict[str, Dict[str, str]] = {}
+        self._registrations = []
 
-    def scan_file(self, file_path: Path) -> None:
-        """Scan a single header file for RECLASS and REPROPERTY macros"""
+    def scan_file(self, file_path: Path, resolve=True) -> None:
+        """Scan a header or implementation file."""
+        file_path = Path(file_path)
         try:
             with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
-                content = f.read()
+                content = self._without_comments(f.read())
 
-            # Scan für Type-Definitionen
-            self._scan_reclass(content, file_path)
-            self._scan_meclass(content, file_path)
-            self._scan_restruct(content, file_path)
-            self._scan_reenum(content, file_path)
+            if file_path.suffix in ('.h', '.hpp'):
+                self._scan_reclass(content, file_path)
+                self._scan_meclass(content, file_path)
+                self._scan_restruct(content, file_path)
+                self._scan_reenum(content, file_path)
+
+            self._registrations.extend(self.RESOURCE_PROPERTY_PATTERN.findall(content))
+            if resolve:
+                self._resolve_resource_properties()
 
         except Exception as e:
             print(f"Error scanning {file_path}: {e}", file=sys.stderr)
@@ -251,6 +274,9 @@ class TypeScanner:
             return
 
         property_section = content[open_pos:close_pos]
+        self._ref_members[type_info.typeId] = {
+            member: target for target, member in self.REF_MEMBER_PATTERN.findall(property_section)
+        }
 
         for match in self.REPROPERTY_PATTERN.finditer(property_section):
             prop_type = match.group(1).strip()
@@ -303,15 +329,45 @@ class TypeScanner:
             isReference=is_reference
         )
 
+    def _resolve_resource_properties(self):
+        for name, owner, member in self._registrations:
+            # Class names in RECLASS are commonly unqualified. Do not guess if
+            # two reflected classes have the same name and member.
+            candidates = [t for t in self.types
+                          if t.cppClass.split('::')[-1] == owner.split('::')[-1]
+                          and member in self._ref_members.get(t.typeId, {})]
+            exact = [t for t in candidates if t.cppClass == owner]
+            if '::' in owner and exact:
+                candidates = exact
+            if len(candidates) != 1:
+                continue
+            info = candidates[0]
+            target = self._ref_members[info.typeId][member]
+            prop = next((p for p in info.properties if p.name == name), None)
+            if prop is None:
+                prop = PropertyInfo(name, f'Ref<{target}>', target, name,
+                                    ['Read', 'Write', 'Edit', 'Serialize', 'Reference'], True)
+                info.properties.append(prop)
+            else:
+                # The registered member determines the type. Retain explicit UI metadata.
+                prop.propertyType = f'Ref<{target}>'
+                prop.baseType = target
+                prop.isReference = True
+                if 'Reference' not in prop.flags:
+                    prop.flags.append('Reference')
+
     def scan_directory(self, directory: Path) -> None:
-        """Recursively scan directory for header files"""
-        for file_path in directory.rglob('*.h'):
-            self.scan_file(file_path)
-        for file_path in directory.rglob('*.hpp'):
-            self.scan_file(file_path)
+        """Scan all headers first, then implementations, independent of directory order."""
+        for extension in ('*.h', '*.hpp', '*.cpp', '*.cc', '*.cxx'):
+            for file_path in sorted(directory.rglob(extension)):
+                self.scan_file(file_path, resolve=False)
+        self._resolve_resource_properties()
 
     def scan_project(self, project_root: str) -> None:
         """Scan entire project"""
+        self.types.clear()
+        self._ref_members.clear()
+        self._registrations.clear()
         root = Path(project_root)
         if not root.exists():
             print(f"Error: Project root {project_root} does not exist", file=sys.stderr)

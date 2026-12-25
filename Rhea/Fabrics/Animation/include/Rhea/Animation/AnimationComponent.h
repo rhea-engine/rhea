@@ -22,8 +22,7 @@ namespace rhea
     /** Manages animation of skeletal mesh */
     class AnimationComponent : public ActiveComponent
     {
-        RECLASS(AnimationComponent, ActiveComponent, "//meworla/animationcomponent");
-        REPROPERTY(Ref<Animator>, "animator_ref", Label("Animator Reference"), Edit, Read);
+        RECLASS(AnimationComponent, ActiveComponent, "//meworla/animationcomponent");       
     public:
         AnimationComponent(std::string name, std::string type_name) :
             ActiveComponent(name, type_name),

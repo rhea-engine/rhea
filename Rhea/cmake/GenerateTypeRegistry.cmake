@@ -40,12 +40,17 @@ function(generate_type_registry target_name)
 		set(ARG_PYTHON_SCRIPT "${CMAKE_SOURCE_DIR}/scripts/scan_types.py")
 	endif()
 
-	collect_target_headers(${target_name} target_headers)
-
-	# Add additional headers
-	if(ARG_ADDITIONAL_HEADERS)
-		list(APPEND target_headers ${ARG_ADDITIONAL_HEADERS})
-	endif()
+    # The scanner walks the entire source directory (including Fabrics), not
+    # only the selected target's headers. Keep dependencies in sync with it.
+    file(GLOB_RECURSE registry_inputs CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/*.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/*.hpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/*.cc"
+        "${CMAKE_CURRENT_SOURCE_DIR}/*.cxx")
+    collect_target_headers(${target_name} target_headers)
+    list(APPEND registry_inputs ${target_headers} ${ARG_ADDITIONAL_HEADERS})
+    list(REMOVE_DUPLICATES registry_inputs)
 
 	# cretae output folder
 	get_filename_component(output_dir ${ARG_OUTPUT_FILE} DIRECTORY)
@@ -72,7 +77,7 @@ function(generate_type_registry target_name)
 				COMMAND ${PYTHON_EXE} ${ARG_PYTHON_SCRIPT} 
 						${CMAKE_CURRENT_SOURCE_DIR} 
 						${ARG_OUTPUT_FILE}
-				DEPENDS ${target_headers} ${ARG_PYTHON_SCRIPT}
+				DEPENDS ${registry_inputs} ${ARG_PYTHON_SCRIPT}
 				WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
 				COMMENT "Generating type registry for ${target_name}..."
 				VERBATIM

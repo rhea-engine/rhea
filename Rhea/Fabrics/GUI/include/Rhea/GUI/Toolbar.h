@@ -30,6 +30,8 @@ namespace rhea
 		void onSetPosition() override;
 		math::Vector2 innerSize(math::Vector2 size_constraints) override;
 
+		void ApplyStyles() override;
+
 		bool addToSlot(std::string slot, Widget* child) override;
 		bool removeFromSlot(std::string slot, Widget* child) override;
 		Widget* resolveSlotWidget(std::string_view slot_name, std::string_view content_name) const override;

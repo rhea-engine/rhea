@@ -117,4 +117,26 @@ namespace rhea
 
 		return m_start_container && m_fill_container && m_end_container;
 	}
+
+	void Toolbar::ApplyStyles()
+	{
+		Widget::ApplyStyles();
+
+		const auto& values = getStyle(StylePropertyId::kGap);
+
+		const float gap = values.empty() ? 0.0f	: std::max(0.0f, values.front().value.toFloat());
+
+		for (auto* row : { m_start_container, m_fill_container, m_end_container })
+		{
+			if (!row)
+				continue;
+
+			const auto& current = row->getStyle(StylePropertyId::kGap);
+
+			if (current.empty() || current.front().value.toFloat() != gap)
+			{
+				row->setStyle(StylePropertyId::kGap, { CssValue{ CssValueId::kNumeric, gap } });
+			}
+		}
+	}
 }

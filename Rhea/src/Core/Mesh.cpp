@@ -39,7 +39,7 @@ namespace rhea
 		if (m_material)
 			return m_material;
 
-		Ref<Shader> shader_ref("//rhea/shaders/standard");
+		Ref<Shader> shader_ref("//rhea/shaders/pbr");
 		
 		if (!m_app) {
 			LOG(LOG_ERROR) << "Mesh: Application not set for mesh " << m_path << ". Did you call setup()?";

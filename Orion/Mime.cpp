@@ -42,8 +42,15 @@ namespace orion
 		size_t ext_pos = url.find_last_of(".");
 		if (ext_pos == std::string::npos)
 			return false;
-
 		std::string ext = url.substr(ext_pos + 1);
+
+		// transform to lowercase
+		for (char& c : ext) {
+			if (c >= 'A' && c <= 'Z')
+				c = static_cast<char>(c + ('a' - 'A'));
+		}
+
+		// check if the extension is in the map
 		if (_base_mime_ext.find(ext) != _base_mime_ext.end()) {
 			result = _base_mime_ext[ext];
 			return true;

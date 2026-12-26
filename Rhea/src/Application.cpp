@@ -189,12 +189,12 @@ namespace rhea
 
 		// register generic text loader
 		TextResource::_register_TextResource();
-		res_service->getResourceLoader()->registerLoader<TextLoader>("text/*");
+		res_service->getResourceLoader()->registerLoader<TextLoader>("text/*", "//rhea/text");
 
 		// register scene types
 		Realm::_register_Realm();
 		Scene::_register_Scene();
-		res_service->getResourceLoader()->registerLoader<SceneLoader>("application/vnd.meworla.scene");
+		res_service->getResourceLoader()->registerLoader<SceneLoader>("application/vnd.meworla.scene", "//rhea/scene_resource");
 		Resources::_register_Resources();
 		ResourceLibrary::_register_ResourceLibrary();
 		Transform::_register_Transform();

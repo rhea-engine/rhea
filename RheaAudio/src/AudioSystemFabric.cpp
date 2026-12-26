@@ -29,9 +29,9 @@ namespace rhea::audio
 		orion::MIME::RegisterExtenstion("audio/mpeg", "mp3");
 
 		auto* resource_loader = app->getService<ResourceService>()->getResourceLoader();
-		resource_loader->registerLoader<AudioResource>("audio-x/wav");
-		resource_loader->registerLoader<AudioResource>("audio-x/ogg");
-		resource_loader->registerLoader<AudioResource>("audio/mpeg");
+		resource_loader->registerLoader<AudioResource>("audio-x/wav", "//meworla/audio");
+		resource_loader->registerLoader<AudioResource>("audio-x/ogg", "//meworla/audio");
+		resource_loader->registerLoader<AudioResource>("audio/mpeg", "//meworla/audio");
 
 		// register audio service
 		auto* audio_service = app->registerService<AudioService>("audio");

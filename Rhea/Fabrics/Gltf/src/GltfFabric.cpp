@@ -18,8 +18,8 @@
 void rhea::GltfFabric::Register(Application* app)
 {
 	// register gltf loader	
-	app->getService<ResourceService>()->getResourceLoader()->registerLoader<GltfLoader>("model/gltf+json");
-	app->getService<ResourceService>()->getResourceLoader()->registerLoader<GlbLoader>("model/gltf-binary");
+	app->getService<ResourceService>()->getResourceLoader()->registerLoader<GltfLoader>("model/gltf+json", "//meworla/gltf");
+	app->getService<ResourceService>()->getResourceLoader()->registerLoader<GlbLoader>("model/gltf-binary", "//meworla/gltf");
 
 	// register mime for gltf
 	orion::MIME::RegisterExtenstion("model/gltf+json", "gltf");

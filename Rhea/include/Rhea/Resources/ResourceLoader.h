@@ -23,13 +23,20 @@ namespace rhea
 	public:
 		typedef std::function<void(const std::string&, const std::string&, Application*, ResourceLoadOptions options, orion::ResourceRequest*, ResourceContext, Resource::LoadedHandler)> LoadFunc;
 
+		struct LoaderInfo
+		{
+			LoadFunc load;
+			std::string resource_type_id; // Type ID of the unit returned by the loader.
+		};
+
+		static const LoaderInfo* findLoader(const std::string& mime_type);
+
 		// call initialize and register loader by class
 		template <class T>
-		static void registerLoader(const std::string& mime_type)
+		static void registerLoader(const std::string& mime_type, const std::string& resource_type_id)
 		{
 			LoadFunc loader = T::load;
-			m_loaders[mime_type] = loader;
-			
+			m_loaders[mime_type] = { loader, resource_type_id };
 		}
 
 		// load a resource
@@ -39,7 +46,7 @@ namespace rhea
 	protected:
 
 		// loader database
-		static std::unordered_map<std::string, LoadFunc> m_loaders;
+		static std::unordered_map<std::string, LoaderInfo> m_loaders;
 	};
 }
 

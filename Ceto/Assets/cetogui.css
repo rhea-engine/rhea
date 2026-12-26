@@ -123,12 +123,6 @@ ListItem {
     background-size: cover;
 }
 
-#col {
-    /*	padding: 20; */
-    width: 100%;
-    height: 100%;
-}
-
 #btn_row {
     justify-content: space-around;
 }

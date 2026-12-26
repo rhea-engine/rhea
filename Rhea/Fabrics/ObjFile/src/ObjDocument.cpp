@@ -87,31 +87,14 @@ namespace rhea
 
 	void ObjDocument::prepare(ResourceLoadOptions options, PrepareHandler handler)
 	{
-		if (m_source_text_set) {
-			prepareMaterialLibraries(options, std::move(handler));
-			return;
-		}
-		// use the referenced obj and mtl files to load the data
-		if (!m_obj_ref.empty()) {
-			ObjDocument* instance = m_app->getUnitTree()->resolve(m_obj_ref);
-			if (instance) {
-				//instance->prepare(std::move(handler));
-				setSourceText(instance->sourceText());
-				setResourceContext(instance->resourceContext());
-				prepareMaterialLibraries(options, std::move(handler));
-			}
-			else {
-				LOG(LOG_ERROR) << "Could not resolve obj reference: " << m_obj_ref.id();
-				if (handler)
-					handler(Error(Error::Code::NOT_FOUND, "Could not resolve obj reference", m_obj_ref.id()));
-			}
-		}
-		else {
+		if (!m_source_text_set) {
 			LOG(LOG_ERROR) << "Could not open " << m_path << ": Obj file not defined.";
 			if (handler)
 				handler(Error(Error::Code::INVALID_DEFINITION, "Obj file not defined", m_path));
 			return;
 		}
+
+		prepareMaterialLibraries(options, std::move(handler));
 	}
 
 	std::vector<std::string> findMaterialLibraries(const std::string& obj_text)
@@ -144,100 +127,64 @@ namespace rhea
 
 	void ObjDocument::prepareMaterialLibraries(ResourceLoadOptions options, PrepareHandler handler)
 	{
-		if (!m_mtl_ref.empty()) {
-			m_mtl_resource = m_app->getUnitTree()->resolve(m_mtl_ref);
-			if (!m_mtl_resource) {
-				LOG(LOG_ERROR) << "Could not resolve mtl reference: " << m_mtl_ref.id();
+		// get mtllib from the OBJ text
+		std::vector<std::string> mtl_paths = findMaterialLibraries(m_source_text);
+		m_material_context = m_resource_context;
+		m_material_context.source_directory.clear();
+		ResourceList mtl_resources(m_app, m_resource_context);
+		int mat_index = 0;
+		for (const auto& mtl_path : mtl_paths) {
+			// resolve the path relative to the obj file
+			auto base = orion::ResourceAddress::parse(m_resource_context.source_directory);
+			auto resolved = base.success ? base.address.resolveRelative(mtl_path) : orion::ResourceAddress::parse(mtl_path);
+			if (!resolved.success) {
+				LOG(LOG_ERROR) << "Could not resolve mtl file address: " << mtl_path;
 				if (handler)
-					handler(Error(Error::Code::NOT_FOUND, "Could not resolve mtl reference", m_mtl_ref.id()));
+					handler(Error(Error::Code::INVALID_DATA, "Could not resolve mtl file address: " + mtl_path, m_path));
 				return;
 			}
-			// Die aufgelöste logische Adresse verwenden.
-			std::string mtl_id = m_mtl_ref.id();
-			if (mtl_id.compare(0, 8, "realm://") != 0) {
-				mtl_id = m_mtl_resource->getPath();
-				const auto& staging_root = m_mtl_ref.stagingRoot();
-				if (!staging_root.empty() && mtl_id.compare(0, staging_root.size() + 1, staging_root + "/") == 0)
-					mtl_id.erase(0, staging_root.size());
-			}
-			if (mtl_id.compare(0, 2, "//") == 0)
-				mtl_id = "realm:" + mtl_id;
+			const std::string resolved_mtl_id = resolved.address.toString();
+			// use the first one to set the material context for textures
+			if (m_material_context.source_directory.empty()) {
+				auto parent_address = resolved.address.parent();
+				if (!parent_address.success) {
+					if (handler)
+						handler(Error(Error::Code::INVALID_DATA, "Could not resolve mtl file address: " + mtl_path, m_path));
+					return;
+				}
 
-			auto address = orion::ResourceAddress::parse(mtl_id);
-			if (!address.success) {
-				if (handler)handler(Error(Error::Code::INVALID_DATA, "Invalid MTL address: " + mtl_id, mtl_id));
-				return;
+				m_material_context.source_directory = parent_address.address.toString();
 			}
+			mtl_resources.push("mat_" + std::to_string(++mat_index), resolved_mtl_id);
+		}
+		auto* resource_service = m_app->getService<ResourceService>();
 
-			auto parent = address.address.parent();
-			if (!parent.success) {
+		resource_service->loadAsync(mtl_resources, options, [this, mat_index, handler, options](ResourceList* loaded, ErrorReport error) {
+			if (error.isError()) {
 				if (handler)
-					handler(Error(Error::Code::INVALID_DATA, "Could not determine MTL directory: " + mtl_id, mtl_id));
+					handler(std::move(error));
 				return;
 			}
 
-			m_material_context.source_directory = parent.address.toString();
+			m_mtl_source_text.clear();
 
-			m_mtl_source_text = m_mtl_resource->getAsString();
+			for (int index = 1; index <= mat_index; ++index) {
+				const std::string key =	"mat_" + std::to_string(index);
+
+				auto* mtl = doCast<TextResource>(loaded->get(key));
+				if (!mtl) {
+					if (handler) {
+						handler(Error(Error::Code::INVALID_DATA, "Loaded material library is not a TextResource", key));
+					}
+					return;
+				}
+
+				m_mtl_source_text += mtl->getAsString();
+				m_mtl_source_text += '\n';
+			}
+
 			prepareOwnData(options, std::move(handler));
-		}
-		else {
-			// get mtllib from the OBJ text
-			std::vector<std::string> mtl_paths = findMaterialLibraries(m_source_text).empty() ? std::vector<std::string>() : findMaterialLibraries(m_source_text);
-			ResourceList mtl_resources(m_app, m_resource_context);
-			int mat_index = 0;
-			for (const auto& mtl_path : mtl_paths) {
-				// resolve the path relative to the obj file
-				auto resolved = m_resource_context.source_directory.empty() ? orion::ResourceAddress::parse(mtl_path) : orion::ResourceAddress::parse(m_resource_context.source_directory + mtl_path);
-				if (!resolved.success) {
-					LOG(LOG_ERROR) << "Could not resolve mtl file address: " << mtl_path;
-					if (handler)
-						handler(Error(Error::Code::INVALID_DATA, "Could not resolve mtl file address: " + mtl_path, m_obj_ref.id()));
-					return;
-				}
-				const std::string resolved_mtl_id = resolved.address.toString();
-				// use the first one to set the material context for textures
-				if (m_material_context.source_directory.empty()) {
-					auto parent_address = resolved.address.parent();
-					if (!parent_address.success) {
-						handler(Error(Error::Code::INVALID_DATA, "Could not resolve mtl file address: " + mtl_path, m_obj_ref.id()));
-						return;
-					}
-
-					m_material_context.source_directory = parent_address.address.toString();
-				}
-				mtl_resources.push("mat_" + std::to_string(++mat_index), resolved_mtl_id, "//meworla/mtl");
-			}
-			auto* resource_service = m_app->getService<ResourceService>();
-
-			resource_service->loadAsync(mtl_resources, options, [this, mat_index, handler, options](ResourceList* loaded, ErrorReport error) {
-				if (error.isError()) {
-					if (handler)
-						handler(std::move(error));
-					return;
-				}
-
-				m_mtl_source_text.clear();
-
-				for (int index = 1; index <= mat_index; ++index) {
-					const std::string key =	"mat_" + std::to_string(index);
-
-					auto* mtl = doCast<TextResource>(loaded->get(key));
-					if (!mtl) {
-						if (handler) {
-							handler(Error(Error::Code::INVALID_DATA, "Loaded material library is not a TextResource", key));
-						}
-						return;
-					}
-
-					m_mtl_source_text += mtl->getAsString();
-					m_mtl_source_text += '\n';
-				}
-
-				prepareOwnData(options, std::move(handler));
-				});
-		}
-
+			});
 	}
 
 	void ObjDocument::prepareOwnData(ResourceLoadOptions options, PrepareHandler handler)
@@ -254,7 +201,7 @@ namespace rhea
 		if (!ret) {
 			LOG(LOG_ERROR) << "Could not parse obj file: " << reader.Error();
 			if (handler)
-				handler(Error(Error::Code::INVALID_DATA, "Could not parse obj file: " + reader.Error(), m_obj_ref.id()));
+				handler(Error(Error::Code::INVALID_DATA, "Could not parse obj file: " + reader.Error(), m_path));
 			return;
 		}		
 
@@ -279,7 +226,7 @@ namespace rhea
 		if (!texture_base.success) {
 			LOG(LOG_ERROR) << "Could not get parent address of mtl file: " << reader.Error();
 			if (handler)
-				handler(Error(Error::Code::INVALID_DATA, "Could not get parent address of mtl file: " + reader.Error(), m_mtl_ref.id()));
+				handler(Error(Error::Code::INVALID_DATA, "Could not get parent address of mtl file: " + reader.Error(), m_path));
 			return;
 		}
 		ResourceList textures(m_app, m_material_context);
@@ -291,7 +238,7 @@ namespace rhea
 				if (!resolved.success) {
 					LOG(LOG_ERROR) << "Could not resolve diffuse texture address: " << mat.diffuse_texname;
 					if (handler)
-						handler(Error(Error::Code::INVALID_DATA, "Could not resolve diffuse texture address: " + mat.diffuse_texname, m_mtl_ref.id()));
+						handler(Error(Error::Code::INVALID_DATA, "Could not resolve diffuse texture address: " + mat.diffuse_texname, m_path));
 					return;
 				}
 
@@ -306,7 +253,7 @@ namespace rhea
 				if (!resolved.success) {
 					LOG(LOG_ERROR) << "Could not resolve normal texture address: " << mat.normal_texname;
 					if (handler)
-						handler(Error(Error::Code::INVALID_DATA, "Could not resolve normal texture address: " + mat.normal_texname, m_mtl_ref.id()));
+						handler(Error(Error::Code::INVALID_DATA, "Could not resolve normal texture address: " + mat.normal_texname, m_path));
 					return;
 				}
 
@@ -338,21 +285,8 @@ namespace rhea
 			});
 	}
 
-	void ObjDocument::resolveReferences(const std::string& context_root, const std::string& source_root)
-	{
-		Resource::resolveReferences(context_root, source_root);
-	}
-
 	bool ObjDocument::load(rhea::Mesh* mesh)
 	{
-		if (!m_source_text_set) {
-			auto* source = m_app->getUnitTree()->resolve(m_obj_ref);
-			if (!source || source == this)
-				return false;
-
-			return source->load(mesh);
-		}
-
 		std::vector<VertexAttribute> layout;
 
 		Shader* shader_res = m_app->getUnitTree()->resolve(m_shader_ref);
@@ -713,15 +647,6 @@ namespace rhea
 		positions.clear();
 		indices.clear();
 
-		// Explicit in a .scene defined wrapper document.
-		if (!m_source_text_set) {
-			auto* source = m_app->getUnitTree()->resolve(m_obj_ref);
-			if (!source || source == this)
-				return false;
-
-			return source->extractTriangles(positions, indices, change_handedness);
-		}
-
 		// The document must already be prepared.
 		if (!m_parsed_data)
 			return false;
@@ -767,9 +692,4 @@ namespace rhea
 		return !positions.empty() && !indices.empty();
 	}
 
-	void ObjDocument::initializeType(simpleparser::Type* type)
-	{
-		registerResourceProperty(type, "path", &ObjDocument::m_obj_ref, ResourceUsage::Load);
-		registerResourceProperty(type, "material", &ObjDocument::m_mtl_ref, ResourceUsage::Load);
-	}
 }

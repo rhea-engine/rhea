@@ -21,7 +21,6 @@ namespace rhea
 		auto* resource_loader = app->getService<ResourceService>()->getResourceLoader();
 		resource_loader->registerLoader<ObjFileLoader>("model/obj", "//meworla/objdocument");
 		resource_loader->registerLoader<TextLoader>("model/mtl", "//rhea/text");
-		simpleparser::Type::registerType<ObjDocument>("//meworla/wavefront");
 		simpleparser::Type::registerType<ObjGeometry>("//meworla/objgeometry");
 		ObjDocument::_register_ObjDocument();
 	}

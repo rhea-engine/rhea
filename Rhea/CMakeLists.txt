@@ -36,7 +36,7 @@ add_library(RheaBase "src/Unit.cpp" "src/UnitTree.cpp" "src/Realm.cpp" "src/Disp
 "include/Rhea/Core/Area.h" "src/Core/AreaService.cpp" "src/Core/Area.cpp" "include/Rhea/Core/AreaService.h"
 "include/Rhea/Core/AreaComponent.h" "src/Core/AreaComponent.cpp" "src/Core/Controller.cpp" "include/Rhea/World/SceneEntryPoint.h" "src/Core/SceneResource.cpp"
 "include/Rhea/Core/SceneInstance.h" "include/Rhea/Core/SceneDocument.h" "include/Rhea/Core/SceneDefinitionComponent.h"
-"include/Rhea/Core/SceneResourcePath.h" "include/Rhea/Resources/ResourceContext.h"
+"include/Rhea/Core/SceneResourcePath.h" "include/Rhea/Resources/ResourceContext.h" "include/Rhea/Resources/ResourceTreePath.h"
 "include/Rhea/Components/ComponentAttachement.h" "ThirdParty/MikkTSpace/mikktspace.h" "include/Rhea/Resources/ResourceLoadOptions.h")
 
 add_subdirectory(src/Resources)

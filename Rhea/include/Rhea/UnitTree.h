@@ -14,6 +14,7 @@
 
 #include "Unit.h"
 #include "Ref.h"
+#include <Rhea/Resources/ResourceTreePath.h>
 
 namespace rhea
 {
@@ -59,23 +60,8 @@ namespace rhea
 		template<class T>
 		T* resolve(const Ref<T>& reference)
 		{
-			if (reference.empty())
-				return nullptr;
-
-			if (reference.id().compare(0, 8, "realm://") == 0) {
-				// Absolute logical resource address -> absolute UnitTree path.
-				constexpr std::string_view builtin_shader_prefix = "realm://rhea/shaders/";
-				if (reference.id().compare(0, builtin_shader_prefix.size(), builtin_shader_prefix) == 0) {
-					return doCast<T>(find(reference.id().substr(6)));
-				}
-				return doCast<T>(find(reference.stagingRoot() + reference.id().substr(6)));
-			}
-
-			if (reference.basePath().empty())
-				return doCast<T>(find(reference.id()));
-
-			return doCast<T>(
-				find(reference.id(), reference.basePath(), false));
+			const auto path = getReferenceTreePath(reference.id(), reference.basePath(), reference.stagingRoot());
+			return path ? doCast<T>(find(*path, false)) : nullptr;
 		}
 	};
 }

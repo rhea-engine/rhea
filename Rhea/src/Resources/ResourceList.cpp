@@ -6,7 +6,6 @@
  */
 
 #include <Rhea/Resources/ResourceList.h>
-#include <Rhea/UnitTree.h>
 #include <Rhea/Application.h>
 #include <Rhea/Resources/ResourceService.h>
 #include <Psio/Log.h>
@@ -42,7 +41,6 @@ namespace rhea {
 			handler(m_load_errors);
 			return;
 		}
-		UnitTree* tree = m_app->getUnitTree();
 		for (auto it = m_resources.begin(); it != m_resources.end(); ++it)
 		{
 			ResourceInfo res = it->second;
@@ -52,22 +50,12 @@ namespace rhea {
 				decrementToLoadAndCheckIfZero(handler, nullptr);
 			}
 			else {
-				auto* resource_service = m_app->getService<ResourceService>();
 				Unit* resource = res.resource;
-				if (!resource && !options.batch) {
-					resource = doCast<Unit>(tree->find(resource_service->resourceUriToId(res.id)));
-				}
 				if (resource) {
 					// exists in tree					
 					m_resources[key].status = Resource::Status::LOADED;
 					m_resources[key].resource = resource;
 					resource->incRef();
-					decrementToLoadAndCheckIfZero(handler, nullptr);
-				}
-				else if (res.resource) {
-					// exists in res list						
-					m_resources[key].status = Resource::Status::LOADED;
-					m_resources[key].resource = res.resource;
 					decrementToLoadAndCheckIfZero(handler, nullptr);
 				}
 				else {

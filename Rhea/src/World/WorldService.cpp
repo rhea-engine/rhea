@@ -149,7 +149,7 @@ namespace rhea
 		// instance the world
 		std::string parent_id = scene_resource->getBaseId();		
 		if (open_attempt.load_options.staging_root)
-			parent_id = open_attempt.load_options.staging_root->getPath() + parent_id;
+			parent_id = getStagedTreePath(parent_id, open_attempt.load_options.staging_root->getPath());
 
 		auto* parent = doCast<Unit>(m_app->getUnitTree()->find(parent_id));
 		scene_resource->spawn(parent, open_attempt.load_options, [this, rid, open_attempt, report, handler, context](ErrorReport result, Unit* unit) mutable {
@@ -366,7 +366,7 @@ namespace rhea
 			if (!report.isError()) {
 				std::string parent_id = scene_resource->getBaseId();				
 				if (open_attempt.load_options.staging_root)
-					parent_id = open_attempt.load_options.staging_root->getPath() + parent_id;
+					parent_id = getStagedTreePath(parent_id, open_attempt.load_options.staging_root->getPath());
 
 				parent = doCast<Unit>(m_app->getUnitTree()->find(parent_id));
 				if (!parent) {

@@ -118,8 +118,8 @@ namespace rhea
 		if (options.staging_root)
 		{
 			const auto prefix = options.staging_root->getPath();
-			parent_id = prefix + parent_id;
-			request.basepath = prefix + request.basepath;
+			parent_id = getStagedTreePath(parent_id, prefix);
+			request.basepath = getStagedTreePath(request.basepath, prefix);
 		}
 		auto* parent = doCast<Unit>(m_app->getUnitTree()->find(parent_id));
 		if (!parent) {	
@@ -444,16 +444,15 @@ namespace rhea
 							references_error.addError(error);
 							return false;
 						}
-						// Only realm addresses currently have this direct UnitTree mapping.
-						if (resolved_id.compare(0, 8, "realm://") == 0) {
-							std::string tree_id = m_app->getService<ResourceService>()->resourceUriToId(resolved_id);
-							if (request.options.staging_root)
-								tree_id = request.options.staging_root->getPath() + tree_id;
+						const auto staging_root = request.options.staging_root
+							? request.options.staging_root->getPath() : std::string{};
+						// Use the same physical path as the runtime Ref lookup.
+						if (const auto tree_id = getResourceTreePath(resolved_id, staging_root)) {
 							const std::string local_prefix = request.basepath + "/";
 
-							if (!request.basepath.empty() && tree_id.compare(0, local_prefix.size(), local_prefix) == 0) {
+							if (!request.basepath.empty() && tree_id->compare(0, local_prefix.size(), local_prefix) == 0) {
 
-								const std::string instance_relative_id = tree_id.substr(local_prefix.size());
+								const std::string instance_relative_id = tree_id->substr(local_prefix.size());
 								const auto target_it = instances.find(instance_relative_id);
 
 								if (target_it != instances.end()) {

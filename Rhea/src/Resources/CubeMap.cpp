@@ -72,11 +72,10 @@ namespace rhea
 		return references;
 	}
 
-	void CubeMap::resolveReferences(const std::string& context_root, const std::string& source_root)
+	void CubeMap::resolveReferences(const ResourceContext& context)
 	{
-		ImageResource::resolveReferences(context_root, source_root);
+		ImageResource::resolveReferences(context);
 
-		const ResourceContext context{ context_root, source_root };
 		for (auto& reference : m_cubemap_refs) {
 			if (!reference.empty())
 				normalizeReference(reference, context);

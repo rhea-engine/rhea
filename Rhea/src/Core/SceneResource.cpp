@@ -108,10 +108,19 @@ namespace rhea
 
 		m_materializing = true;
 		InstanceRequest request;
-		const std::string root_name = request.name.empty() ? m_definition.root.name : request.name;
+		const auto materialized_path = getMaterializedScenePath(m_source_resource_id, m_definition.root.name);
+		if (!materialized_path) {
+			completeMaterialization(Error(Error::Code::INVALID_DEFINITION, "Invalid materialization path", m_source_resource_id), nullptr);
+			return;
+		}
 		std::string parent_id = m_base_id;
+		request.basepath = *materialized_path;
 		if (options.staging_root)
-			parent_id = options.staging_root->getPath() + parent_id;
+		{
+			const auto prefix = options.staging_root->getPath();
+			parent_id = prefix + parent_id;
+			request.basepath = prefix + request.basepath;
+		}
 		auto* parent = doCast<Unit>(m_app->getUnitTree()->find(parent_id));
 		if (!parent) {	
 			ErrorReport error;
@@ -119,7 +128,6 @@ namespace rhea
 			completeMaterialization(error, nullptr);
 			return;
 		}
-		request.basepath = parent->getPath() + "/" + root_name;
 		request.options = options;
 
 		buildInstance(request, [this, parent](ErrorReport error, Unit* root) {
@@ -217,7 +225,7 @@ namespace rhea
 			// Preserve the declaration's reference base, not the target's.
 			new_component->setup(m_app, attachment->getAttributes(), std::move(values));
 
-			new_component->resolveReferences(m_context.context_root, m_context.source_directory);
+			new_component->resolveReferences(m_context);
 
 			created_components.push_back(new_component);
 		}
@@ -397,14 +405,9 @@ namespace rhea
 					if (id.empty())
 						continue;
 
-					const auto colon = id.find(':');
-					const auto separator = id.find_first_of("/?#");
-					const bool has_scheme =	colon != std::string::npos && (separator == std::string::npos || colon < separator);
-					const bool is_local = id.front() != '/' && id.front() != '.' && !has_scheme;
-
 					std::string resolved_id;
 					Unit* target = nullptr;
-					if (is_local) {
+					if (ResourceContext::isLocalReference(id)) {
 						// Local objects already exist; only additional lifecycle work
 						// requires an entry in the resource list.
 						if (reference.usage == Component::ResourceUsage::Load)
@@ -490,7 +493,7 @@ namespace rhea
 		size_t owner_index = 0;
 		bool references_valid = !references_error.isError();
 		root->traverse([&](std::string& name, Component* component)->bool {
-			component->resolveReferences(m_context.context_root, m_context.source_directory);
+			component->resolveReferences(m_context);
 
 			if (!references_valid)
 				return false;

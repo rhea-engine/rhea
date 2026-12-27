@@ -86,7 +86,7 @@ namespace rhea
 		}
 
 		std::vector<Unit::ResourceReference> getReferences() override;
-		void resolveReferences(const std::string& context_root, const std::string& source_root) override;
+		void resolveReferences(const ResourceContext& context) override;
 	};
 }
 #endif // !RHEA_COLLIDERCOMPONENT_H

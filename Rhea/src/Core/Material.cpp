@@ -45,10 +45,9 @@ namespace rhea
 		registerResourceProperty(type, "shader", &Material::m_shader_ref, ResourceUsage::Load);
 	}
 
-	void Material::resolveReferences(const std::string& context_root, const std::string& source_root)
+	void Material::resolveReferences(const ResourceContext& context)
 	{
-		Unit::resolveReferences(context_root, source_root);
-		const ResourceContext context{ context_root, source_root };
+		Unit::resolveReferences(context);
 		for (auto& [key, value] : m_texture_refs) {
 			if (!value.empty())
 				normalizeReference(value, context);

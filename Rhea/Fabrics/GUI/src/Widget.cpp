@@ -271,16 +271,9 @@ namespace rhea
 				float y1 = std::max(rect.y, local_rect.y);
 				float x2 = std::min(rect.x + rect.w, local_rect.x + local_rect.w);
 				float y2 = std::min(rect.y + rect.h, local_rect.y + local_rect.h);
-				if (x2 > x1 && y2 > y1) {
-					rect.x = x1;
-					rect.y = y1;
-					rect.w = x2 - x1;
-					rect.h = y2 - y1;
-				}
-				else {
-					// no intersection
-					enabled = false;
-				}
+				// An empty intersection still clips: the widget is fully outside
+				// the visible area. Descendants must inherit that restriction.
+				rect = { x1, y1, std::max(0.0f, x2 - x1), std::max(0.0f, y2 - y1) };
 			}
 			else {
 				enabled = true;

@@ -7,8 +7,14 @@
 #include <gtest/gtest.h>
 #include <Rhea/Application.h>
 #include <Rhea/GUI/Widget.h>
+#include <Rhea/GUI/Box.h>
+#include <Rhea/GUI/Column.h>
+#include <Rhea/GUI/Row.h>
+#include <Rhea/GUI/Spacer.h>
 #include <Rhea/GUI/Styles/StyleEngine.h>
 #include <Rhea/GUI/Styles/StyleSheet.h>
+#include <Rhea/Resources/ImageResource.h>
+#include <array>
 
 std::vector<std::unique_ptr<rhea::IFabric>> createFabrics() { return {}; }
 
@@ -21,6 +27,10 @@ namespace
     {
         simpleparser::Type::registerType<rhea::StyleSheet>("//meworla/gui/stylesheet");
         simpleparser::Type::registerType<rhea::Widget>("//meworla/gui/widget");
+        simpleparser::Type::registerType<rhea::BoxWidget>("//meworla/gui/box");
+        simpleparser::Type::registerType<rhea::RowWidget>("//meworla/gui/row");
+        rhea::ColumnWidget::_register_ColumnWidget();
+        simpleparser::Type::registerType<rhea::SpacerWidget>("//meworla/gui/spacer");
         return "test.css";
     }
 
@@ -150,5 +160,96 @@ namespace
         widget.setValue("cssclass", "layout");
         EXPECT_FALSE(styles.HasPseudoClassStyles(&widget, "hover"));
         EXPECT_TRUE(styles.HasPseudoClassStyles(&widget, "selected"));
+    }
+
+    TEST_F(StyleEngineTest, LayoutWidgetsRenderOnlyWithVisibleBackground)
+    {
+        rhea::RowWidget row("row", "//meworla/gui/row");
+        rhea::ColumnWidget column("column");
+        rhea::BoxWidget box("box", "//meworla/gui/box");
+        rhea::SpacerWidget spacer("spacer", "//meworla/gui/spacer");
+        rhea::ImageResource::staticType();
+        rhea::ImageResource image("image", "//rhea/image");
+
+        for (rhea::Widget* layout : std::array<rhea::Widget*, 4>{&row, &column, &box, &spacer}) {
+            const rhea::Item* item = layout; // GraphicsItemManager uses Item pointers.
+            EXPECT_FALSE(item->isRenderable());
+            layout->setBackgroundColor(48, 54, 64, 0.5f);
+            EXPECT_TRUE(item->isRenderable());
+            layout->setBackgroundColor(48, 54, 64, 0.0f);
+            EXPECT_FALSE(item->isRenderable());
+
+            layout->setBackgroundImage(&image);
+            EXPECT_TRUE(item->isRenderable());
+            layout->setBackgroundColor(48, 54, 64);
+            layout->setBackgroundImage(static_cast<rhea::ImageResource*>(nullptr));
+            EXPECT_TRUE(item->isRenderable());
+            layout->setBackgroundColor(0, 0, 0, 0.0f);
+            EXPECT_FALSE(item->isRenderable());
+        }
+        EXPECT_TRUE(widget.isRenderable()); // Ordinary widgets retain their render policy.
+    }
+
+    TEST_F(StyleEngineTest, LayoutBackgroundFollowsCSSStateAndResetsWhenRuleDisappears)
+    {
+        load(".highlight:hover { background-color: rgb(48 54 64); }"
+             ".highlight:active { background-color: transparent; }");
+        rhea::RowWidget row("row", "//meworla/gui/row");
+        row.setValue("cssclass", "highlight");
+        row.RecalculateStyle(&styles);
+        EXPECT_FALSE(row.isRenderable());
+
+        row.setWidgetState(State::kHover, true);
+        row.RecalculateStyle(&styles);
+        EXPECT_TRUE(row.isRenderable());
+
+        row.setWidgetState(State::kActive, true);
+        row.RecalculateStyle(&styles);
+        EXPECT_FALSE(row.isRenderable());
+
+        row.setWidgetState(State::kActive, false);
+        row.RecalculateStyle(&styles);
+        EXPECT_TRUE(row.isRenderable());
+
+        row.setWidgetState(State::kHover, false);
+        row.RecalculateStyle(&styles);
+        EXPECT_FALSE(row.isRenderable());
+
+        // A transparent container needs no application/renderer to sync,
+        // but it must still notify graphics so an old renderable is removed.
+        int updates = 0;
+        row.registerEventHandler("update", &row, [&](rhea::Event*, rhea::Unit*) {
+            ++updates;
+            return false;
+        });
+        row.syncRender();
+        EXPECT_EQ(updates, 1);
+        row.syncRender();
+        EXPECT_EQ(updates, 1);
+    }
+
+    TEST_F(StyleEngineTest, UnstyledLayoutRetainsProgrammaticBackground)
+    {
+        rhea::RowWidget row("row", "//meworla/gui/row");
+        row.setBackgroundColor(48, 54, 64);
+        row.RecalculateStyle(&styles);
+        EXPECT_TRUE(row.isRenderable());
+
+        rhea::ColumnWidget child("child");
+        child.setParent(&row);
+        child.RecalculateStyle(&styles);
+        EXPECT_FALSE(child.isRenderable());
+    }
+
+    TEST_F(StyleEngineTest, CSSNoneClearsLayoutBackgroundImage)
+    {
+        rhea::ImageResource::staticType();
+        rhea::ImageResource image("image", "//rhea/image");
+        rhea::RowWidget row("row", "//meworla/gui/row");
+        row.setBackgroundImage(&image);
+        ASSERT_TRUE(row.isRenderable());
+        row.setStyleValue(StylePropertyId::kBackgroundImage, "none");
+        row.RecalculateStyle(&styles);
+        EXPECT_FALSE(row.isRenderable());
     }
 }

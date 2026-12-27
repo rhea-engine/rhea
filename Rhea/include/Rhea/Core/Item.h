@@ -102,7 +102,7 @@ namespace rhea
 		void addComponent(Component* component) override;
 		virtual void removeComponent(Component* component) override;
 
-		bool isRenderable() const { return m_is_renderable; }
+		virtual bool isRenderable() const { return m_is_renderable; }
 
 	protected:
 		void ensureTransform();

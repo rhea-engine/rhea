@@ -51,6 +51,12 @@ namespace rhea
 		virtual void syncRender();
 		void syncRenderTree();
 
+		// Layout-only items can acquire a renderable through their background.
+		bool isRenderable() const override
+		{
+			return Item::isRenderable() || m_bg_color.a > 0.0f || m_bg_image != nullptr;
+		}
+
 		virtual void invalidateRender() { m_render_dirty = true; }		
 
 		virtual void computeMesh();

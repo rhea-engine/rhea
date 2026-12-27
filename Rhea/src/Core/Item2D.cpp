@@ -60,7 +60,8 @@ namespace rhea
 				}
 			}
 			m_material_dirty = true;
-			UpdateMaterial();
+			if (isRenderable())
+				UpdateMaterial();
 		}
 	}
 
@@ -142,18 +143,23 @@ namespace rhea
 
 	void Item2D::syncRender()
 	{
+		const bool renderable = isRenderable();
 		if (m_material_dirty) {
-			UpdateMaterial();
+			if (renderable)
+				UpdateMaterial();
 			m_material_dirty = false;
 			m_needs_update = true;
 		}
 
 		if (m_render_dirty) {
-			computeMesh();
+			if (renderable)
+				computeMesh();
 			m_render_dirty = false;
 			m_needs_update = true;
 		}
 
+		// Notify graphics even when a background has become transparent so the
+		// renderable can be detached without losing the item's hierarchy node.
 		if (m_needs_update) {
 			sendEvent("update", nullptr);
 			m_needs_update = false;

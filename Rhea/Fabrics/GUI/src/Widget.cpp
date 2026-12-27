@@ -499,6 +499,9 @@ namespace rhea
 
 			m_style_dirty = false;
 
+			const bool had_background_color = m_computed_properties.count(StylePropertyId::kBackgroundColor) != 0;
+			const bool had_background_image = m_computed_properties.count(StylePropertyId::kBackgroundImage) != 0;
+
 			// Clear any previously computed styles.
 			m_computed_properties.clear();
 
@@ -538,6 +541,14 @@ namespace rhea
 			// overwrite with my own property
 			AppendStyles(m_properties);
 
+			// Non-inherited backgrounds must disappear when their matching rule
+			// disappears (e.g. :hover). Preserve programmatic backgrounds when
+			// they have never been controlled by a CSS rule.
+			if (had_background_color && !m_computed_properties.count(StylePropertyId::kBackgroundColor))
+				setBackgroundColor(0, 0, 0, 0.0f);
+			if (had_background_image && !m_computed_properties.count(StylePropertyId::kBackgroundImage))
+				setBackgroundImage(static_cast<ImageResource*>(nullptr));
+
 			ApplyStyles();
 		}
 	}
@@ -574,7 +585,10 @@ namespace rhea
 				setBackgroundImage(values[0].value == "none" ? nullptr : doCast<ImageResource>(m_app->getUnitTree()->find(values[0].value.toString())));
 				break;
 			case StylePropertyId::kBackgroundColor:
-				if (values.size() >= 3) {
+				if (values[0].value == "transparent") {
+					setBackgroundColor(0, 0, 0, 0.0f);
+				}
+				else if (values.size() >= 3) {
 					setBackgroundColor(values[0].value, values[1].value, values[2].value, values.size() > 3 ? values[3].value.toFloat() : 1.0f);
 				}
 				break;

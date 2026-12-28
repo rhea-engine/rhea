@@ -3,6 +3,10 @@
 #include <Orion/ResourceStream.h>
 #include <Psio/Fs/Fs.h>
 #include <Psio/Net/IOBuffer.h>
+#include <sstream>
+#include <algorithm>
+#include <tiny_obj_loader/tiny_obj_loader.h>
+#include <map>
 
 namespace rhea
 {
@@ -37,5 +41,107 @@ namespace rhea
 			});
 		stream->ReadAsync(buffer.get());
 
+	}
+
+	ResourceDependencies ObjFileLoader::inspectObjDependencies(std::istream& input)
+	{
+		ResourceDependencies result;
+		if (!input) {
+			result.error.addError(Error(Error::Code::INVALID_DATA, "Invalid OBJ input stream"));
+			return result;
+		}
+		std::string line;
+
+		while (std::getline(input, line)) {
+			std::istringstream fields(line);
+			std::string keyword;
+			fields >> keyword;
+
+			if (keyword != "mtllib")
+				continue;
+
+			std::string filename;
+
+			while (fields >> filename) {
+				if (filename.front() == '#')
+					break;
+
+				auto& references = result.dependency_references;
+
+				if (std::find(references.begin(), references.end(), filename) == references.end()) {
+					references.push_back(filename);
+				}
+			}
+		}
+
+		if (input.bad() || (input.fail() && !input.eof())) {
+			result.error.addError(Error(Error::Code::INVALID_DATA, "Could not inspect OBJ dependencies"));
+		}
+
+		return result;
+	}
+
+	ResourceDependencies ObjFileLoader::inspectMtlDependencies(std::istream& input)
+	{
+		ResourceDependencies result;
+		if (!input) {
+			result.error.addError(Error(Error::Code::INVALID_DATA, "Invalid MTL input stream"));
+			return result;
+		}
+
+		std::map<std::string, int> material_map;
+		std::vector<tinyobj::material_t> materials;
+
+		std::string warning;
+		std::string error;
+
+		try {
+			tinyobj::LoadMtl(
+				&material_map,
+				&materials,
+				&input,
+				&warning,
+				&error
+			);
+		}
+		catch (const std::exception& e) {
+			result.error.addError(Error(Error::Code::INVALID_DATA, std::string("Could not inspect MTL dependencies: ") + e.what()));
+			return result;
+		}
+
+		if (!error.empty() || input.bad() || (input.fail() && !input.eof())) {
+			result.error.addError(Error(Error::Code::INVALID_DATA, error.empty() ? "Could not inspect MTL dependencies" : error));
+			return result;
+		}
+
+		auto addReference = [&](const std::string& reference) {
+			if (reference.empty())
+				return;
+
+			auto& references = result.dependency_references;
+			if (std::find(references.begin(), references.end(), reference) == references.end()) {
+				references.push_back(reference);
+			}
+			};
+
+		for (const auto& material : materials) {
+			addReference(material.ambient_texname);
+			addReference(material.diffuse_texname);
+			addReference(material.specular_texname);
+			addReference(material.specular_highlight_texname);
+			addReference(material.bump_texname);
+			addReference(material.displacement_texname);
+			addReference(material.alpha_texname);
+			addReference(material.reflection_texname);
+
+			// PBR extensions
+			addReference(material.roughness_texname);
+			addReference(material.metallic_texname);
+			addReference(material.sheen_texname);
+			addReference(material.emissive_texname);
+			addReference(material.normal_texname);
+		}
+
+		return result;
 	}
 }

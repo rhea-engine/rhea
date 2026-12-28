@@ -7,6 +7,7 @@
 
 #include "Rhea/ObjFile/ObjDocument.h"
 #include <Rhea/ObjFile/ObjGeometry.h>
+#include <Rhea/ObjFile/ObjFileLoader.h>
 #define TINYOBJLOADER_IMPLEMENTATION 
 #include <tiny_obj_loader/tiny_obj_loader.h>
 
@@ -97,38 +98,17 @@ namespace rhea
 		prepareMaterialLibraries(options, std::move(handler));
 	}
 
-	std::vector<std::string> findMaterialLibraries(const std::string& obj_text)
-	{
-		std::vector<std::string> result;
-		std::istringstream input(obj_text);
-		std::string line;
-
-		while (std::getline(input, line)) {
-			std::istringstream fields(line);
-			std::string keyword;
-			fields >> keyword;
-
-			if (keyword != "mtllib")
-				continue;
-
-			std::string filename;
-			while (fields >> filename) {
-				if (filename.front() == '#')
-					break;
-
-				if (std::find(result.begin(), result.end(), filename) == result.end()) {
-					result.push_back(filename);
-				}
-			}
-		}
-
-		return result;
-	}
-
 	void ObjDocument::prepareMaterialLibraries(ResourceLoadOptions options, PrepareHandler handler)
 	{
 		// get mtllib from the OBJ text
-		std::vector<std::string> mtl_paths = findMaterialLibraries(m_source_text);
+		std::istringstream input(m_source_text);
+		auto dependencies = ObjFileLoader::inspectObjDependencies(input);
+		if (dependencies.error.isError()) {
+			if (handler)
+				handler(std::move(dependencies.error));
+			return;
+		}
+		const auto& mtl_paths = dependencies.dependency_references;
 		m_material_context = m_resource_context;
 		m_material_context.source_directory.clear();
 		ResourceList mtl_resources(m_app, m_resource_context);

@@ -19,6 +19,10 @@ namespace rhea
 		static void load(const std::string& name, const std::string& res_id, Application* app, ResourceLoadOptions options, orion::ResourceRequest* req, ResourceContext context, Resource::LoadedHandler handler) {
 			GltfLoader::load_impl(name, res_id, app, options, req, context, handler, true);
 		}
+		static ResourceDependencies inspectDependencies(std::istream& stream)
+		{
+			return GltfLoader::inspectDependenciesImpl(stream, true);
+		}
 	};
 }
 #endif // !RHEA_GLB_LOADER_H

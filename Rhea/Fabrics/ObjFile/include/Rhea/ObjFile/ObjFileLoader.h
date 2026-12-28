@@ -5,6 +5,7 @@
 #include <string>
 #include <Orion/ResourceRequest.h>
 #include <Rhea/Resources/ResourceContext.h>
+#include <Rhea/Resources/ResourceLoader.h>
 
 namespace rhea
 {
@@ -14,6 +15,8 @@ namespace rhea
 	{
 	public:
 		static void load(const std::string& name, const std::string& res_id, Application* app, ResourceLoadOptions options, orion::ResourceRequest* req, ResourceContext context, Resource::LoadedHandler handler);
+		static ResourceDependencies inspectObjDependencies(std::istream& input);
+		static ResourceDependencies inspectMtlDependencies(std::istream& input);
 	};
 }
 

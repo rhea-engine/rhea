@@ -280,14 +280,14 @@ namespace rhea
 
 		// check types
 		ErrorReport type_error;
-		if (!simpleparser::Type::get(m_definition.root.type_name)) {
+		if (!simpleparser::Type::find(m_definition.root.type_name)) {
 			Error error(Error::Code::UNKNOWN_TYPE, "Type is not registered: " + m_definition.root.type_name, m_source_resource_id);
 			error.addContext("node", m_definition.root.name);
 			error.addContext("type", m_definition.root.type_name);
 			type_error.addError(error);
 		}
 		for (const auto& node : m_definition.nodes) {
-			if (simpleparser::Type::get(node.type_name))
+			if (simpleparser::Type::find(node.type_name))
 				continue;
 			Error error(Error::Code::UNKNOWN_TYPE, "Type is not registered: " + node.type_name, m_source_resource_id);
 			error.addContext("node", node.node_id);

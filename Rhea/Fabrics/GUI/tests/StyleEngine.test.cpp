@@ -162,6 +162,153 @@ namespace
         EXPECT_TRUE(styles.HasPseudoClassStyles(&widget, "selected"));
     }
 
+    class CountingWidget : public rhea::Widget
+    {
+    public:
+        using Widget::Widget;
+        void ApplyStyles() override
+        {
+            ++applications;
+            Widget::ApplyStyles();
+        }
+        int applications = 0;
+    };
+
+    void expectValue(rhea::Widget& target, StylePropertyId property, int expected)
+    {
+        const auto& values = target.getStyle(property);
+        ASSERT_FALSE(values.empty());
+        EXPECT_EQ(values.front().value.toInt(), expected);
+    }
+
+    TEST_F(StyleEngineTest, ClassChangesPropagateInheritedStylesThroughUnchangedChildren)
+    {
+        load(".normal { color: rgb(220 230 240); font-size: 13px; }"
+             ".muted { color: rgb(145 150 160); font-size: 15px; }"
+             ".muted:focus { color: rgb(255 255 255); }"
+             ".surface { background-color: rgb(30 40 50); }");
+        auto* child = new CountingWidget("child");
+        auto* grandchild = new CountingWidget("grandchild");
+        ASSERT_TRUE(widget.addChild(child));
+        ASSERT_TRUE(child->addChild(grandchild));
+
+        widget.setCssClass("normal");
+        widget.RecalculateStyleTree(&styles);
+        expectValue(*grandchild, StylePropertyId::kColor, 220);
+        expectValue(*grandchild, StylePropertyId::kFontSize, 13);
+
+        widget.setCssClass("normal muted");
+        widget.RecalculateStyleTree(&styles);
+        expectValue(*child, StylePropertyId::kColor, 145);
+        expectValue(*grandchild, StylePropertyId::kColor, 145);
+        expectValue(*grandchild, StylePropertyId::kFontSize, 15);
+
+        widget.setWidgetState(State::kFocus, true);
+        widget.RecalculateStyleTree(&styles);
+        expectValue(*grandchild, StylePropertyId::kColor, 255);
+        widget.setWidgetState(State::kFocus, false);
+        widget.RecalculateStyleTree(&styles);
+        expectValue(*grandchild, StylePropertyId::kColor, 145);
+
+        const int child_applications = child->applications;
+        const int grandchild_applications = grandchild->applications;
+        widget.setCssClass("normal muted surface"); // only a non-inherited change
+        widget.RecalculateStyleTree(&styles);
+        EXPECT_EQ(child->applications, child_applications);
+        EXPECT_EQ(grandchild->applications, grandchild_applications);
+        EXPECT_TRUE(child->getStyle(StylePropertyId::kBackgroundColor).empty());
+
+        widget.setCssClass("normal");
+        widget.RecalculateStyleTree(&styles);
+        expectValue(*grandchild, StylePropertyId::kColor, 220);
+        expectValue(*grandchild, StylePropertyId::kFontSize, 13);
+    }
+
+    TEST_F(StyleEngineTest, ExplicitChildStylesBlockInheritanceUntilRemoved)
+    {
+        load(".normal { color: rgb(200 0 0); }"
+             ".explicit { color: rgb(50 0 0); }");
+        auto* child = new CountingWidget("child");
+        auto* grandchild = new CountingWidget("grandchild");
+        ASSERT_TRUE(widget.addChild(child));
+        ASSERT_TRUE(child->addChild(grandchild));
+        widget.setCssClass("normal");
+        child->setCssClass("explicit");
+        widget.RecalculateStyleTree(&styles);
+        expectValue(*grandchild, StylePropertyId::kColor, 50);
+
+        const int applications = grandchild->applications;
+        widget.setStyleValue(StylePropertyId::kColor, "rgb(100 0 0)");
+        widget.RecalculateStyleTree(&styles);
+        expectValue(widget, StylePropertyId::kColor, 100);
+        expectValue(*child, StylePropertyId::kColor, 50);
+        expectValue(*grandchild, StylePropertyId::kColor, 50);
+        EXPECT_EQ(grandchild->applications, applications);
+
+        child->setCssClass("");
+        widget.RecalculateStyleTree(&styles);
+        expectValue(*child, StylePropertyId::kColor, 100);
+        expectValue(*grandchild, StylePropertyId::kColor, 100);
+
+        widget.setStyleValue(StylePropertyId::kColor, "rgb(120 0 0)");
+        widget.RecalculateStyleTree(&styles);
+        expectValue(*grandchild, StylePropertyId::kColor, 120);
+    }
+
+    TEST_F(StyleEngineTest, ReparentedWidgetInheritsFromNewParent)
+    {
+        load(".first { color: rgb(20 0 0); } .second { color: rgb(70 0 0); }");
+        rhea::Widget other("other");
+        auto* child = new rhea::Widget("child");
+        auto* grandchild = new rhea::Widget("grandchild");
+        ASSERT_TRUE(widget.addChild(child));
+        ASSERT_TRUE(child->addChild(grandchild));
+        widget.setCssClass("first");
+        other.setCssClass("second");
+        widget.RecalculateStyleTree(&styles);
+        other.RecalculateStyleTree(&styles);
+        expectValue(*grandchild, StylePropertyId::kColor, 20);
+
+        ASSERT_TRUE(other.addChild(child));
+        other.RecalculateStyleTree(&styles);
+        expectValue(*child, StylePropertyId::kColor, 70);
+        expectValue(*grandchild, StylePropertyId::kColor, 70);
+    }
+
+    TEST_F(StyleEngineTest, RelativeFontSizesInheritComputedSizeAndFollowParentChanges)
+    {
+        load(".small { font-size: 12px; } .large { font-size: 20px; }"
+             ".relative { font-size: 1.5em; }");
+        auto* child = new rhea::Widget("child");
+        auto* grandchild = new rhea::Widget("grandchild");
+        ASSERT_TRUE(widget.addChild(child));
+        ASSERT_TRUE(child->addChild(grandchild));
+        child->setCssClass("relative");
+        widget.setCssClass("small");
+        widget.RecalculateStyleTree(&styles);
+        EXPECT_FLOAT_EQ(child->getFontSize(), 18.0f);
+        EXPECT_FLOAT_EQ(grandchild->getFontSize(), 18.0f);
+
+        widget.setCssClass("large");
+        widget.RecalculateStyleTree(&styles);
+        EXPECT_FLOAT_EQ(child->getFontSize(), 30.0f);
+        EXPECT_FLOAT_EQ(grandchild->getFontSize(), 30.0f);
+    }
+
+    TEST_F(StyleEngineTest, RemovingRootClassRestoresInheritedInitialColor)
+    {
+        load(".colored { color: rgb(180 100 50); }");
+        auto* child = new rhea::Widget("child");
+        ASSERT_TRUE(widget.addChild(child));
+        widget.setCssClass("colored");
+        widget.RecalculateStyleTree(&styles);
+        EXPECT_FLOAT_EQ(child->getTextColor().r, 180.0f / 255.0f);
+        widget.setCssClass("");
+        widget.RecalculateStyleTree(&styles);
+        EXPECT_EQ(widget.getTextColor(), math::Color::BLACK);
+        EXPECT_EQ(child->getTextColor(), math::Color::BLACK);
+    }
+
     TEST_F(StyleEngineTest, LayoutWidgetsRenderOnlyWithVisibleBackground)
     {
         rhea::RowWidget row("row", "//meworla/gui/row");

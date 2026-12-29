@@ -311,6 +311,8 @@ namespace rhea
 		 */
 		virtual const std::string getSelector() { return m_selector; }
 		void setSelector(const std::string& selector) { m_selector = selector; }
+		// Set the whitespace-separated CSS class list and invalidate the style.
+		void setCssClass(const std::string& css_classes);
 
 		/**
 		 * @brief Gets the font size of the widget.

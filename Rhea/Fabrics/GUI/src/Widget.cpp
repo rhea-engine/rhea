@@ -502,7 +502,8 @@ namespace rhea
 			const bool had_background_color = m_computed_properties.count(StylePropertyId::kBackgroundColor) != 0;
 			const bool had_background_image = m_computed_properties.count(StylePropertyId::kBackgroundImage) != 0;
 
-			// Clear any previously computed styles.
+			// Keep the previous effective values to detect changes in inherited styles.
+			auto previous_properties = std::move(m_computed_properties);
 			m_computed_properties.clear();
 
 			// Inherit style properties from the parent widget if they are inherited
@@ -540,6 +541,35 @@ namespace rhea
 
 			// overwrite with my own property
 			AppendStyles(m_properties);
+
+			// Inherit the computed font size, not the relative expression. An
+			// em/percentage must be evaluated only against its own parent.
+			auto& font_size = m_computed_properties[StylePropertyId::kFontSize];
+			if (!font_size.empty()) {
+				const float computed_size = calculateFontSize(font_size.front());
+				font_size = {{CssValueId::kNumeric, computed_size}};
+			}
+
+			// Only propagate changes to effective inherited properties. Children
+			// recompute their own styles and propagate further if their effective
+			// value also changes (an explicit child rule can stop propagation).
+			for (const auto* prop : kCssProperties) {
+				if (!prop->inherited)
+					continue;
+				const auto previous = previous_properties.find(prop->id);
+				const auto& current = getStyle(prop->id);
+				if (previous != previous_properties.end() &&
+					std::equal(previous->second.begin(), previous->second.end(),
+						current.begin(), current.end(), [](const CssValue& a, const CssValue& b) {
+							return a.id == b.id && a.value == b.value;
+						}))
+					continue;
+				for (const auto& child : m_children) {
+					if (auto* widget = doCast<Widget>(child.second))
+						widget->m_style_dirty = true;
+				}
+				break;
+			}
 
 			// Non-inherited backgrounds must disappear when their matching rule
 			// disappears (e.g. :hover). Preserve programmatic backgrounds when
@@ -666,6 +696,11 @@ namespace rhea
 						values[1].value.toFloat() / 255.0f,
 						values[2].value.toFloat() / 255.0f,
 						values.size() > 3 ? values[3].value.toFloat() : 1.0f);
+					render_changed = true;
+				}
+				else if (values.size() == 1 && values[0].value == "black") {
+					// The initial CSS color is represented by the keyword black.
+					m_text_color = math::Color(0.0f, 0.0f, 0.0f, 1.0f);
 					render_changed = true;
 				}
 				break;
@@ -1028,6 +1063,15 @@ namespace rhea
 		markDirtyStyleChildren();
 	}
 
+	void Widget::setCssClass(const std::string& css_classes)
+	{
+		if (getValueString("cssclass") == css_classes)
+			return;
+		setValue("cssclass", css_classes);
+		m_style_dirty = true;
+		markDirtyStyleChildren();
+	}
+
 	void Widget::setStyleValue(StylePropertyId id, std::string css_string)
 	{
 		CssRuleSet styles;
@@ -1100,6 +1144,7 @@ namespace rhea
 	void Widget::onParented()
 	{
 		Item2D::onParented();
+		m_style_dirty = true;
 		markDirtyStyleChildren();
 	}
 

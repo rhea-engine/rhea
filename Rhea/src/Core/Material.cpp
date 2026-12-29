@@ -22,7 +22,7 @@ namespace rhea
 		Unit::setup(app, attributes, values);
 
 		if (m_shader_ref.empty())
-			m_shader_ref.setId(getValueString("shader", "//rhea/shaders/standard"));
+			m_shader_ref.setId(getValueString("shader", DefaultShader));
 
 		// add all referenced textures (starting with "texture_") and value is not empty
 		for (const auto& [key, value] : m_values) {
@@ -111,6 +111,7 @@ namespace rhea
 			return;
 
 		switch (slot.type) {
+		case Shader::InputType::kColor:
 		case Shader::InputType::kVector4:
 			if (value.isArray() &&
 				(value.size() == 3 || value.size() == 4)) {

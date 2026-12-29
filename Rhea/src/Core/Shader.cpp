@@ -17,6 +17,13 @@ namespace rhea
 	{
 		Unit::setup(app, attributes, values);
 
+		setupRenderState();
+		buildVertexLayout();
+		buildMaterialLayout();
+	}
+
+	void Shader::setupRenderState()
+	{
 		if (m_values.find("depth_stencil_state") != m_values.end()) {
 			m_depth_stencil_state = m_values["depth_stencil_state"].toString();
 		}
@@ -34,7 +41,10 @@ namespace rhea
 		if (m_values.find("depth_write") != m_values.end()) {
 			m_depth_write = m_values["depth_write"];
 		}
+	}
 
+	void Shader::buildVertexLayout()
+	{
 		// vertex type
 		std::string vertex_layout_name = getValueString("input", "short");
 		if (vertex_layout_name == "short") {
@@ -74,7 +84,10 @@ namespace rhea
 			m_vertex_layout.push_back({ "NORMAL", VertexAttributeType::NORMAL, 4, 3, 12, 12, 1 });
 			m_vertex_layout.push_back({ "TEXCOORD", VertexAttributeType::TEXCOORD, 4, 2, 8, 24, 2 });
 		}
-		
+	}
+
+	void Shader::buildMaterialLayout()
+	{
 		// setup material input slots
 		std::string light_type = getValueString("light_type", "none");		
 		if (light_type == "vertex") {
@@ -117,8 +130,8 @@ namespace rhea
 			m_texture_slot_descs.push_back({ "EMISSIVE", "EmissiveTexture", 2, color_space });
 			if (texture_type == "pbr") {
 				m_texture_slot_descs.push_back({ "METALLICROUGHNESS", "MetallicRoughnessTexture", 3 });
-				m_texture_slot_descs.push_back({ "ENVIRONMENT", "EnvironmentMap", 4, ColorSpace::Linear });
-				m_texture_slot_descs.push_back({ "BRDF_LUT", "BrdfLut", 5, ColorSpace::Linear });
+				m_texture_slot_descs.push_back({ "ENVIRONMENT", "EnvironmentMap", 4, ColorSpace::Linear, true });
+				m_texture_slot_descs.push_back({ "BRDF_LUT", "BrdfLut", 5, ColorSpace::Linear, true });
 			}
 		}
 		else if (texture_type == "terrain") {

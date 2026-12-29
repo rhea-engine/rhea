@@ -150,6 +150,8 @@ namespace rhea
 		// get texture slot descriptions
 		const std::vector<TextureSlotDesc>& getTextureSlots() const { return m_texture_slot_descs; }
 
+		static bool normalizeMaterialInputValue(Shader::InputType type, const Variant& value, Variant& normalized);
+
 		static void initializeType(simpleparser::Type* type);
 
 	protected:
@@ -157,6 +159,10 @@ namespace rhea
 		void setupRenderState();
 		void buildVertexLayout();
 		void buildMaterialLayout();
+
+		static Variant getDefaultMaterialInputValue(Shader::InputType type);
+		static bool normalizeFloat(const Variant& value, float& normalized);
+		static bool normalizeInt(const Variant& value, int& normalized);
 
 		std::string m_depth_stencil_state;
 		bool m_alpha_blending;

@@ -5,11 +5,15 @@
  * See LICENSE file in the project root for full license information.
  */
 
+#define NOMINMAX
 #include <Rhea/Application.h>
 #include <Rhea/UnitTree.h>
 #include <Rhea/Core/Shader.h>
 #include <algorithm>
 #include <cctype>
+#include <cmath>
+#include <limits>
+#include <Psio/Log.h>
 
 namespace rhea
 {
@@ -95,11 +99,11 @@ namespace rhea
 			const Variant white(std::vector<Variant>{1.f, 1.f, 1.f, 1.f});
 			const Variant black(std::vector<Variant>{0.f, 0.f, 0.f, 1.f});
 
-			m_input_slots["AMBIENT"] = { 0, InputType::kVector4, white };
-			m_input_slots["DIFFUSE"] = { 1, InputType::kVector4, white };
-			m_input_slots["SPECULAR"] = { 2, InputType::kVector4, black };
+			m_input_slots["AMBIENT"] = { 0, InputType::kColor, white };
+			m_input_slots["DIFFUSE"] = { 1, InputType::kColor, white };
+			m_input_slots["SPECULAR"] = { 2, InputType::kColor, black };
 			m_input_slots["SHININESS"] = { 3, InputType::kFloat, 32.0f };
-			m_input_slots["EMISSIVE"] = { 4, InputType::kVector4, black	};
+			m_input_slots["EMISSIVE"] = { 4, InputType::kColor, black	};
 			m_num_input_slots = 5;
 		}
 		if (m_values.find("material_slots_ps") != m_values.end() && m_values["material_slots_ps"].isArray()) {
@@ -151,6 +155,23 @@ namespace rhea
 		m_num_texture_slots = (int)m_texture_slot_descs.size();
 	}
 
+	Variant rhea::Shader::getDefaultMaterialInputValue(Shader::InputType type)
+	{
+		switch (type) {
+			case InputType::kFloat:
+				return 0.0f;
+			case InputType::kInt:
+				return 0;
+			case InputType::kVector2:
+				return Variant(std::vector<Variant>{0.0f, 0.0f});
+			case InputType::kVector4:
+				return Variant(std::vector<Variant>{0.0f, 0.0f, 0.0f, 0.0f});
+			case InputType::kColor:
+				return Variant(std::vector<Variant>{0.0f, 0.0f, 0.0f, 0.0f});
+		}
+		return Variant();
+	}
+
 	Shader::InputSlot Shader::createInputSlot(size_t id, const std::string& name, Shader::InputType fallback_type)
 	{
 		std::string key = name;
@@ -183,7 +204,14 @@ namespace rhea
 
 		auto default_it = m_values.find("default_" + key);
 		if (default_it != m_values.end()) {
-			default_value = default_it->second;
+			if (!normalizeMaterialInputValue(type, default_it->second, default_value))
+			{
+				LOG(LOG_WARNING) << "Invalid shader input default: " << key;
+				default_value = getDefaultMaterialInputValue(type);
+			}
+		}
+		else {
+			default_value = getDefaultMaterialInputValue(type);
 		}
 
 		return { id, type, default_value };
@@ -274,6 +302,112 @@ namespace rhea
 			int dummy = getVertexSize();
 		}
 		return m_vertex_elements;
+	}
+
+	bool rhea::Shader::normalizeFloat(const Variant& value, float& normalized)
+	{
+		const auto* type = value.getType();
+
+		if (type != simpleparser::Type::get(simpleparser::Type::BaseType::INT) &&
+			type != simpleparser::Type::get(simpleparser::Type::BaseType::FLOAT))
+			return false;
+
+		normalized = value.toFloat();
+
+		if (!std::isfinite(normalized))
+			return false;
+
+		return true;
+	}
+
+	bool rhea::Shader::normalizeInt(const Variant& value, int& normalized)
+	{
+		const auto* type = value.getType();
+
+		if (type == simpleparser::Type::get(simpleparser::Type::BaseType::INT))
+		{
+			const auto number = value.toInt64();
+
+			if (number < std::numeric_limits<int>::min() || number > std::numeric_limits<int>::max())
+				return false;
+
+			normalized = static_cast<int>(number);
+			return true;
+		}
+
+		if (type == simpleparser::Type::get(simpleparser::Type::BaseType::FLOAT))
+		{
+			const double number = value.toFloat();
+
+			if (!std::isfinite(number) || std::trunc(number) != number ||
+				number < std::numeric_limits<int>::min() || number > std::numeric_limits<int>::max())
+				return false;
+
+			normalized = static_cast<int>(number);
+			return true;
+		}
+
+		return false;
+	}
+
+	bool Shader::normalizeMaterialInputValue(Shader::InputType type, const Variant& value, Variant& normalized)
+	{
+		switch (type)
+		{
+		case InputType::kFloat:
+		{
+			float number;
+			if (normalizeFloat(value, number)) {
+				normalized = Variant(number);
+				return true;
+			}
+			return false;
+		}
+		case InputType::kInt:
+		{
+			int number;
+
+			if (normalizeInt(value, number)) {
+				normalized = Variant(number);
+				return true;
+			}
+			return false;
+		}
+		case InputType::kVector2:
+		case InputType::kVector4:
+		case InputType::kColor:
+		{
+			if (!value.isArray())
+				return false;
+
+			const auto size = value.size();
+			const bool vector2 = type == InputType::kVector2;
+
+			if (vector2 && size != 2)
+				return false;
+
+			if (!vector2 && size != 3 && size != 4)
+				return false;
+
+			std::vector<Variant> components;
+
+			for (int i = 0; i < size; ++i)
+			{
+				float number;
+				if (!normalizeFloat(value[i], number))
+					return false;
+
+				components.emplace_back(number);
+			}
+
+			if (!vector2 && size == 3)
+				components.emplace_back(1.0f);
+
+			normalized = components;
+			return true;
+		}
+		}
+		return false;
 	}
 
 	void Shader::initializeType(simpleparser::Type* type)

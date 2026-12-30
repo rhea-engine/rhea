@@ -27,6 +27,7 @@
 #include <Rhea/GUI/Toolbar.h>
 #include <Rhea/GUI/Docking.h>
 #include <Rhea/GUI/Popup.h>
+#include <Rhea/GUI/ColorGradient.h>
 #include <Rhea/Resources/ResourceService.h>
 
 namespace rhea
@@ -53,6 +54,7 @@ namespace rhea
 		simpleparser::Type::registerType<ListWidgetItem>("//meworla/gui/listitem");
 		Toolbar::_register_Toolbar();
 		Popup::_register_Popup();
+		ColorGradient::_register_ColorGradient();
 
 		// general gui types
 		simpleparser::Type::registerType<GUIController>("//meworla/gui");

@@ -58,7 +58,7 @@ namespace rhea
 		simpleparser::Type::registerType<GUIController>("//meworla/gui");
 
 		// register helpers
-		app->getService<ResourceService>()->getResourceLoader()->registerLoader<CssLoader>("text/css");
+		app->getService<ResourceService>()->getResourceLoader()->registerLoader<CssLoader>("text/css", "//meworla/gui/stylesheet");
 		simpleparser::Type::registerType<GuiService>("//meworla/gui/service");
 
 		app->registerService<GuiService>("gui", "//meworla/gui/service");

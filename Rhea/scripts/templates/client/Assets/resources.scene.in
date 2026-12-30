@@ -3,25 +3,16 @@ name="resources"
 
 [grid]
 type="//rhea/image"
-path="//dragonstemple/grid.png"
+path="./grid.png"
 
 [uv_d]
 type="//rhea/image"
-path="//dragonstemple/uv_debug.png"
+path="./uv_debug.png"
 
 [groundmesh]
 type="//rhea/mesh"
-geometry="ground_obj"
-
-[ground_obj]
-type="//meworla/wavefront"
-path="//dragonstemple/ground.obj"
-material="//dragonstemple/ground.mtl"
+geometry="./ground.obj"
 
 [cubemesh]
 type="//rhea/mesh"
-geometry="cube_obj"
-[cube_obj]
-type="//meworla/wavefront"
-path="//dragonstemple/cube1.obj"
-material="//dragonstemple/cube1.mtl"
+geometry="./cube1.obj"

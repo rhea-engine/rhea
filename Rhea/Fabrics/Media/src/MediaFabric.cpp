@@ -14,6 +14,6 @@ namespace rhea
 {
 	void MediaFabric::Register(Application* app)
 	{		
-		app->getService<ResourceService>()->getResourceLoader()->registerLoader<ImageLoader>("image/*");		
+		app->getService<ResourceService>()->getResourceLoader()->registerLoader<ImageLoader>("image/*", "//rhea/image");
 	}
 }

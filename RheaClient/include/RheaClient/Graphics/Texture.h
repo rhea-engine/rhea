@@ -30,6 +30,9 @@ namespace rhea::client {
 		// create a texture from buffer
 		poseidon::Texture* createTexture(int index, unsigned char* buf, size_t buflen);
 
+		// Upload generated pixels; retain the GPU texture allocation for unchanged dimensions.
+		bool setPixelsRGBA(int width, int height, const std::uint8_t* pixels);
+
 		// create a texture from a texture array
 		poseidon::Texture* createTexture(int mip, int index, GraphicsTexture* texture);
 

@@ -56,4 +56,17 @@ namespace rhea::client {
 		}
 		return m_img;
 	}	
+
+	bool GraphicsTexture::setPixelsRGBA(int width, int height, const std::uint8_t* pixels)
+	{
+		if (!m_img || !pixels || width <= 0 || height <= 0)
+			return false;
+		if (m_img->get_texture() && m_img->getWidth() == width && m_img->getHeight() == height) {
+			// The backend upload interface does not modify its input.
+			m_img->get_texture()->loadImpl(0, width, height, const_cast<std::uint8_t*>(pixels));
+			return true;
+		}
+		m_img->setColorSpace(m_color_space == ColorSpace::Srgb ? poseidon::ColorSpace::Srgb : poseidon::ColorSpace::Linear);
+		return m_img->load(0, width, height, const_cast<std::uint8_t*>(pixels));
+	}
 }

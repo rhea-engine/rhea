@@ -33,19 +33,24 @@ namespace rhea::client {
         struct CacheKey {
             std::string name;
             ColorSpace color_space;
+            bool generated;
 
             bool operator==(const CacheKey& other) const {
-                return name == other.name && color_space == other.color_space;
+                return name == other.name && color_space == other.color_space && generated == other.generated;
             }
         };
         struct CacheKeyHash {
             std::size_t operator()(const CacheKey& key) const {
                 const auto name_hash = std::hash<std::string>{}(key.name);
                 const auto color_space_hash = std::hash<ColorSpace>{}(key.color_space);
-                return name_hash ^ (color_space_hash << 1);
+                return name_hash ^ (color_space_hash << 1) ^ (std::hash<bool>{}(key.generated) << 2);
             }
         };
-        std::unordered_map<CacheKey, std::unique_ptr<GraphicsTexture>, CacheKeyHash> m_cache;
+        struct Entry {
+            std::unique_ptr<GraphicsTexture> texture;
+            std::uint64_t pixel_revision = 0;
+        };
+        std::unordered_map<CacheKey, Entry, CacheKeyHash> m_cache;
     };
 }
 #endif // !RHEA_TEXTUREGPUCACHE_H

@@ -91,10 +91,10 @@ namespace rhea
 		// adjust to height of viewport (y is negative)		
 		m_y = m_viewport_height - m_y;
 
-		float m_u1 = 0.0f;
-		float m_v1 = 0.0f;
-		float m_u2 = 1.0f;
-		float m_v2 = 1.0f;
+		float m_u1 = m_bg_uv_min.x;
+		float m_v1 = m_bg_uv_min.y;
+		float m_u2 = m_bg_uv_max.x;
+		float m_v2 = m_bg_uv_max.y;
 
 		std::vector<Mesh::vertex> vertices =
 		{
@@ -127,8 +127,10 @@ namespace rhea
 
 	void Item2D::setBackgroundImage(ImageResource* tex)
 	{
-		if (tex != m_bg_image) {
+		const auto revision = tex ? tex->getPixelRevision() : 0;
+		if (tex != m_bg_image || revision != m_bg_image_revision) {
 			m_bg_image = tex;
+			m_bg_image_revision = revision;
 			m_material_dirty = true;
 			invalidateRender();
 		}

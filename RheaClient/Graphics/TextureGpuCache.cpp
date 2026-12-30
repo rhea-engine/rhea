@@ -15,17 +15,28 @@ namespace rhea::client {
 
         CacheKey key = {
             img->getPath(),
-            color_space
+            color_space,
+            img->getPixelRevision() != 0
         };
         auto it = m_cache.find(key);
         if (it != m_cache.end()) {
-            // Return the pointer to the cache entry
-            return it->second.get();
+            auto& entry = it->second;
+            const auto revision = img->getPixelRevision();
+            if (revision && revision != entry.pixel_revision) {
+                if (!entry.texture->setPixelsRGBA(img->width, img->height, img->getPixelsRGBA().data()))
+                    return nullptr;
+                entry.pixel_revision = revision;
+            }
+            return entry.texture.get();
         }
 
         auto elem = std::make_unique<GraphicsTexture>(core, img->getTextureType(), img->getNumImages(), img->getMipLevelCount(), color_space);       
 
-        if (img->getNumImages() == 1) {
+        if (img->getPixelRevision()) {
+            if (!elem->setPixelsRGBA(img->width, img->height, img->getPixelsRGBA().data()))
+                return nullptr;
+        }
+        else if (img->getNumImages() == 1) {
             
             char* buf = nullptr;
             size_t buflen = 0;
@@ -73,7 +84,7 @@ namespace rhea::client {
         }
 
         auto* ret = elem.get();
-        m_cache.emplace(key, std::move(elem));
+        m_cache.emplace(key, Entry{std::move(elem), img->getPixelRevision()});
         return ret;
     }
 

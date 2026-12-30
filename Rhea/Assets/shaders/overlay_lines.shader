@@ -1,0 +1,11 @@
+[scene]
+type="//rhea/shader"
+name="overlay_lines"
+code_hlsl="//rhea/shaders/shader_vp.hlsl"
+code_glsl_vs="//rhea/shaders/shader_vp_vs.glsl"
+code_glsl_fs="//rhea/shaders/shader_vp_fs.glsl"
+input="color"
+light_type="none"
+topology="line_list"
+depth_test=false
+depth_write=false

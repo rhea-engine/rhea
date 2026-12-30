@@ -22,7 +22,7 @@ namespace rhea
 		
 		// legacy - set position and rotation from values in itemsetup
 		// assume no transform component exists yet, so create one
-		if (m_values.find("position") != m_values.end() || m_values.find("rotation") != m_values.end())
+		if (m_values.find("position") != m_values.end() || m_values.find("rotation") != m_values.end() || m_values.find("scale") != m_values.end())
 		{
 			ensureTransform();
 
@@ -46,18 +46,17 @@ namespace rhea
 					float x = rot_sit[0];
 					float y = rot_sit[1];
 					float z = rot_sit[2];
-					math::Quaternion rot;
-					if (x != 0.0f)
-						rot.fromAngleAxis(x * math::degToRad, math::Vector3(1.0f, 0.0f, 0.0f));
-					if (y != 0.0f)
-						rot.fromAngleAxis(y * math::degToRad, math::Vector3(0.0f, 1.0f, 0.0f));
-					if (z != 0.0f)
-						rot.fromAngleAxis(z * math::degToRad, math::Vector3(0.0f, 0.0f, 1.0f));
+					// Match the explicit Transform component's XYZ Euler convention.
+					const auto rot = math::Quaternion(x * math::degToRad, math::Vector3::UNIT_X) *
+						math::Quaternion(y * math::degToRad, math::Vector3::UNIT_Y) *
+						math::Quaternion(z * math::degToRad, math::Vector3::UNIT_Z);
 					Position position = m_transform->getLocalPosition();
 					position.setOrientation(rot);
 					m_transform->setLocalPosition(position);
 				}
 			}
+			if (auto scale = getValue("scale"); scale.size() == 3)
+				m_transform->setScale(math::Vector3(scale[0], scale[1], scale[2]));
 		}
 
 		if (m_values.find("mesh") != m_values.end()) {

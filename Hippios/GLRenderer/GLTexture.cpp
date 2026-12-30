@@ -68,8 +68,8 @@ namespace hippios
 			glTexParameteri(m_gl_target, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
 		}
 		else {
-			glTexParameteri(m_gl_target, GL_TEXTURE_WRAP_S, GL_REPEAT);
-			glTexParameteri(m_gl_target, GL_TEXTURE_WRAP_T, GL_REPEAT);
+			glTexParameteri(m_gl_target, GL_TEXTURE_WRAP_S, desc.render_target ? GL_CLAMP_TO_EDGE : GL_REPEAT);
+			glTexParameteri(m_gl_target, GL_TEXTURE_WRAP_T, desc.render_target ? GL_CLAMP_TO_EDGE : GL_REPEAT);
 		}
 
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 4);

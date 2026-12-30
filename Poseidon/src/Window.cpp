@@ -75,6 +75,8 @@ namespace poseidon
 		if (m_width == width && m_height == height)
 			return;
 
+		const int old_width = m_width;
+		const int old_height = m_height;
 		m_width = width;
 		m_height = height;
 
@@ -95,8 +97,8 @@ namespace poseidon
 
 		for (auto& vp : m_viewports) {
 			// simple policy: fullscreen viewport tracks window size if it filled the old window
-			if (vp->getX() == 0 && vp->getY() == 0 &&
-				vp->getWidth() == m_width && vp->getHeight() == m_height) {
+			if (!vp->isOffscreen() && vp->getX() == 0 && vp->getY() == 0 &&
+				vp->getWidth() == old_width && vp->getHeight() == old_height) {
 				vp->setRect(0, 0, width, height);
 			}
 		}

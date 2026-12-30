@@ -32,17 +32,7 @@ namespace rhea::client {
 
 		if (!rc) rc = camera->addComponentUnique<RenderComponent>("renderer", m_next_id++);
 
-		if (rc->hasCamera()) {
-			// The renderer resource survives a scene switch. Ensure must still
-			// restore it as the active camera when its scene is activated again.
-			poseidon::FrameRenderer* frame_renderer = core->getFrameRenderer();
-			poseidon::Viewport* viewport = frame_renderer ? frame_renderer->getViewport() : nullptr;
-			if (viewport) {
-				std::string render_context = "default";
-				viewport->getRenderContext(render_context)->setCameraHandle(rc->camera);
-			}
-			return true;
-		}
+		if (rc->hasCamera()) return true;
 
 		auto* tl = camera->getComponent<TransformListener>();
 		if (!tl) {
@@ -70,12 +60,7 @@ namespace rhea::client {
 		
 		rc->camera = createCamera(core);
 
-		// TODO get viewport from setup
 
-		// get default viewport
-		std::string render_context = "default";
-		frame_renderer->getViewport()->getRenderContext(render_context)->setCameraHandle(rc->camera);
-		
 		const Position derived = camera->getTransform()->getWorldPosition();
 		const math::Vector3& pos = derived.getTranslation();
 		const math::Quaternion& rot = derived.getRotation();
@@ -112,6 +97,10 @@ namespace rhea::client {
 		if (!height) height = 600.0f;
 
 		syncCameraTransform(m_service->getEngine(), rc->camera, camera->getTransform());
+		if (rc->ctx) {
+			width = rc->ctx->getSize()->w;
+			height = rc->ctx->getSize()->h;
+		}
 		syncCameraProjection(m_service->getEngine(), rc->camera, camera, width, height);
 
 		return false;

@@ -39,32 +39,18 @@ namespace rhea::client
 		auto* rc = light->getComponent<RenderComponent>();
 		if (!rc) rc = light->addComponentUnique<RenderComponent>("renderer", m_next_id++);
 
-		if (rc->hasLight()) {
-			// already registered
-			// ensure context is valid
-			if (!rc->ctx) {
-				rc->ctx = getRenderContext(core, "default");
-				if (rc->ctx) {
-					rc->ctx->addLight(rc->light);
-				}
-			}
+		// Like cameras and meshes, create the GPU handle here, but leave
+		// context membership to GraphicsService::registerItemToContext().
+		// A light may belong to an offscreen viewport or a hidden scene.
+		if (rc->hasLight())
 			return true;
-		}
 
-		DLOG(LOG_DEBUG) << "GraphicsItemManager::Ensure: registering light";
-		poseidon::RenderContext* context = getRenderContext(core, "default");
-		if (!context) {
-			LOG(LOG_ERROR) << "GraphicsLightManager::Ensure: default render context not found";
-			return false;
-		}
-
-		rc->ctx = context;
+		DLOG(LOG_DEBUG) << "GraphicsLightManager::Ensure: registering light";
 		rc->light = createLight(core);
 		if (!rc->hasLight()) {
 			LOG(LOG_ERROR) << "GraphicsLightManager::Ensure: createLight returned invalid handle";
 			return false;
 		}
-		rc->ctx->addLight(rc->light);
 
 		syncLight(core, rc->light, light);
 		return true;
@@ -84,14 +70,6 @@ namespace rhea::client
 		// If for some reason the light lost its registration, re-create it
 		if (!rc->hasLight()) {
 			return Ensure(m_service->getEngine(), unit);
-		}
-
-		// If context went missing, restore it
-		if (!rc->ctx) {
-			rc->ctx = getRenderContext(m_service->getEngine(), "default");
-			if (rc->ctx) {
-				rc->ctx->addLight(rc->light);
-			}
 		}
 
 		syncLight(m_service->getEngine(), rc->light, light);

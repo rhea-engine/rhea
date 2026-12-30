@@ -38,6 +38,7 @@ namespace hippios
 		ColorSpace color_space = ColorSpace::Linear;
 		bool generate_mipmaps = false;
 		uint32_t num_mip_levels = 1;
+		bool render_target = false;
 	};
 }
 #endif // !HIPPIOS_TEXTURE_DESC_H

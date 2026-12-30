@@ -28,6 +28,7 @@
 #include <Rhea/GUI/Docking.h>
 #include <Rhea/GUI/Popup.h>
 #include <Rhea/GUI/ColorGradient.h>
+#include <Rhea/GUI/ColorPicker.h>
 #include <Rhea/Resources/ResourceService.h>
 
 namespace rhea
@@ -55,6 +56,7 @@ namespace rhea
 		Toolbar::_register_Toolbar();
 		Popup::_register_Popup();
 		ColorGradient::_register_ColorGradient();
+		ColorPicker::_register_ColorPicker();
 
 		// general gui types
 		simpleparser::Type::registerType<GUIController>("//meworla/gui");

@@ -372,8 +372,16 @@ namespace orion
 			std::string mime_type;
 			MIME::GetFromContentType(resp->getContentType(), mime_type);
 
-			if (kind == ResultKind::Resource ||
-				(kind == ResultKind::Auto && !is_directory_by_path && mime_type.compare("application/json") != 0)) {
+			auto isIndexJson = [](std::string_view path)->bool {
+				const auto pos = path.find_last_of('/');
+				const auto filename = pos == std::string_view::npos ? path : path.substr(pos + 1);
+				return filename == "index.json";
+				};
+
+			const bool is_index_json = isIndexJson(path) || (m_address && isIndexJson(m_address->path()));
+
+			const bool expects_catalog = kind == ResultKind::Catalog || (kind == ResultKind::Auto && (is_directory_by_path || is_index_json));
+			if (!expects_catalog) {
 				m_stream = std::make_unique<UrlResponseStream>(resp);
 				onIOComplete(Error::OK);
 				return;
@@ -510,7 +518,7 @@ namespace orion
 			// Request the resource
 			AddressResult effective_address_result = orion::ResourceAddress::parse(path);
 			m_effective_address = effective_address_result.address;
-			return doRequestUrl(path);
+			return doRequestUrl(path, m_result_kind);
 		}
 
 		// not implemented		

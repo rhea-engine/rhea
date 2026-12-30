@@ -6,6 +6,7 @@
  */
 
 #include "SimpleParser.h"
+#include <stdexcept>
 
 #include <cstring>
 
@@ -229,14 +230,24 @@ namespace simpleparser
 					// dont allow empty numbers
 					if (&buf[reader] == s_start)
 						return Error::PARSE_ERR;
-					if (is_float) {
-						token.value = neg * std::stod(std::string(s_start, &buf[reader] - s_start));
-						// ignore trailing float
-						if (reader < buflen && buf[reader] == 'f')
-							reader++;
+					try {
+						if (is_float) {
+							token.value = neg * std::stod(std::string(s_start, &buf[reader] - s_start));
+							// ignore trailing float suffix
+							if (reader < buflen && buf[reader] == 'f')
+								reader++;
+						}
+						else {
+							const char* number_start = neg < 0 ? s_start - 1 : s_start;
+							token.value = static_cast<int64_t>(std::stoll(std::string(number_start, &buf[reader] - number_start)));
+						}
 					}
-					else
-						token.value = neg * std::stoi(std::string(s_start, &buf[reader] - s_start));
+					catch (const std::invalid_argument&) {
+						return Error::PARSE_ERR;
+					}
+					catch (const std::out_of_range&) {
+						return Error::PARSE_ERR;
+					}
 					//token.value = std::string(s_start, &buf[reader] - s_start);
 					token.type = TokenType::TOKEN_NUMBER;
 					return Error::PARSE_OK;

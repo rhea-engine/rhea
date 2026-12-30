@@ -151,7 +151,7 @@ namespace simpleparser
 					if (err == SimpleParser::Error::PARSE_EOF) {
 						// an empty value is allowed
 						value = "";
-						return Error::PARSE_EOF;
+						return Error::PARSE_OK;
 					}
 					else if (token.type == TokenType::TOKEN_LEFT_PARENTHESIS) {
 						// start of array
@@ -208,7 +208,16 @@ namespace simpleparser
 				}
 			}
 		}
-		return Error::PARSE_OK;
+		// The input can end immediately after the assignment token.
+		if (state == 2) {
+			value = "";
+			return Error::PARSE_OK;
+		}
+		if (state == 1)
+			return Error::PARSE_EXPECT_ASSIGN;
+		if (state == 3)
+			return Error::PARSE_UNERMINATED_ARRAY;
+		return Error::PARSE_EOF;
 	}
 
 	IniFileParser::Error IniFileParser::parseSection(char* buf, size_t& reader, size_t buflen, int& line, IniFileParser::Section& section)

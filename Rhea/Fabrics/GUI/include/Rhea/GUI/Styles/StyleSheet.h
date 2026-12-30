@@ -9,7 +9,9 @@
 #define RHEA_GUI_STYLESHEET_H
 
 #include <Rhea/Resources/Resource.h>
+#include <Rhea/Resources/ResourceList.h>
 #include <SimpleParser/CssParser.h>
+#include <Rhea/Error.h>
 #include "../Widget.h"
 #include "StyleRule.h"
 
@@ -31,6 +33,8 @@ namespace rhea
 		std::vector<StyleRule>& getRules() { return m_entries; }
 
 		static bool ParseValues(StylePropertyId id, std::vector<simpleparser::CssParser::Property>& content, std::vector<CssValue>& values);
+
+		ErrorReport bindLoadedImages(ResourceList* resources);
 
 	protected:
 		std::vector<StyleRule> m_entries;

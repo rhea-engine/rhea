@@ -48,4 +48,12 @@ if(RHEA_BUILD_TESTS AND TARGET GTest::gtest_main)
     add_executable(rhea_list_widget_test tests/ListWidget.test.cpp)
     target_link_libraries(rhea_list_widget_test PRIVATE Rhea::GUI GTest::gtest_main)
     add_test(NAME rhea_list_widget_test COMMAND rhea_list_widget_test)
+
+    add_executable(rhea_style_engine_test tests/StyleEngine.test.cpp)
+    target_link_libraries(rhea_style_engine_test PRIVATE Rhea::GUI GTest::gtest_main)
+    add_test(NAME rhea_style_engine_test COMMAND rhea_style_engine_test)
+
+    add_executable(rhea_widget_clipping_test tests/WidgetClipping.test.cpp)
+    target_link_libraries(rhea_widget_clipping_test PRIVATE Rhea::GUI GTest::gtest_main)
+    add_test(NAME rhea_widget_clipping_test COMMAND rhea_widget_clipping_test)
 endif()

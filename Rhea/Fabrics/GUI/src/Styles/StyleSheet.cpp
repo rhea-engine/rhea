@@ -7,6 +7,8 @@
 
 #include <Rhea/GUI/Styles/StyleSheet.h>
 #include <Rhea/Application.h>
+#include <Rhea/Resources/ResourceList.h>
+#include <Rhea/Resources/ImageResource.h>
 
 #include <algorithm>
 #include <Rhea/GUI/Styles/CssShorthand.h>
@@ -21,9 +23,10 @@ namespace rhea
 
 	std::vector<Unit::ResourceReference> StyleSheet::getReferences()
 	{
+		auto references = refs;
 		if (m_values.find("path") != m_values.end())
-			refs.push_back({ "path", m_values["path"] });
-		return refs;
+			references.push_back({ "path", m_values["path"] });
+		return references;
 	}
 
 	void StyleSheet::setStyle(std::vector<simpleparser::CssParser::Entry>& entries)
@@ -51,7 +54,7 @@ namespace rhea
 						rule.properties[prop->id] = values;						
 
 						if (prop->id == StylePropertyId::kBackgroundImage) {
-							if (values[0].value != "none")
+							if (!values.empty() && values[0].value != "none")
 								refs.push_back({ "image_" + std::to_string(i++), values[0].value });
 						}
 					}
@@ -104,6 +107,45 @@ namespace rhea
 			}
 		}
 		return true;
+	}
+
+	ErrorReport StyleSheet::bindLoadedImages(ResourceList* resources)
+	{
+		ErrorReport errors;
+		std::unordered_map<std::string, std::string> resolved_paths;
+
+		for (const auto& ref : refs) {
+			if (ref.name.compare(0, 6, "image_") != 0)
+				continue;
+
+			auto* image = doCast<ImageResource>(resources->get(ref.name));
+
+			if (!image) {
+				errors.addError(Error(Error::Code::INVALID_DATA, "CSS background-image is not a valid image", ref.value.toString()));
+				continue;
+			}
+
+			resolved_paths[ref.value.toString()] = image->getPath();
+		}
+
+		if (errors.isError())
+			return errors;
+
+		for (auto& rule : m_entries) {
+			auto it = rule.properties.find(StylePropertyId::kBackgroundImage);
+
+			if (it == rule.properties.end() || it->second.empty())
+				continue;
+
+			auto& value = it->second.front().value;
+
+			auto resolved = resolved_paths.find(value.toString());
+
+			if (resolved != resolved_paths.end())
+				value = resolved->second;
+		}
+
+		return errors;
 	}
 }
 

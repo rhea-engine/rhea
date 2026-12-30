@@ -27,6 +27,8 @@ namespace rhea
 	{
 	public:
 		void AppendStylesheet(StyleSheet* sheet);
+		// Type, whitespace-separated classes (left to right), then ID.
+		// Within each layer: normal, focus, hover, selected, active, disabled.
 		CssRuleSet GetStylesForWidget(Widget* widget);
 		bool HasPseudoClassStyles(Widget* widget, const std::string& pseudo_class) const;
 		

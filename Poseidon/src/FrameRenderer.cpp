@@ -279,6 +279,10 @@ namespace poseidon
 			auto* renderable = world->resolveRenderable(handle);
 			if (!renderable || !renderable->visible || !renderable->mesh)
 				continue;
+			// Zero-sized scissor are  interpreted as disabled.
+			// Skip fully clipped renderables (including sub-pixel extents).
+			if (renderable->scissorEnabled && (renderable->scissorRect.width < 1.0f || renderable->scissorRect.height < 1.0f))
+				continue;
 
 			const float depth = depth_sign * (frameSrc[0] * renderable->worldTransform.getTranslation()).z;
 			for (size_t i = 0; i < renderable->mesh->getMeshCount(); ++i) {

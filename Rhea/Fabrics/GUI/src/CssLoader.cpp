@@ -35,10 +35,10 @@ namespace rhea {
 			std::vector<simpleparser::CssParser::Entry> entries;
 
 			int nof_entries = parser->parse(buf->reader(), buflen, entries);
+			delete buf;
 			if (!nof_entries)
 			{
 				// TODO check if parse error or empty file
-				delete buf;
 				if (handler)
 					handler(Error(), css);
 				return;
@@ -49,13 +49,26 @@ namespace rhea {
 			css->setStyle(entries);
 
 			// resource to load?
-			ResourceList res_list(app, context);
-			std::vector<Unit::ResourceReference> references = css->getReferences();
-			for (auto ref_it = references.begin(); ref_it != references.end(); ++ref_it) {
-				res_list.push(ref_it->name, ref_it->value.toString());
-			}
-			delete buf;
+			ResourceList res_list(app, context);			
+
+			for (const auto& ref : css->getReferences()) {
+				std::string resolved_id;
+
+				if (!context.normalizeResourceId(ref.value.toString(), resolved_id)) {
+					Error error(Error::Code::INVALID_DATA, resolved_id, res_id);
+					error.addContext("reference", ref.value.toString());
+					delete css;
+					if (handler)
+						handler(error, nullptr);
+					return;
+				}
+
+				res_list.push(ref.name, resolved_id);
+			}			
 			static_cast<ResourceService*>(app->getService("resources"))->loadAsync(res_list, options, [css, handler](ResourceList* rh, ErrorReport err) {
+				if (!err.isError())
+					err.merge(css->bindLoadedImages(rh));
+				
 				if (err.isError()) {
 					delete css;
 					if (handler)

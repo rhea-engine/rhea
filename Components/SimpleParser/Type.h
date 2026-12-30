@@ -122,6 +122,27 @@ namespace simpleparser
 	};
 }
 
+// A reflected root has no parent type, even when it derives from Variant in C++.
+#define RECLASS_ROOT(_MeClass, _URI)  \
+    public: \
+static simpleparser::Type* staticType(simpleparser::Type* newType = nullptr) { \
+    static simpleparser::Type* _static_type = nullptr; \
+    if (!_static_type && !newType) { \
+        newType = simpleparser::Type::Register(_URI, _MeClass::createType); \
+        newType->setParent(nullptr); \
+        _static_type = newType; \
+        _MeClass::initializeType(_static_type); \
+    } \
+    return _static_type; \
+} \
+static void _register_ ## _MeClass() { _MeClass::staticType(); } \
+static _MeClass* createType(std::string name, std::string type) { \
+    return new _MeClass(name, type); \
+} \
+_MeClass(std::string name) : _MeClass(name, _URI) {} \
+private:
+
+
 #define RECLASS(_MeClass, _Inherit, _URI)  \
 	public: \
 static simpleparser::Type* staticType(simpleparser::Type* newType = nullptr) { \

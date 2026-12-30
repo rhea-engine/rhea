@@ -24,8 +24,7 @@ namespace rhea
 		REPROPERTY(math::Vector2, "size", Label("Size"), Edit, Read);
 		REPROPERTY(math::Vector2, "tiling", Label("Tiling"), Edit, Read);
 		REPROPERTY(math::Vector2, "scaling", Label("Scaling"), Edit, Read);
-		REPROPERTY(math::Color, "background_color", Label("Background Color"), Edit, Read);
-		REPROPERTY(Ref<rhea::ImageResource>, "background_image", Label("Background"), Edit, Read);
+		REPROPERTY(math::Color, "background_color", Label("Background Color"), Edit, Read);		
 	public:
 		Item2D(std::string name, std::string type_name) :
 			m_size(0.0f, 0.0f),

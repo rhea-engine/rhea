@@ -24,6 +24,7 @@ namespace rhea
 
     class Component : public simpleparser::Variant
     {
+        RECLASS_ROOT(Component, "//rhea/component")
 
     public:
         enum class ComponentOrigin
@@ -37,9 +38,6 @@ namespace rhea
             m_pathname(name),
             m_parent(nullptr),
             simpleparser::Variant(simpleparser::Type::get(type_name))
-        {}
-        Component(std::string name) :
-            Component(name, "//rhea/component")
         {}
         // Copy constructor
         Component(const Component& other) :
@@ -150,29 +148,8 @@ namespace rhea
 
         // type functions
 
-        // create unit type
-        static Component* createType(std::string name, std::string type_name);
-
         // type initialization
         static void initializeType(simpleparser::Type* type);
-
-        // type helper
-        static simpleparser::Type* staticType(simpleparser::Type* newType = nullptr) {
-            static simpleparser::Type* _static_type = nullptr;
-            if (!_static_type) {
-                if (!newType) {
-
-                    simpleparser::Type* parent = nullptr;
-                    newType = simpleparser::Type::Register("//rhea/component", Component::createType);
-                    newType->setParent(parent);
-                    _static_type = newType;
-                    Component::initializeType(_static_type);
-                }
-            }
-            return _static_type;
-        }
-
-        static void _register_Component() { staticType(); }
 
         // set Application
         void setApplication(Application* app) { m_app = app; }

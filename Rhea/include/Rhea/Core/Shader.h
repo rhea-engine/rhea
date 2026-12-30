@@ -39,6 +39,7 @@ namespace rhea
 		std::string shaderName;     // e.g. "BaseColorTexture"
 		int slot = 0;              
 		ColorSpace colorSpace = ColorSpace::Linear;
+		bool is_internal = false; // true if this texture is used internally by the shader and not exposed to the material
 	};
 
 	class Shader : public Unit
@@ -108,21 +109,25 @@ namespace rhea
 
 		// get input slot id by name
 		InputSlot* getInputSlot(std::string name) { if (m_input_slots.find(name) != m_input_slots.end()) return &m_input_slots[name]; else return nullptr; }
+		const InputSlot* getInputSlot(const std::string& name) const { auto it = m_input_slots.find(name); return it != m_input_slots.end() ? &it->second : nullptr; }
 
 		// get max input slot
 		int getNumInputSlots() const { return m_num_input_slots; }
 
 		// get id names of input slots
 		std::vector<std::string>& getInputSlotNames() { return m_property_names; }
+		const std::vector<std::string>& getInputSlotNames() const { return m_property_names; }
 
 		// get input slot for VS by name
 		InputSlot* getInputSlotVS(std::string name) { if (m_input_slots_vs.find(name) != m_input_slots_vs.end()) return &m_input_slots_vs[name]; else return nullptr; }		
+		const InputSlot* getInputSlotVS(const std::string& name) const { auto it = m_input_slots_vs.find(name); return it != m_input_slots_vs.end() ? &it->second : nullptr; }
 
 		// get max input slot
 		size_t getNumInputSlotsVS() const { return m_num_input_slots_vs; }
 
 		// get id names of input slots
 		std::vector<std::string>& getInputSlotNamesVS() { return m_property_names_vs; }
+		const std::vector<std::string>& getInputSlotNamesVS() const { return m_property_names_vs; }
 
 		// get texture input slot id by name
 		int getTextureSlotId(std::string name) {
@@ -145,10 +150,19 @@ namespace rhea
 		// get texture slot descriptions
 		const std::vector<TextureSlotDesc>& getTextureSlots() const { return m_texture_slot_descs; }
 
+		static bool normalizeMaterialInputValue(Shader::InputType type, const Variant& value, Variant& normalized);
+
 		static void initializeType(simpleparser::Type* type);
 
 	protected:
 		Shader::InputSlot createInputSlot(size_t id, const std::string& name, Shader::InputType fallback_type);
+		void setupRenderState();
+		void buildVertexLayout();
+		void buildMaterialLayout();
+
+		static Variant getDefaultMaterialInputValue(Shader::InputType type);
+		static bool normalizeFloat(const Variant& value, float& normalized);
+		static bool normalizeInt(const Variant& value, int& normalized);
 
 		std::string m_depth_stencil_state;
 		bool m_alpha_blending;

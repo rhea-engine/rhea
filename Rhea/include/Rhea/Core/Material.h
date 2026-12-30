@@ -36,6 +36,7 @@ namespace rhea
 			m_shader(nullptr),
 			Unit(name, type_name)
 		{}
+		static constexpr const char* DefaultShader = "//rhea/shaders/standard";
 		void setup(Application* app, std::unordered_map<std::string, std::string> attributes, std::unordered_map<std::string, simpleparser::Variant> values) override;
 		static void initializeType(simpleparser::Type* type);
 		void resolveReferences(const ResourceContext& context) override;

@@ -121,4 +121,8 @@ if(RHEA_BUILD_TESTS AND TARGET GTest::gtest_main)
     add_executable(rhea_component_references_test tests/ComponentReferences.test.cpp)
     target_link_libraries(rhea_component_references_test PRIVATE Rhea::Core GTest::gtest_main)
     add_test(NAME rhea_component_references_test COMMAND rhea_component_references_test)
+
+    add_executable(rhea_material_input_value_test tests/MaterialInputValue.test.cpp)
+    target_link_libraries(rhea_material_input_value_test PRIVATE Rhea::Core GTest::gtest_main)
+    add_test(NAME rhea_material_input_value_test COMMAND rhea_material_input_value_test)
 endif()

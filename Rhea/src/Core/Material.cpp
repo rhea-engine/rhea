@@ -22,7 +22,7 @@ namespace rhea
 		Unit::setup(app, attributes, values);
 
 		if (m_shader_ref.empty())
-			m_shader_ref.setId(getValueString("shader", "//rhea/shaders/standard"));
+			m_shader_ref.setId(getValueString("shader", DefaultShader));
 
 		// add all referenced textures (starting with "texture_") and value is not empty
 		for (const auto& [key, value] : m_values) {
@@ -107,49 +107,40 @@ namespace rhea
 
 	void Material::applyInputSlotValue(const Shader::InputSlot& slot, const Variant& value, bool vertex_shader)
 	{
-		if (value.isNull())
+		Variant normalized;
+		if (!Shader::normalizeMaterialInputValue(slot.type, value, normalized))
 			return;
 
+		const auto& v = normalized;
+
 		switch (slot.type) {
+		case Shader::InputType::kColor:
 		case Shader::InputType::kVector4:
-			if (value.isArray() &&
-				(value.size() == 3 || value.size() == 4)) {
-
-				float x = value[0].toFloat();
-				float y = value[1].toFloat();
-				float z = value[2].toFloat();
-				float w = value.size() == 4	? value[3].toFloat() : 1.0f;
-
-				if (vertex_shader)
-					setColorVS(slot.slot_id, math::Vector4(x, y, z, w));
-				else
-					setColor(slot.slot_id, math::Color(x, y, z, w));
-			}
+			if (vertex_shader)
+				setColorVS(slot.slot_id, math::Vector4(v[0].toFloat(), v[1].toFloat(), v[2].toFloat(), v[3].toFloat()));
+			else
+				setColor(slot.slot_id, math::Color(v[0].toFloat(), v[1].toFloat(), v[2].toFloat(), v[3].toFloat()));
 			break;
 
 		case Shader::InputType::kVector2:
-			if (value.isArray() && value.size() == 2) {
-				math::Vector2 v(value[0].toFloat(),value[1].toFloat());
-
-				if (vertex_shader)
-					setFloat2VS(slot.slot_id, v);
-				else
-					setFloat2(slot.slot_id, v);
-			}
+			if (vertex_shader)
+				setFloat2VS(slot.slot_id, math::Vector2(v[0].toFloat(), v[1].toFloat()));
+			else
+				setFloat2(slot.slot_id, math::Vector2(v[0].toFloat(), v[1].toFloat()));
 			break;
 
 		case Shader::InputType::kFloat:
 			if (vertex_shader)
-				setFloatVS(slot.slot_id, value.toFloat());
+				setFloatVS(slot.slot_id, v.toFloat());
 			else
-				setFloat(slot.slot_id, value.toFloat());
+				setFloat(slot.slot_id, v.toFloat());
 			break;
 
 		case Shader::InputType::kInt:
 			if (vertex_shader)
-				setIntVS(slot.slot_id, value.toInt());
+				setIntVS(slot.slot_id, v.toInt());
 			else
-				setInt(slot.slot_id, value.toInt());
+				setInt(slot.slot_id, v.toInt());
 			break;
 		}
 	}

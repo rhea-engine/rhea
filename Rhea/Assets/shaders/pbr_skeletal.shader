@@ -1,4 +1,5 @@
 [scene]
+format_version=2
 type="//rhea/shader"
 name="pbr_skeletal"
 code_hlsl_vs="//rhea/shaders/skeletal.hlsl"

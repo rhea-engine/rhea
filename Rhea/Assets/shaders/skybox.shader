@@ -1,4 +1,5 @@
 [scene]
+format_version=2
 type="//rhea/shader"
 name="skybox"
 code_hlsl="//rhea/shaders/skybox.hlsl"

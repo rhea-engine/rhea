@@ -1,4 +1,5 @@
 [scene]
+format_version=2
 type="//rhea/shader"
 name="text"
 cull_mode="none"

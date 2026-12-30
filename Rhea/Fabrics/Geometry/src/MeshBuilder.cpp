@@ -72,7 +72,7 @@ namespace rhea
         }
 
         mesh.setVertexBuffer(vb);
-        mesh.setSubmesh(0, mesh.getDefaultMaterial(), m_indices);
+        mesh.setSubmesh(0, mesh.getMaterial(0), m_indices);
         mesh.setLocalBounds(local_bounds);
     }
 

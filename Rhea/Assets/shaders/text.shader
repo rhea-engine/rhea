@@ -11,3 +11,4 @@ depth_test=false
 depth_write=false
 sampler="nearest"
 material_slots_ps=("BaseColor")
+type_basecolor="color"

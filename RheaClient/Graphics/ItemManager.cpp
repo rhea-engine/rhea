@@ -1,4 +1,5 @@
 /*
+/*
  * Copyright (c) 2019-2026 Meworla
  *
  * Licensed under the MIT License.
@@ -95,14 +96,15 @@ namespace rhea::client {
 			return true;
 		}
 
+		rhea::Application* app = m_service->getApplication();
+		if (!app) {
+			LOG(LOG_ERROR) << "Graphics service has no app";
+			return false;
+		}
+
 		rhea::Mesh* mesh = mc->getMesh();
 		if (!mesh) {
 			// Try to resolve the mesh
-			rhea::Application* app = m_service->getApplication();
-			if (!app) { 
-				LOG(LOG_ERROR) << "Graphics service has no app"; 
-				return false; 
-			}
 
 			mesh = app->getUnitTree()->resolve(mc->meshRef());
 			
@@ -112,6 +114,15 @@ namespace rhea::client {
 			}
 			
 			mc->setMesh(mesh);
+		}
+		if (!mc->getMaterial() && !mc->materialRef().empty()) {
+			// Try to resolve the material
+			auto* material = app->getUnitTree()->resolve(mc->materialRef());
+			if (!material) {
+				// Material not found yet - Handlers are registered, wait for update
+				return true;
+			}
+			mc->setMaterial(material);
 		}
 
 		// create GPU mesh
@@ -377,6 +388,27 @@ namespace rhea::client {
 
 		// mesh
 		renderable->mesh = rc->gpuMesh;
+
+		// Material override
+		renderable->overrideMaterial = nullptr;
+
+		auto* mc = item->getComponent<rhea::MeshComponent>();
+
+		if (mc && !mc->getMaterial() &&	!mc->materialRef().empty()) {
+			auto* material = m_service->getApplication()->getUnitTree()->resolve(mc->materialRef());
+			mc->setMaterial(material);
+		}
+
+		if (mc && mc->getMaterial()) {
+			auto* matMgr = static_cast<GraphicsMaterialManager*>(m_service->getManager<rhea::Material>());
+
+			renderable->overrideMaterial = m_service->materialCache().getOrCreate(
+					core,
+					mc->getMaterial(),
+					[matMgr](poseidon::Core* c, rhea::Material* m, poseidon::Material* outMat, bool fresh) {
+							return matMgr->FillPoseidonMaterial(c, m, outMat, fresh);
+					});
+		}
 
 		auto* vis = item->getComponent<rhea::VisualComponent>();
 		if (vis) {

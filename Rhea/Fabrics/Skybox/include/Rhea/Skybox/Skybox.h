@@ -16,6 +16,7 @@ namespace rhea
 	class ImageResource;
 	class Shader;
 	class Material;
+	class ImageResource;
 
 	class Skybox : public Item
 	{

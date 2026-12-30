@@ -17,7 +17,6 @@ geometry="ground_obj"
 type="//meworla/wavefront"
 path="//dragonstemple/ground.obj"
 material="//dragonstemple/ground.mtl"
-diffuse_tex=("grid")
 
 [cubemesh]
 type="//rhea/mesh"
@@ -26,4 +25,3 @@ geometry="cube_obj"
 type="//meworla/wavefront"
 path="//dragonstemple/cube1.obj"
 material="//dragonstemple/cube1.mtl"
-diffuse_tex=("uv_d")

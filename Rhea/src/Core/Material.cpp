@@ -106,6 +106,55 @@ namespace rhea
 		target_material->m_has_double_sided_override = source_material->m_has_double_sided_override;
 	}
 
+	void Material::applyInputSlotValue(const Shader::InputSlot& slot, const Variant& value, bool vertex_shader)
+	{
+		if (value.isNull())
+			return;
+
+		switch (slot.type) {
+		case Shader::InputType::kVector4:
+			if (value.isArray() &&
+				(value.size() == 3 || value.size() == 4)) {
+
+				float x = value[0].toFloat();
+				float y = value[1].toFloat();
+				float z = value[2].toFloat();
+				float w = value.size() == 4	? value[3].toFloat() : 1.0f;
+
+				if (vertex_shader)
+					setColorVS(slot.slot_id, math::Vector4(x, y, z, w));
+				else
+					setColor(slot.slot_id, math::Color(x, y, z, w));
+			}
+			break;
+
+		case Shader::InputType::kVector2:
+			if (value.isArray() && value.size() == 2) {
+				math::Vector2 v(value[0].toFloat(),value[1].toFloat());
+
+				if (vertex_shader)
+					setFloat2VS(slot.slot_id, v);
+				else
+					setFloat2(slot.slot_id, v);
+			}
+			break;
+
+		case Shader::InputType::kFloat:
+			if (vertex_shader)
+				setFloatVS(slot.slot_id, value.toFloat());
+			else
+				setFloat(slot.slot_id, value.toFloat());
+			break;
+
+		case Shader::InputType::kInt:
+			if (vertex_shader)
+				setIntVS(slot.slot_id, value.toInt());
+			else
+				setInt(slot.slot_id, value.toInt());
+			break;
+		}
+	}
+
 	void Material::ready()
 	{
 		Unit::ready();
@@ -135,23 +184,12 @@ namespace rhea
 			std::transform(key.begin(), key.end(), key.begin(), ::tolower);
 			if (m_values.find(key) != m_values.end()) {
 				Variant value = m_values[key];
-				int inputslot_id = m_shader->getInputSlotId(slot_name);
-				if (inputslot_id < 0) {
+				Shader::InputSlot* slot = m_shader->getInputSlot(slot_name);
+				if (!slot) {
 					LOG(LOG_WARNING) << "shader input slot not found for: " << slot_name;
 					continue;
 				}
-				if (value.isArray() && (value.size() == 3 || value.size() == 4)) {
-					if (value.size() == 3) {
-						setColor(inputslot_id, math::Color(value[0].toFloat(), value[1].toFloat(), value[2].toFloat(), 1.0f));
-					}
-					else if (value.size() == 4) {
-						setColor(inputslot_id, math::Color(value[0].toFloat(), value[1].toFloat(), value[2].toFloat(), value[3].toFloat()));
-					}
-				}
-				else
-					// Note: we assume that all other values are floats, this is a simplification and may not be correct in all cases
-					// but needs shader update for vs stage colors
-					setFloat(inputslot_id, value.toFloat());
+				applyInputSlotValue(*slot, value, false);
 			}
 		}
 
@@ -169,22 +207,9 @@ namespace rhea
 					LOG(LOG_WARNING) << "shader input slot not found for: " << slot_name;
 					continue;
 				}
-				switch (slot->type) {
-				case Shader::InputType::kVector2:
-					if (value.size() == 2) {
-						setFloat2VS(slot->slot_id, math::Vector2(value[0].toFloat(), value[1].toFloat()));
-
-					}
-					else {
-						LOG(LOG_WARNING) << "shader input slot expects 2 values for: " << slot_name;
-					}
-					break;
-				default:
-					LOG(LOG_ERROR) << "shader input slot type not supported for: " << slot_name;
-				}
+				applyInputSlotValue(*slot, value, true);
 			}
 		}
-
 
 		// handle textures
 
@@ -208,22 +233,45 @@ namespace rhea
 
 	void Material::setShader(Shader* shader)
 	{
-		m_shader = shader; 
+		if (m_shader == shader)
+			return;
 
-		// fill slots for properties
-		if (m_shader) {
-			int num_slots = m_shader->getNumInputSlots();
-			m_colors.resize(num_slots);
-			m_floats.resize(num_slots);
-			m_ints.resize(num_slots);
+		m_shader = shader;
 
-			size_t num_slots_vs = m_shader->getNumInputSlotsVS();
-			m_colors_vs.resize(num_slots_vs);
-			m_float2s_vs.resize(num_slots_vs);
-			m_floats_vs.resize(num_slots_vs);
-			m_ints_vs.resize(num_slots_vs);
+		// Reset pixel shader slots
+		size_t num_slots = shader ? shader->getNumInputSlots() : 0;
 
-			m_textures.resize(m_shader->getNumTextureSlots());
+		m_colors.assign(num_slots, math::Color(0, 0, 0, 0));
+		m_float2s.assign(num_slots, math::Vector2(0, 0));
+		m_floats.assign(num_slots, 0.0f);
+		m_ints.assign(num_slots, 0);
+
+		// Reset vertex shader slots
+		size_t num_slots_vs = shader ? shader->getNumInputSlotsVS() : 0;
+
+		m_colors_vs.assign(num_slots_vs, math::Color(0, 0, 0, 0));
+		m_float2s_vs.assign(num_slots_vs, math::Vector2(0, 0));
+		m_floats_vs.assign(num_slots_vs, 0.0f);
+		m_ints_vs.assign(num_slots_vs, 0);
+
+		// Reset texture slots
+		m_textures.assign(shader ? shader->getNumTextureSlots() : 0, nullptr);
+
+		if (!shader)
+			return;
+
+		// Apply pixel shader defaults
+		for (const auto& name : shader->getInputSlotNames()) {
+			const auto* slot = shader->getInputSlot(name);
+			if (slot)
+				applyInputSlotValue(*slot, slot->default_value, false);
+		}
+
+		// Apply vertex shader defaults
+		for (const auto& name : shader->getInputSlotNamesVS()) {
+			const auto* slot = shader->getInputSlotVS(name);
+			if (slot)
+				applyInputSlotValue(*slot, slot->default_value, true);
 		}
 	}
 

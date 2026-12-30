@@ -12,6 +12,9 @@
 #include <Rhea/Resources/ResourceLoader.h>
 #include <Rhea/Resources/ResourceContext.h>
 #include <Rhea/Core/SceneResource.h>
+#include <Rhea/Error.h>
+#include <unordered_map>
+#include <string>
 
 namespace psio
 {
@@ -28,9 +31,11 @@ namespace rhea
 	{
 	public:
 		static void load(const std::string& name, const std::string& res_id, Application* app, ResourceLoadOptions options, orion::ResourceRequest* req, ResourceContext context, Resource::LoadedHandler handler);
-	private:
-		// build a SceneResource from a resource request
+		// Parse a scene definition without loading or materializing resources.
 		static Error parseIniFile(std::string name, char* buf, size_t buflen, SceneResource::SceneDefinition& definition);
+
+	private:
+		static Error readSceneFormatVersion(const std::unordered_map<std::string, simpleparser::Variant>& values, uint32_t& version);
 	};
 }
 #endif // !RHEA_SCENELOADER_H

@@ -1,4 +1,5 @@
 [scene]
+format_version=2
 name="scene1"
 physics="world"
 ground=true

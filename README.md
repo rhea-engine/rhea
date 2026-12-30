@@ -44,7 +44,7 @@ Rhea targets C++ developers who want to build their own 3D applications and comp
 ## Start here
 
 1. **Build and modify BasicApp:** follow the [Getting Started guide](docs/GETTING_STARTED.md) to explore a small application with a scene, camera, light, and textured cube.
-2. **Explore scenes with Ceto.** Open a v0.4-compatible Rhea world or preview a glTF, GLB, or OBJ file. Press **F5** to reload an open world after making changes.
+2. **Explore scenes with Ceto.** Open a compatible Rhea world or preview a glTF, GLB, or OBJ file. Press **F5** to reload an open world after making changes. See the [scene format and compatibility guide](docs/SCENE_FORMAT.md) for versioned scene and shader definitions.
 3. **Study a larger application:** Novara is an external, more complex example. It is public alongside the SDK; it is not required for Getting Started.
 
 ## Architecture

@@ -1,4 +1,5 @@
 [scene]
+format_version=2
 type="//rhea/shader"
 name="widget"
 code_hlsl="//rhea/shaders/widget.hlsl"

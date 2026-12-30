@@ -1,5 +1,7 @@
 [scene]
+format_version=2
 name="ceto"
 
 [assets]
+type="//rhea/resources"
 gui="//ceto/cetogui.scene"

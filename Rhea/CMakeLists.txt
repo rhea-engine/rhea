@@ -37,7 +37,9 @@ add_library(RheaBase "src/Unit.cpp" "src/UnitTree.cpp" "src/Realm.cpp" "src/Disp
 "include/Rhea/Core/AreaComponent.h" "src/Core/AreaComponent.cpp" "src/Core/Controller.cpp" "include/Rhea/World/SceneEntryPoint.h" "src/Core/SceneResource.cpp"
 "include/Rhea/Core/SceneInstance.h" "include/Rhea/Core/SceneDocument.h" "include/Rhea/Core/SceneDefinitionComponent.h"
 "include/Rhea/Core/SceneResourcePath.h" "include/Rhea/Resources/ResourceContext.h" "include/Rhea/Resources/ResourceTreePath.h"
-"include/Rhea/Components/ComponentAttachement.h" "ThirdParty/MikkTSpace/mikktspace.h" "include/Rhea/Resources/ResourceLoadOptions.h")
+"include/Rhea/Components/ComponentAttachement.h" "ThirdParty/MikkTSpace/mikktspace.h" "include/Rhea/Resources/ResourceLoadOptions.h"
+"include/Rhea/Core/SceneFormat.h"
+)
 
 add_subdirectory(src/Resources)
 
@@ -121,6 +123,11 @@ if(RHEA_BUILD_TESTS AND TARGET GTest::gtest_main)
     add_executable(rhea_component_references_test tests/ComponentReferences.test.cpp)
     target_link_libraries(rhea_component_references_test PRIVATE Rhea::Core GTest::gtest_main)
     add_test(NAME rhea_component_references_test COMMAND rhea_component_references_test)
+
+    add_executable(rhea_scene_format_test tests/SceneFormat.test.cpp)
+    target_link_libraries(rhea_scene_format_test PRIVATE Rhea::Core GTest::gtest_main)
+    target_compile_definitions(rhea_scene_format_test PRIVATE RHEA_SCENE_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/..")
+    add_test(NAME rhea_scene_format_test COMMAND rhea_scene_format_test)
 
     add_executable(rhea_material_input_value_test tests/MaterialInputValue.test.cpp)
     target_link_libraries(rhea_material_input_value_test PRIVATE Rhea::Core GTest::gtest_main)

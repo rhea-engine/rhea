@@ -109,6 +109,10 @@ if(RHEA_BUILD_TESTS AND TARGET GTest::gtest_main)
     target_link_libraries(rhea_resource_loader_test PRIVATE Rhea::Core GTest::gtest_main)
     add_test(NAME rhea_resource_loader_test COMMAND rhea_resource_loader_test)
 
+    add_executable(rhea_asset_dependencies_test tests/AssetDependencies.test.cpp)
+    target_link_libraries(rhea_asset_dependencies_test PRIVATE Rhea::Core rhea::ObjFile rhea::Gltf GTest::gtest_main)
+    add_test(NAME rhea_asset_dependencies_test COMMAND rhea_asset_dependencies_test)
+
     add_executable(rhea_resource_context_test tests/ResourceContext.test.cpp)
     target_link_libraries(rhea_resource_context_test PRIVATE Meworla::Orion GTest::gtest_main)
     target_include_directories(rhea_resource_context_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")

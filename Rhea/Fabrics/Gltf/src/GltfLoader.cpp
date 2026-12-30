@@ -22,6 +22,7 @@
 #include <stdexcept>
 #include <unordered_map>
 #include <Rhea/Core/SceneDefinitionComponent.h>
+#include <algorithm>
 
 #define TINYGLTF_IMPLEMENTATION
 #include <tiny_gltf_loader/tiny_gltf.h>
@@ -88,6 +89,36 @@ namespace rhea
                 return nlohmann::json();
 
             return nlohmann::json::parse(bytes.begin() + 20, bytes.begin() + 20 + json_size);
+        }
+
+        std::vector<std::string> collectDependencyReferences(const nlohmann::json& document)
+        {
+            if (!document.is_object())
+                throw std::runtime_error("Invalid glTF/GLB document");
+
+            std::vector<std::string> references;
+
+            for (const auto* section : { "buffers", "images" }) {
+                if (!document.contains(section))
+                    continue;
+
+                if (!document.at(section).is_array())
+                    throw std::runtime_error(std::string("Invalid glTF section: ") + section);
+
+                for (const auto& entry : document.at(section)) {
+
+                    const auto uri = entry.value("uri", std::string{});
+
+                    if (uri.empty() || uri.compare(0, 5, "data:") == 0)
+                        continue;
+
+                    if (std::find(references.begin(), references.end(), uri) == references.end()) {
+                        references.push_back(uri);
+                    }
+                }
+            }
+
+            return references;
         }
 
         struct LoadState
@@ -231,22 +262,19 @@ namespace rhea
 
             try {
                 const auto document = readDocument(state->source, state->binary);
-                if (!document.is_object())
-                    throw std::runtime_error("Invalid glTF/GLB document");
-                for (const auto* section : {"buffers", "images"}) {
-                    if (!document.contains(section))
-                        continue;
-                    for (const auto& entry : document.at(section)) {
-                        const std::string uri = entry.value("uri", std::string());
-                        if (uri.empty() || uri.compare(0, 5, "data:") == 0)
-                            continue;
-                        std::string decoded;
-                        if (!tinygltf::URIDecode(uri, &decoded, nullptr))
-                            throw std::runtime_error("Invalid glTF dependency URI: " + uri);
-                        const std::string key = assetKey(decoded);
-                        state->assets.emplace(key, Bytes{});
-                        state->asset_uris.emplace(key, uri);
-                    }
+                const auto references = collectDependencyReferences(document);
+
+                for (const auto& uri : references) {
+
+                    std::string decoded;
+
+                    if (!tinygltf::URIDecode(uri, &decoded, nullptr))
+                        throw std::runtime_error("Invalid glTF dependency URI: " + uri);
+
+                    const std::string key = assetKey(decoded);
+
+                    state->assets.emplace(key, Bytes{});
+                    state->asset_uris.emplace(key, uri);
                 }
             }
             catch (const std::exception& error) {
@@ -322,5 +350,30 @@ namespace rhea
                 handler(error, nullptr);
         });
         stream->ReadAsync(buffer.get());
+    }
+
+    ResourceDependencies GltfLoader::inspectDependenciesImpl(std::istream& stream, bool is_binary)
+    {
+        ResourceDependencies result;
+
+        try {
+            if (!stream)
+                throw std::runtime_error("Invalid glTF input stream");
+
+            Bytes bytes;
+            char buffer[64 * 1024];
+            while (stream.read(buffer, sizeof(buffer)) || stream.gcount())
+                bytes.insert(bytes.end(), buffer, buffer + stream.gcount());
+            if (stream.bad() || !stream.eof())
+                throw std::runtime_error("Could not read glTF document");
+
+            const auto document = readDocument(bytes, is_binary);
+            result.dependency_references = collectDependencyReferences(document);
+        }
+        catch (const std::exception& e) {
+            result.error.addError(Error(Error::Code::INVALID_DATA, std::string("Could not inspect glTF dependencies: ") + e.what()));
+        }
+
+        return result;
     }
 }

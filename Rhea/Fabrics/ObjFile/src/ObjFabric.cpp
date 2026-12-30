@@ -19,8 +19,8 @@ namespace rhea
 	{
 		// register wavefront types
 		auto* resource_loader = app->getService<ResourceService>()->getResourceLoader();
-		resource_loader->registerLoader<ObjFileLoader>("model/obj", "//meworla/objdocument");
-		resource_loader->registerLoader<TextLoader>("model/mtl", "//rhea/text");
+		resource_loader->registerLoader<ObjFileLoader>("model/obj", "//meworla/objdocument", ObjFileLoader::inspectObjDependencies);
+		resource_loader->registerLoader<TextLoader>("model/mtl", "//rhea/text", ObjFileLoader::inspectMtlDependencies);
 		simpleparser::Type::registerType<ObjGeometry>("//meworla/objgeometry");
 		ObjDocument::_register_ObjDocument();
 	}

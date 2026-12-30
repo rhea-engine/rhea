@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 #include <Orion/Mime.h>
 #include <Rhea/Resources/ResourceLoader.h>
+#include <sstream>
 
 namespace
 {
@@ -28,12 +29,38 @@ TEST(ResourceLoaderMetadata, ExactMimeTakesPrecedenceOverWildcard)
     const auto* exact = rhea::ResourceLoader::findLoader("test-metadata/specific");
     ASSERT_NE(exact, nullptr);
     EXPECT_EQ(exact->resource_type_id, "//test/specific");
+    EXPECT_FALSE(exact->inspect_dependencies);
 
     const auto* generic = rhea::ResourceLoader::findLoader("test-metadata/other");
     ASSERT_NE(generic, nullptr);
     EXPECT_EQ(generic->resource_type_id, "//test/generic");
 
     EXPECT_EQ(rhea::ResourceLoader::findLoader("test-metadata-unknown/specific"), nullptr);
+}
+
+TEST(ResourceLoaderMetadata, InspectorIsOptionalAndDoesNotLoadResource)
+{
+    rhea::ResourceLoader::registerLoader<TestLoader>("test-dependencies/*", "//test/generic");
+    rhea::ResourceLoader::registerLoader<TestLoader>("test-dependencies/document", "//test/document",
+        [](std::istream& input) {
+            rhea::ResourceDependencies result;
+            std::string reference;
+            while (std::getline(input, reference))
+                result.dependency_references.push_back(reference);
+            return result;
+        });
+
+    const auto* exact = rhea::ResourceLoader::findLoader("test-dependencies/document");
+    ASSERT_NE(exact, nullptr);
+    ASSERT_TRUE(exact->inspect_dependencies);
+    std::istringstream input("one.png\ntwo.bin");
+    auto result = exact->inspect_dependencies(input);
+    EXPECT_FALSE(result.error.isError());
+    EXPECT_EQ(result.dependency_references, (std::vector<std::string>{"one.png", "two.bin"}));
+
+    const auto* generic = rhea::ResourceLoader::findLoader("test-dependencies/other");
+    ASSERT_NE(generic, nullptr);
+    EXPECT_FALSE(generic->inspect_dependencies);
 }
 
 TEST(ResourceLoaderMetadata, CanClassifyFilesWithoutOpeningThem)

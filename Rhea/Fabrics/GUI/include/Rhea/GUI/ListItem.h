@@ -21,13 +21,10 @@ namespace rhea
 			ListWidgetItem(path_name, "//meworla/gui/listitem")
 		{}
 		ListWidgetItem(std::string path_name, std::string type_name) :
-			m_label(nullptr), 
 			Widget(path_name, type_name)
 		{}
 
-		void setup(Application* app, std::unordered_map<std::string, std::string> attributes, std::unordered_map<std::string, Variant> values);
-
-		void ready();
+		void createDefaultContent() override;
 
 		// input handling
 		bool onMousePressed(Event* ev, Unit* unit) override;
@@ -36,9 +33,6 @@ namespace rhea
 
 		// styling
 		const std::string getSelector() { return "ListItem"; }
-
-	protected:
-		Label* m_label;
 	};
 }
 

@@ -4,6 +4,7 @@
  * Licensed under the MIT License.
  * See LICENSE file in the project root for full license information.
  */
+#define NOMINMAX
 #include <Rhea/GUI/DockingSplitContainer.h>
 #include <Psio/Log.h>
 #include <Rhea/Input/InputEvent.h>

@@ -28,7 +28,7 @@ target_sources(GUI PRIVATE
     src/Docking/DockingSplitContainer.cpp
     src/Docking/DockingTabContainer.cpp
  "include/Rhea/GUI/Styles/DefaultStyleSheet.h" 
- "include/Rhea/GUI/Toolbar.h" "src/Toolbar.cpp")
+ "include/Rhea/GUI/Toolbar.h" "src/Toolbar.cpp" "include/Rhea/GUI/Popup.h" "src/Popup.cpp")
 add_library(Rhea::GUI ALIAS GUI)
 
 # Scoped includes are under include/Rhea/GUI/**
@@ -45,4 +45,7 @@ if(RHEA_BUILD_TESTS AND TARGET GTest::gtest_main)
     add_executable(rhea_text_input_test tests/TextInput.test.cpp)
     target_link_libraries(rhea_text_input_test PRIVATE Rhea::GUI GTest::gtest_main)
     add_test(NAME rhea_text_input_test COMMAND rhea_text_input_test)
+    add_executable(rhea_list_widget_test tests/ListWidget.test.cpp)
+    target_link_libraries(rhea_list_widget_test PRIVATE Rhea::GUI GTest::gtest_main)
+    add_test(NAME rhea_list_widget_test COMMAND rhea_list_widget_test)
 endif()

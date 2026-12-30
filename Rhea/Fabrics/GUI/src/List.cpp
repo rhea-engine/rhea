@@ -20,22 +20,72 @@ namespace rhea
 		Widget::setup(app, attributes, values);		
 	}
 
-	void ListWidget::addItem(std::string text, std::string value)
+	void ListWidget::addItem(const ListItemData& data)
 	{
 		std::unordered_map<std::string, std::string> attributes;
 		std::unordered_map<std::string, Variant> values;
-
 		values["padding"] = getValue("item_padding", 0.0f);
-		values["text"] = text;
-		values["value"] = value;
+		values["value"] = data.value;
 		values["fillwidth"] = true;
+		if (auto it = data.fields.find("content"); it != data.fields.end()) {
+			values["text"] = it->second;
+		}
+		auto* item = m_app->getUnitTree()->createUnit<ListWidgetItem>(
+			"child_" + std::to_string(1 + m_list_items.size()),
+			attributes,
+			values
+		); 
+		if (!item)
+			return;
 
-		ListWidgetItem* item = (ListWidgetItem*)m_app->getUnitTree()->createUnit("child_" + std::to_string(1 + m_list_items.size()), "//meworla/gui/listitem", attributes, values);
-		addChild(item);
+		if (!addChild(item)) {
+			item->destroy();
+			return;
+		}
+
 		m_list_items.push_back(item);
+		if (m_item_content_factory) {
+			// call the content factory to populate the item
+			m_item_content_factory(*item, data);
+		}
 		item->ready();
-
 		invalidateLayout();
+	}
+
+	void rhea::ListWidget::setItems(const std::vector<ListItemData>& items)
+	{
+		const bool had_selection = m_selected_item != nullptr;
+		const std::string selected_value = had_selection ? m_selected_item->getValueString("value") : std::string{};
+
+		clear();
+		for (const auto& item : items) {
+			addItem(item);
+		}
+
+		if (!had_selection)
+			return;
+
+		for (auto* item : m_list_items)
+		{
+			if (item->getValueString("value") == selected_value)
+			{
+				selectItem(item, false);
+				return;
+			}
+		}
+
+		// The previously selected value no longer exists.
+		notifySelectionChanged();
+	}
+
+	void ListWidget::addItem(std::string text, std::string value)
+	{
+		ListItemData data;
+
+		data.value = value;
+		data.fields["content"] = text;
+
+		addItem(data);
 	}
 
 	void ListWidget::clear()
@@ -52,7 +102,6 @@ namespace rhea
 		// clear cache
 		m_list_items.clear();
 		m_selected_item = nullptr;
-		m_selected_value.clear();
 
 		for (ListWidgetItem* w : to_del) {
 			removeChild(w);
@@ -60,6 +109,8 @@ namespace rhea
 			bubbleEvent("scene_leave", &e);
 			w->destroy();
 		}
+
+		invalidateLayout();
 	}
 
 	void ListWidget::ready()
@@ -76,9 +127,9 @@ namespace rhea
 			}
 		}
 
-		registerEventHandler("selected", this, std::bind(&ListWidget::onSelected, this, std::placeholders::_1, std::placeholders::_2));
-		registerEventHandler("activated", this, std::bind(&ListWidget::onActivated, this, std::placeholders::_1, std::placeholders::_2));
-		registerEventHandler("clicked", this, std::bind(&ListWidget::onMouseClicked, this, std::placeholders::_1, std::placeholders::_2));
+		registerEventHandler("selected", this, std::bind(&ListWidget::onItemSelected, this, std::placeholders::_1, std::placeholders::_2));
+		registerEventHandler("activated", this, std::bind(&ListWidget::onItemActivated, this, std::placeholders::_1, std::placeholders::_2));
+		registerEventHandler("clicked", this, std::bind(&ListWidget::onItemClicked, this, std::placeholders::_1, std::placeholders::_2));
 	}
 
 	void ListWidget::onFrame(float delta)
@@ -95,87 +146,94 @@ namespace rhea
 	// all children are deleted and the list is created from scratch
 	void ListWidget::pollData()
 	{
-		Variant items = m_data_binding.target->getValue(m_data_binding.value);
-		if (items != Variant()) {
-			// changed?
-			bool changed = false;
-			// store current selection by value			
-			if (m_selected_item)
-				m_selected_value = (std::string)m_selected_item->getValue("value");
+		if (!m_data_binding.target)
+			return;
 
-			if (m_list_items.size()) {
-				if (m_list_items.size() == items.length()) {
-					for (int i = 0; i < items.length(); i++) {
-						if (std::string(m_list_items[i]->getValueString("value")).compare(items[i].toString()))
-							changed = true;
-					}
-				}
-				else
+		Variant items = m_data_binding.target->getValue(m_data_binding.value);
+		if (!items.isArray())
+			return;
+
+		// Check whether the bound values have changed.
+		const auto count = static_cast<size_t>(items.length());
+		bool changed = m_list_items.size() != count;
+		if (!changed) {
+			for (size_t i = 0; i < count; ++i) {
+				if (m_list_items[i]->getValueString("value") !=	items[static_cast<int>(i)].toString())
+				{
 					changed = true;
-				if (changed) {
-					clear();									
-				}
-			}
-			else
-				changed = true;
-			if (changed) {
-				m_selected_item = nullptr;
-				for (int i = 0; i < items.length(); i++) {
-					Variant item = items[i];
-					addItem(item.toString(), item.toString());
-				}
-				if (!m_selected_value.empty()) {
-					// restore selection by value
-					for (ListWidgetItem* item : m_list_items) {
-						if (item->getValueString("value") == m_selected_value) {
-							selectItem(item);
-							break;
-						}
-					}
+					break;
 				}
 			}
 		}
+		if (!changed)
+			return;
+		
+		// Convert bound values to ListItemData.
+		std::vector<ListItemData> item_data;
+		item_data.reserve(count);
+
+		for (size_t i = 0; i < count; ++i) {
+			const auto value = items[static_cast<int>(i)].toString();
+			item_data.push_back({ value,{ { "content", value } } });
+		}
+
+		setItems(item_data);
 	}
 
-	void ListWidget::selectItem(ListWidgetItem* item)
+	bool ListWidget::selectValue(const std::string& value)
+	{
+		for (auto* item : m_list_items) {
+			if (item->getValueString("value") == value) {
+				selectItem(item);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	void ListWidget::selectItem(ListWidgetItem* item, bool notify)
 	{
 		if (item == m_selected_item)
 			return;
 
 		if (m_selected_item) {
 			m_selected_item->setWidgetState(Widget::WidgetState::kFocus, false);
+			m_selected_item->setWidgetState(Widget::WidgetState::kSelected, false);
 		}
 		m_selected_item = item;
-		m_selected_value = item ? item->getValueString("value") : "";
 
-		if (item)
-			item->setWidgetState(WidgetState::kFocus, true);
+		if (item) {
+			item->setWidgetState(WidgetState::kSelected, true);
+			item->setWidgetState(WidgetState::kFocus, hasFocus());
+		}
 		invalidateLayout();
 
-
-		Event change_ev = Event("selection_changed", m_selected_item);
-		sendEvent("selection_changed", &change_ev);
-
-		if (!change_ev.isPropagationStopped() && m_values.find("onSelected") != m_values.end()) {
-			sendBoundEvent(m_values["onSelected"].toString(), &change_ev);
-		}
+		if (notify)
+			notifySelectionChanged();
 	}
 
-	bool ListWidget::onSelected(Event* ev, Unit* unit)
+	bool ListWidget::onItemSelected(Event* ev, Unit* unit)
 	{
-		ev->stopPropagation();		
+		auto* item = doCast<ListWidgetItem>(ev->getTarget());
 
-		// selected item in list is the event target
-		ListWidgetItem* item = doCast<ListWidgetItem>(ev->getTarget());
+		if (!item || item->getParent() != this)
+			return false;
+
+		ev->stopPropagation();
 		selectItem(item);
 		return false;
 	}
 
-	bool ListWidget::onActivated(Event* ev, Unit* unit)
+	bool ListWidget::onItemActivated(Event* ev, Unit* unit)
 	{
+		auto* item = doCast<ListWidgetItem>(ev->getTarget());
+
+		if (!item || item->getParent() != this)
+			return false;
+
 		ev->stopPropagation();
 
-		Event my_ev = Event("item_activated", ev->getTarget());
+		Event my_ev = Event("item_activated", item);
 		sendEvent("item_activated", &my_ev);
 
 		if (!my_ev.isPropagationStopped() && m_values.find("onActivated") != m_values.end()) {
@@ -188,11 +246,14 @@ namespace rhea
 		return false;
 	}
 
-	bool ListWidget::onMouseClicked(Event* ev, Unit* unit)
+	bool ListWidget::onItemClicked(Event* ev, Unit* unit)
 	{
-		ev->stopPropagation();
+		auto* item = doCast<ListWidgetItem>(ev->getTarget());
 
-		ListWidgetItem* item = doCast<ListWidgetItem>(ev->getTarget());
+		if (!item || item->getParent() != this)
+			return false;
+
+		ev->stopPropagation();
 
 		Event click_ev = Event("item_clicked", item);
 		sendEvent("item_clicked", &click_ev);
@@ -286,7 +347,7 @@ namespace rhea
 			if (m_selected_item) {
 				// send activated event
 				Event my_ev = Event("activated", m_selected_item);
-				onActivated(&my_ev, m_selected_item);
+				onItemActivated(&my_ev, m_selected_item);
 			}
 			return true;
 		}
@@ -319,5 +380,19 @@ namespace rhea
 		}
 		
 		selectItem(m_list_items[new_index]);	
+	}
+
+	void ListWidget::notifySelectionChanged()
+	{
+		Event change_ev("selection_changed", m_selected_item);
+		sendEvent("selection_changed", &change_ev);
+
+		if (!change_ev.isPropagationStopped() &&
+			m_values.find("onSelected") != m_values.end())
+		{
+			sendBoundEvent(
+				m_values["onSelected"].toString(),
+				&change_ev);
+		}
 	}
 }

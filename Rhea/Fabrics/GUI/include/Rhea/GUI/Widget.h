@@ -111,6 +111,12 @@ namespace rhea
 		virtual bool onClicked(Event* ev, Unit* unit);
 
 		/**
+		 * @brief Finishes editing the widget.
+		 * @return True if editing was successfully finished, false otherwise.
+		 */
+		virtual bool finishEditing() { return true; }
+
+		/**
 		 * @brief Sets the position of the widget.
 		 * @param position The new position.
 		 */
@@ -384,7 +390,8 @@ namespace rhea
 			kActive = 1 << 1,
 			kFocus = 1 << 2,
 			kDisabled = 1 << 3,
-			kDefault = 1 << 4
+			kDefault = 1 << 4,
+			kSelected = 1 << 5
 		};
 
 		/**
@@ -516,13 +523,13 @@ namespace rhea
 		virtual bool buildDefaultLayout() { return true; }
 		virtual bool bindLayout(Widget* root) { return true; }
 
-	protected:
-
 		/**
 		 * @brief Gets the screen position of the widget.
 		 * @return The screen position.
 		 */
 		Vector2 getScreenPosition();
+
+	protected:
 
 		/**
 		 * @brief calculates the font size.

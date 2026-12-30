@@ -77,9 +77,16 @@ namespace rhea
 		m_cursor_item->hide();
 	}
 
+	bool TextInput::finishEditing()
+	{
+		commit();
+		return true;
+	}
+
 	void TextInput::setText(std::string text)
 	{
-		m_text = text;		
+		m_text = text;
+		m_committed_text = text;
 		m_pos = m_text.size();
 		m_length = m_pos;
 		m_selection_anchor = m_pos;
@@ -147,10 +154,33 @@ namespace rhea
 		if (!m_text.size() && m_placeholder.size()) {
 			m_label_item->setText("");
 		}
-		m_text_at_focus = m_text;		
+		m_committed_text = m_text;
 		m_has_focus = true;
 		updateCursor(true);
 		return false;
+	}
+
+	void TextInput::commit()
+	{
+		if (m_text == m_committed_text)
+			return;
+
+		m_committed_text = m_text;
+
+		// send change event
+		Event commit_ev = Event("commit", this);
+		sendEvent("commit", &commit_ev);
+		
+		// send to binding
+		if (!m_commit_binding.target) {
+			// event binding?
+			if (m_values.find("onCommit") != m_values.end())
+				m_commit_binding = m_app->getUnitTree()->getBinding(m_values["onCommit"].toString(), m_attributes["basepath"]);
+		}
+		if (m_commit_binding.target) {
+			Event my_ev = Event("commit", this);
+			m_commit_binding.target->sendEvent(m_commit_binding.value, &my_ev);
+		}
 	}
 
 	bool TextInput::onFocusLost(Event* ev, Unit* unit)
@@ -164,21 +194,7 @@ namespace rhea
 		}
 		m_cursor_item->hide();
 
-		if (m_text != m_text_at_focus) {
-			// send change event
-			Event commit_ev = Event("commit", this);
-			sendEvent("commit", &commit_ev);
-			// send to binding
-			if (!m_commit_binding.target) {
-				// event binding?
-				if (m_values.find("onCommit") != m_values.end())
-					m_commit_binding = m_app->getUnitTree()->getBinding(m_values["onCommit"].toString(), m_attributes["basepath"]);
-			}
-			if (m_commit_binding.target) {
-				Event my_ev = Event("commit", this);
-				m_commit_binding.target->sendEvent(m_commit_binding.value, &my_ev);
-			}
-		}
+		commit();		
 
 		return false;
 	}
@@ -280,7 +296,7 @@ namespace rhea
 			break;
 		case Key::Escape:
 		{
-			m_text = m_text_at_focus;
+			m_text = m_committed_text;
 			m_pos = m_text.size();
 			m_length = m_pos;
 			m_selection_anchor = m_pos;
@@ -312,7 +328,7 @@ namespace rhea
 			replaceSelection("");
 			break;
 		default:
-			break;
+			return false;
 		}
 		ev->stopPropagation();
 		return false;

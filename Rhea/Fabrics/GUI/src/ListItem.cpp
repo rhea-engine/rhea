@@ -13,34 +13,18 @@
 
 namespace rhea 
 {
-	void ListWidgetItem::setup(Application* app, std::unordered_map<std::string, std::string> attributes, std::unordered_map<std::string, Variant> values)
+	void ListWidgetItem::createDefaultContent()
 	{
-		Widget::setup(app, attributes, values);
+		if (hasSlotContent("content"))
+			return;
 
-
+		emplaceContent<Label>("label", "content", {}, {
+			{ "text", getValueString("text") },
+			{ "fillwidth", true },
+			{ "padding", getValue("padding", 5.0f) }
+			});
 	}
 
-	void ListWidgetItem::ready()
-	{
-		Widget::ready();
-
-		std::unordered_map<std::string, std::string> attr;
-		std::unordered_map<std::string, Variant> val;
-
-		val["padding"] = getValue("padding", 5.0f);
-		val["text"] = getValue("text", "");
-		val["fillwidth"] = true;
-		if (m_values.find("font") != m_values.end())
-			val["font"] = getValue("font");
-
-		// add a label
-		m_label = (Label*)m_app->getUnitTree()->createUnit(getPathName() + "_label", "//meworla/gui/label", attr, val);
-		addChild(m_label);
-
-		if (m_label)
-			m_label->ready();
-	}
-	
 	bool ListWidgetItem::onMousePressed(Event* ev, Unit* unit)
 	{
 		// consume the mouse event

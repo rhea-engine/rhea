@@ -13,10 +13,20 @@
 #include <Rhea/Realm.h>
 #include <Rhea/Resources/Collection.h>
 #include <Rhea/Resources/ResourceList.h>
-#include <Rhea/Core/Shader.h>
-#include <string_view>
+#include <cstdint>
 
 namespace rhea {
+
+	namespace {
+		// A session may continue using its staging tree after the reload batch
+		// has ended. Do not coalesce its pending loads with the active tree.
+		std::string pendingResourceKey(const std::string& id, const ResourceLoadOptions& options)
+		{
+			if (!options.batch && options.staging_root)
+				return std::to_string(reinterpret_cast<std::uintptr_t>(options.staging_root)) + "|" + id;
+			return id;
+		}
+	}
 
 	void ResourceService::loadAsync(ResourceList& resreq, ResourceLoadOptions options, OnLoadHandler onLoaded)
 	{
@@ -49,7 +59,7 @@ namespace rhea {
 	{
 		auto& pending = options.batch ? options.batch->pending_resource_loads : m_pending_resource_loads;
 
-		auto it = pending.find(rid);
+		auto it = pending.find(pendingResourceKey(rid, options));
 		if (it == pending.end()) {
 			LOG(LOG_ERROR) << "finishResourceLoad: no pending entry for " << rid;
 			return;
@@ -78,20 +88,12 @@ namespace rhea {
 		ResourceContext request_context = context;
 		std::string request_uri;
 
-		if (context.context_root.empty()) {
-			request_uri = resource_id;
-
-			if (request_uri.compare(0, 2, "//") == 0)
-				request_uri = "realm:" + request_uri;
-		}
-		else {
-			if (!request_context.normalizeResourceId(resource_id, request_uri)) {
-				LOG(LOG_ERROR) << "Failed to normalize resource id: " << resource_id;
-				if (handler) {
-					handler(nullptr, Error(Error::Code::INVALID_DATA, "Failed to normalize resource id: " + resource_id, resource_id));
-				}
-				return;
+		if (!request_context.normalizeResourceId(resource_id, request_uri)) {
+			LOG(LOG_ERROR) << "Failed to normalize resource id: " << resource_id;
+			if (handler) {
+				handler(nullptr, Error(Error::Code::INVALID_DATA, "Failed to normalize resource id: " + resource_id, resource_id));
 			}
+			return;
 		}
 
 		// check if already loaded
@@ -103,41 +105,26 @@ namespace rhea {
 				return;
 			}
 		}
-		else {
-			if (auto* resource = doCast<Resource>(m_app->getUnitTree()->find(resourceUriToId(request_uri), false))) {
+		const auto staging_root = options.staging_root ? options.staging_root->getPath() : std::string{};
+		if (const auto path = getResourceTreePath(request_uri, staging_root)) {
+			if (auto* unit = doCast<Unit>(m_app->getUnitTree()->find(*path, false))) {
+				if (options.batch)
+					options.batch->loaded_resources.insert_or_assign(request_uri, unit);
 				if (handler)
-					handler(resource, ErrorReport{});
-				return;
-			}
-		}
-		constexpr std::string_view builtin_shader_prefix = "realm://rhea/shaders/";
-		if (request_uri.compare(0, builtin_shader_prefix.size(), builtin_shader_prefix) == 0) {
-			auto* shader = doCast<Shader>(m_app->getUnitTree()->find(resourceUriToId(request_uri), false));
-			if (shader) {
-				if (handler)
-					handler(shader, ErrorReport{});
+					handler(unit, ErrorReport{});
 				return;
 			}
 		}
 
 		auto& pending = options.batch ? options.batch->pending_resource_loads : m_pending_resource_loads;
 
-		auto [it, first_request] = pending.try_emplace(request_uri);
+		auto [it, first_request] = pending.try_emplace(pendingResourceKey(request_uri, options));
 
 		if (handler)
 			it->second.push_back(std::move(handler));
 
 		if (!first_request)
 			return; // already loading, handler will be called when done
-
-		if (options.staging_root && request_uri.compare(0, 8, "realm://") == 0) {
-			const std::string staged_id = options.staging_root->getPath() + resourceUriToId(request_uri);
-
-			if (auto* unit = doCast<Unit>(m_app->getUnitTree()->find(staged_id, false))) {
-				finishResourceLoad(request_uri, options, unit, ErrorReport{});
-				return;
-			}
-		}
 
 		LOG(LOG_INFO) << "loading resource: " + request_uri;
 		orion::ResourceRequest* req = nullptr;
@@ -230,10 +217,11 @@ namespace rhea {
 			}
 		}
 
-		// check if alredy loaded
-		if (!options.batch) {
-			auto* cached = m_app->getUnitTree()->find(resourceUriToId(logical_rid), false);
-			if (cached) {
+		// A direct URL may have been mounted to a logical realm during
+		// resolution. Recheck the same session's cache using that address.
+		const auto staging_root = options.staging_root ? options.staging_root->getPath() : std::string{};
+		if (const auto path = getResourceTreePath(logical_rid, staging_root)) {
+			if (auto* cached = doCast<Unit>(m_app->getUnitTree()->find(*path, false))) {
 				finishResourceLoad(request_id, options, cached, Error());
 				return;
 			}
@@ -276,19 +264,13 @@ namespace rhea {
 		}
 
 		// find the unit parent and create the folders if necessary
-		std::string parent_id = resourceUriToId(parent_path);
-
-		if (options.staging_root) {
-			auto* staging_root = options.staging_root;
-			if (!staging_root) {
-				finishResourceLoad(request_id, options, nullptr, Error(Error::Code::INVALID_DEFINITION, "Missing reload staging root", request_id));
-				return;
-			}
-
-			parent_id = staging_root->getPath() + parent_id;
+		const auto parent_id = getResourceTreePath(parent_path, staging_root);
+		if (!parent_id) {
+			finishResourceLoad(request_id, options, nullptr, Error(Error::Code::INVALID_DEFINITION, "Invalid resource parent path", request_id));
+			return;
 		}
 
-		auto* parent_unit = doCast<Unit>(m_app->getUnitTree()->find(parent_id, true));
+		auto* parent_unit = doCast<Unit>(m_app->getUnitTree()->find(*parent_id, true));
 		if (!parent_unit) {
 			// should not happen
 			finishResourceLoad(request_id, options, nullptr, Error(Error::Code::NOT_FOUND, "Parent unit not found: " + parent_path, request_id));

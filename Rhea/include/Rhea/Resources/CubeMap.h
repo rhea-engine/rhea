@@ -26,9 +26,7 @@ namespace rhea
 		void setup(Application* app, std::unordered_map<std::string, std::string> attributes, std::unordered_map<std::string, Variant> values) override;
 
 		std::vector<Component::ResourceReference> getReferences() override;
-		void resolveReferences(
-			const std::string& context_root,
-			const std::string& source_root) override;
+		void resolveReferences(const ResourceContext& context) override;
 
 		void instanceSetup(
 			Component* source,

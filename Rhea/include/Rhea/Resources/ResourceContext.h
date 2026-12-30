@@ -2,6 +2,7 @@
 #define RHEA_RESOURCECONTEXT_H
 
 #include <string>
+#include <string_view>
 #include <Orion/ResourceAddress.h>
 
 namespace rhea
@@ -10,6 +11,29 @@ namespace rhea
         std::string context_root;
         std::string source_directory;
 		std::string realm_alias;
+
+		static bool hasScheme(std::string_view id)
+		{
+			const auto colon = id.find(':');
+			const auto separator = id.find_first_of("/?#");
+			return colon != std::string_view::npos && (separator == std::string_view::npos || colon < separator);
+		}
+
+		// Bare names refer to units in the current scene instance. In contrast,
+		// normalizeResourceId also accepts bare file names for resource requests.
+		static bool isLocalReference(std::string_view id)
+		{
+			return !id.empty() && id.front() != '/' && id.front() != '.' && !hasScheme(id);
+		}
+
+		bool normalizeReferenceId(const std::string& id, std::string& address) const
+		{
+			if (id.empty() || isLocalReference(id)) {
+				address = id;
+				return true;
+			}
+			return normalizeResourceId(id, address);
+		}
 
 		// normalize rid to absolute path based on context_root and source_directory
 		bool normalizeResourceId(const std::string& rid, std::string& address) const {
@@ -51,12 +75,8 @@ namespace rhea
 
 			// A colon before any path/query/fragment separator indicates
 			// a scheme. Let the parser validate it, including unknown schemes.
-			const auto colon = rid.find(':');
-			const auto separator = rid.find_first_of("/?#");
-			const bool has_scheme = colon != std::string::npos && (separator == std::string::npos || colon < separator);
-
 			// already normalized?
-			if (has_scheme) {
+			if (hasScheme(rid)) {
 				return finish(orion::ResourceAddress::parse(rid));
 			}
 			const bool project_relative = rid.front() == '/';

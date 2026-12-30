@@ -90,7 +90,7 @@ namespace rhea
         // set a value
         void setValue(std::string name, simpleparser::Variant val);
 		//  resolve references in values - replaces any value that is a reference with the actual value
-        virtual void resolveReferences(const std::string& context_root, const std::string& source_root);
+        virtual void resolveReferences(const ResourceContext& context);
 
         // get referenced resources - returns a list of resources that are referenced by this component
         enum class ResourceUsage {

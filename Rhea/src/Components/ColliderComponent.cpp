@@ -90,10 +90,9 @@ namespace rhea
 		return refs;
 	}
 
-	void ColliderComponent::resolveReferences(const std::string& context_root, const std::string& source_root)
+	void ColliderComponent::resolveReferences(const ResourceContext& context)
 	{
-		Component::resolveReferences(context_root, source_root);
-		const ResourceContext context{ context_root, source_root };
+		Component::resolveReferences(context);
 		if (shape && shape->getShapeType() == "Mesh")
 			normalizeReference(static_cast<MeshColliderShape*>(shape)->meshRef, context);
 	}

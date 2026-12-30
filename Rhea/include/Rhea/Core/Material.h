@@ -38,7 +38,7 @@ namespace rhea
 		{}
 		void setup(Application* app, std::unordered_map<std::string, std::string> attributes, std::unordered_map<std::string, simpleparser::Variant> values) override;
 		static void initializeType(simpleparser::Type* type);
-		void resolveReferences(const std::string& context_root, const std::string& source_root) override;
+		void resolveReferences(const ResourceContext& context) override;
 		std::vector<Unit::ResourceReference> getReferences() override;
 		Material* Clone() const override;
 		void instanceSetup(Component* source, Component* target, InstantiationContext& context) override;

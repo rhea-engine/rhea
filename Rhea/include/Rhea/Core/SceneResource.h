@@ -15,6 +15,7 @@
 #include <functional>
 #include <string>
 #include <Rhea/Resources/ResourceContext.h>
+#include <Rhea/Core/SceneResourcePath.h>
 
 namespace rhea
 {
@@ -57,19 +58,7 @@ namespace rhea
 			m_definition = std::move(definition);
 			m_context = context;
 			m_source_resource_id = source_resource_id;
-			// get base of the resource id for relative references
-			if (source_resource_id.empty()) {
-				m_base_id = "";
-			}
-			else {
-				size_t pos = source_resource_id.find_last_of("/");
-				if (pos == std::string::npos) {
-					m_base_id = "";
-				}
-				else {
-					m_base_id = source_resource_id.substr(0, pos);
-				}
-			}
+			m_base_id = getSceneSourceParentPath(source_resource_id).value_or("");
 		}
 
 		const std::string& getSourceResourceId() const { return m_source_resource_id; }

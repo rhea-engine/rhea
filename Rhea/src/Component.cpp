@@ -113,9 +113,8 @@ namespace rhea
 		m_values[name] = val;
 	}
 
-	void Component::resolveReferences(const std::string& context_root, const std::string& source_root)
+	void Component::resolveReferences(const ResourceContext& context)
 	{
-		const ResourceContext context{ context_root, source_root };
 		const std::string base_path = getAttribute("basepath");
 		const std::string staging_root = getAttribute("staging_root");
 
@@ -135,22 +134,8 @@ namespace rhea
 				if (id.empty())
 					continue;
 
-				const auto colon = id.find(':');
-				const auto separator = id.find_first_of("/?#");
-				const bool has_scheme = colon != std::string::npos && (separator == std::string::npos || colon < separator);
-
-				const bool is_local = id.front() != '/' && id.front() != '.' && !has_scheme;
-
-				if (is_local)
-					continue;
-
-
-				// Preserve empty IDs, local object references and explicit realms.
-//				if (id.empty() || id[0] != '/' || id.compare(0, 2, "//") == 0)
-//					continue;
-
 				std::string rid;
-				if (context.normalizeResourceId(id, rid))
+				if (context.normalizeReferenceId(id, rid))
 					property.set_id(*this, rid);
 			}
 		}
@@ -274,13 +259,8 @@ namespace rhea
 		const std::string& id,
 		const ResourceContext& context) const
 	{
-		const bool project_relative = !id.empty() && id.front() == '/' && id.compare(0, 2, "//") != 0;
-		const bool source_relative = id.compare(0, 2, "./") == 0 || id.compare(0, 3, "../") == 0;
-		if (!project_relative && !source_relative)
-			return id;
-
 		std::string rid;
-		if (context.normalizeResourceId(id, rid))
+		if (context.normalizeReferenceId(id, rid))
 			return rid;
 		return id;
 	}

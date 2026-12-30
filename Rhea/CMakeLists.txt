@@ -36,6 +36,7 @@ add_library(RheaBase "src/Unit.cpp" "src/UnitTree.cpp" "src/Realm.cpp" "src/Disp
 "include/Rhea/Core/Area.h" "src/Core/AreaService.cpp" "src/Core/Area.cpp" "include/Rhea/Core/AreaService.h"
 "include/Rhea/Core/AreaComponent.h" "src/Core/AreaComponent.cpp" "src/Core/Controller.cpp" "include/Rhea/World/SceneEntryPoint.h" "src/Core/SceneResource.cpp"
 "include/Rhea/Core/SceneInstance.h" "include/Rhea/Core/SceneDocument.h" "include/Rhea/Core/SceneDefinitionComponent.h"
+"include/Rhea/Core/SceneResourcePath.h" "include/Rhea/Resources/ResourceContext.h" "include/Rhea/Resources/ResourceTreePath.h"
 "include/Rhea/Components/ComponentAttachement.h" "ThirdParty/MikkTSpace/mikktspace.h" "include/Rhea/Resources/ResourceLoadOptions.h")
 
 add_subdirectory(src/Resources)
@@ -107,4 +108,13 @@ if(RHEA_BUILD_TESTS AND TARGET GTest::gtest_main)
     add_executable(rhea_resource_loader_test tests/ResourceLoader.test.cpp)
     target_link_libraries(rhea_resource_loader_test PRIVATE Rhea::Core GTest::gtest_main)
     add_test(NAME rhea_resource_loader_test COMMAND rhea_resource_loader_test)
+
+    add_executable(rhea_resource_context_test tests/ResourceContext.test.cpp)
+    target_link_libraries(rhea_resource_context_test PRIVATE Meworla::Orion GTest::gtest_main)
+    target_include_directories(rhea_resource_context_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    add_test(NAME rhea_resource_context_test COMMAND rhea_resource_context_test)
+
+    add_executable(rhea_component_references_test tests/ComponentReferences.test.cpp)
+    target_link_libraries(rhea_component_references_test PRIVATE Rhea::Core GTest::gtest_main)
+    add_test(NAME rhea_component_references_test COMMAND rhea_component_references_test)
 endif()

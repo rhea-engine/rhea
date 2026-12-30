@@ -103,6 +103,13 @@ namespace simpleparser
 		static Type* get(BaseType t);
 		static Type* get(const std::string& type_name);
 
+		// Optional lookup for data-driven callers. Unlike get(), an unknown
+		// type consistently returns nullptr in both Debug and Release builds.
+		static Type* find(const std::string& type_name) {
+			const auto it = m_types.find(type_name);
+			return it != m_types.end() ? it->second : nullptr;
+		}
+
 		Type* getParent() { return m_parent; }
 		void setParent(Type* parentType) { m_parent = parentType; }
 

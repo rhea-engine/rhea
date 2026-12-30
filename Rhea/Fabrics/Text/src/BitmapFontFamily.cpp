@@ -45,10 +45,9 @@ namespace rhea
 		return refs;
 	}
 
-	void BitmapFontFamily::resolveReferences(const std::string& context_root, const std::string& source_root)
+	void BitmapFontFamily::resolveReferences(const ResourceContext& context)
 	{
-		FontFamily::resolveReferences(context_root, source_root);
-		const ResourceContext context{ context_root, source_root };
+		FontFamily::resolveReferences(context);
 		for (auto& font : m_font_refs)
 			normalizeReference(font.second, context);
 	}

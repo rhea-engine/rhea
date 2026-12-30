@@ -5,6 +5,10 @@ target_sources(GUI PRIVATE
     src/Box.cpp
     src/Button.cpp
     src/Column.cpp
+    src/ColorGradient.cpp
+    include/Rhea/GUI/ColorGradient.h
+    src/ColorPicker.cpp
+    include/Rhea/GUI/ColorPicker.h
     src/CssLoader.cpp
     src/Dialog.cpp
     src/GUIFabric.cpp
@@ -56,4 +60,10 @@ if(RHEA_BUILD_TESTS AND TARGET GTest::gtest_main)
     add_executable(rhea_widget_clipping_test tests/WidgetClipping.test.cpp)
     target_link_libraries(rhea_widget_clipping_test PRIVATE Rhea::GUI GTest::gtest_main)
     add_test(NAME rhea_widget_clipping_test COMMAND rhea_widget_clipping_test)
+    add_executable(rhea_color_gradient_test tests/ColorGradient.test.cpp)
+    target_link_libraries(rhea_color_gradient_test PRIVATE Rhea::GUI GTest::gtest_main)
+    add_test(NAME rhea_color_gradient_test COMMAND rhea_color_gradient_test)
+    add_executable(rhea_color_picker_test tests/ColorPicker.test.cpp)
+    target_link_libraries(rhea_color_picker_test PRIVATE Rhea::GUI GTest::gtest_main)
+    add_test(NAME rhea_color_picker_test COMMAND rhea_color_picker_test)
 endif()

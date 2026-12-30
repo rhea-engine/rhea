@@ -14,6 +14,14 @@
 
 namespace math
 {
+	// Hue in degrees, saturation in [0, 1], value >= 0 (may exceed 1 for HDR).
+	struct HSV
+	{
+		float h = 0.0f;
+		float s = 0.0f;
+		float v = 0.0f;
+	};
+
 	struct Color
 	{
 		float r, g, b, a;
@@ -24,6 +32,13 @@ namespace math
 		Vector3 toVector3() const { return Vector3(r, g, b); }
 		Vector4 toVector4() const { return Vector4(r, g, b, a); }
 		Quaternion toQuaternion() const { return Quaternion(r, g, b, a); }	
+
+		// HSV conversion operates on finite, non-negative RGB channels.
+		// Achromatic colors have hue 0. Alpha is independent of HSV.
+		HSV toHSV() const;
+		// Accepts finite hue in degrees (wrapped to [0, 360)),
+		// saturation in [0, 1] and non-negative value, without HDR clipping.
+		static Color fromHSV(const HSV& hsv, float alpha = 1.0f);
 
 		bool operator==(const Color& other) const {
 			return (r == other.r && g == other.g && b == other.b && a == other.a);

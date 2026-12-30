@@ -10,6 +10,7 @@
 
 #include <Rhea/Resources/Resource.h>
 #include <Rhea/Ref.h>
+#include <cstdint>
 
 namespace rhea
 {
@@ -46,6 +47,12 @@ namespace rhea
 
 		virtual Resource* getImage(int index) { if (!index) return this; else return nullptr; }
 
+		// Runtime-generated, tightly packed RGBA8 pixels in top-to-bottom row order.
+		// The pixel revision changes only when the content changes.
+		bool setPixelsRGBA(int width, int height, std::vector<std::uint8_t> pixels);
+		const std::vector<std::uint8_t>& getPixelsRGBA() const { return m_pixels_rgba; }
+		std::uint64_t getPixelRevision() const { return m_pixel_revision; }
+
 		int width = -1;
 		int height = -1;
 
@@ -53,6 +60,10 @@ namespace rhea
 
 	protected:
 		Ref<ImageResource> m_image_ref;
+
+	private:
+		std::vector<std::uint8_t> m_pixels_rgba;
+		std::uint64_t m_pixel_revision = 0;
 	};
 }
 

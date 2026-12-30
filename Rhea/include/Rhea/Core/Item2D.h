@@ -12,6 +12,7 @@
 #include <Rhea/Core/Transform.h>
 #include <Rhea/Core/Item.h>
 #include <Math/Vector2.h>
+#include <cstdint>
 
 using math::Vector2;
 
@@ -101,6 +102,11 @@ namespace rhea
 
 		// background image
 		ImageResource* m_bg_image;
+		std::uint64_t m_bg_image_revision = 0;
+		// Normalized UV rectangle. Defaults to the full image; specialized
+		// surfaces can inset the UVs to avoid repeat-sampler edge blending.
+		Vector2 m_bg_uv_min{0.0f, 0.0f};
+		Vector2 m_bg_uv_max{1.0f, 1.0f};
 		Ref<ImageResource> m_bg_image_ref;
 		Ref<Shader> m_shader_resource;
 

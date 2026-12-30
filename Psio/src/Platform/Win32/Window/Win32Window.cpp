@@ -10,14 +10,17 @@
 #include <stdio.h>
 #include <Psio/Input/Keyboard.h>
 #include <Psio/Input/InputEvent.h>
+#include <Psio/Log.h>
 #include "../Win32Backend.h"
+#include "../Input/Win32KeyTranslation.h"
+#include <exception>
 
 #include <D2d1.h>
 #include <comutil.h>
 #include <Windowsx.h>
 #include "../../../Input/InputEventBuilder.h"
 
-#define PSIO_WIN_CLASS_NAME "PoseidonSIOWnd"
+#define PSIO_WIN_CLASS_NAME L"PoseidonSIOWnd"
 
 namespace psio
 {
@@ -33,15 +36,15 @@ namespace psio
 	{
 		if (uMsg == WM_CREATE)
 		{   // Store pointer to Win32Window in user data area
-			SetWindowLongPtr(hWnd, GWLP_USERDATA, (LONG_PTR)(((LPCREATESTRUCT)lParam)->lpCreateParams));
+			SetWindowLongPtrW(hWnd, GWLP_USERDATA, (LONG_PTR)(((LPCREATESTRUCTW)lParam)->lpCreateParams));
 			return 0;
 		}
 
 		// look up window instance
 		// note: it is possible to get a WM_SIZE before WM_CREATE
-		auto* win = reinterpret_cast<Win32Window*>(GetWindowLongPtr(hWnd, GWLP_USERDATA));
+		auto* win = reinterpret_cast<Win32Window*>(GetWindowLongPtrW(hWnd, GWLP_USERDATA));
 		if (!win)
-			return DefWindowProc(hWnd, uMsg, wParam, lParam);
+			return DefWindowProcW(hWnd, uMsg, wParam, lParam);
 		
 		std::shared_ptr<InputEvent> evt;
 
@@ -62,26 +65,37 @@ namespace psio
 			break;
 		}
 		case WM_DESTROY:
+			win->resetTextDecoder();
 			PostQuitMessage(0);
+			break;
+
+		case WM_KILLFOCUS:
+			win->resetTextDecoder();
 			break;
 
 		case WM_KEYDOWN:
 		case WM_KEYUP:
+		case WM_SYSKEYDOWN:
+		case WM_SYSKEYUP:
 		{
 			const bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
 			const bool alt = (GetKeyState(VK_MENU) & 0x8000) != 0;
 			const bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
 
 			const uint32_t scancode = (lParam >> 16) & 0xFF;
-			const auto id = (uMsg == WM_KEYDOWN)
+			const bool extended = (lParam & (1u << 24)) != 0;
+
+			const Key key = TranslateWin32Keycode(static_cast<uint32_t>(wParam), extended);
+			const Key physical_key = TranslateWin32Scancode(scancode, extended);
+
+			const auto id = (uMsg == WM_KEYDOWN || uMsg == WM_SYSKEYDOWN)
 				? psio::InputEventId::KEY_PRESSED
 				: psio::InputEventId::KEY_RELEASED;
 
 			evt = BuildKeyEvent(
 				id,
-				static_cast<uint32_t>(hwKey((int)wParam)),
-				scancode,
-				0,
+				key,
+				physical_key,
 				shift,
 				alt,
 				ctrl);
@@ -95,14 +109,18 @@ namespace psio
 			const bool alt = (GetKeyState(VK_MENU) & 0x8000) != 0;
 			const bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
 
-			evt = BuildTextEvent(
-				std::string(1, static_cast<char>(wParam)),
-				shift,
-				alt,
-				ctrl);
-			win->addInputEvent(evt);
-
-			break;
+			try
+			{
+				const auto text = win->consumeCharacter(static_cast<wchar_t>(wParam));
+				if (!text.empty())
+					win->addInputEvent(BuildTextEvent(text, shift, alt, ctrl));
+			}
+			catch (const std::exception& e)
+			{
+				win->resetTextDecoder();
+				LOG(LOG_WARNING) << "Win32Window: text input failed: " << e.what();
+			}
+			return 0;
 		}
 		case WM_LBUTTONDOWN:
 		case WM_RBUTTONDOWN:
@@ -218,7 +236,7 @@ namespace psio
 		}
 		}
 
-		return DefWindowProc(hWnd, uMsg, wParam, lParam);
+		return DefWindowProcW(hWnd, uMsg, wParam, lParam);
 	}
 
 	void Win32Window::SetFullscreen(bool mode)
@@ -257,6 +275,8 @@ namespace psio
 
 	void Win32Window::create()
 	{
+		resetTextDecoder();
+		const auto title = utf8ToUtf16(m_name);
 		UINT classStyle = 0;
 		WNDPROC windowProc = StaticWindowProc;
 		HWND parentHWnd = nullptr;
@@ -270,15 +290,15 @@ namespace psio
 
 		// some default defines
 		classStyle |= CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS; // TODO: make configurable?  , CS_HREDRAW | CS_VREDRAW means redraw on v or h move of the win (not needed for fs)
-		m_HInstance = (HINSTANCE)GetModuleHandle(nullptr);
+		m_HInstance = GetModuleHandleW(nullptr);
 
 		// fill the wndclass
-		WNDCLASSEX wc;
+		WNDCLASSEXW wc;
 		// clear out the window class for use
-		ZeroMemory(&wc, sizeof(WNDCLASSEX));
+		ZeroMemory(&wc, sizeof(WNDCLASSEXW));
 		
 		// fill defaults
-		wc.cbSize = sizeof(WNDCLASSEX);
+		wc.cbSize = sizeof(WNDCLASSEXW);
 		wc.style = classStyle;
 		wc.lpfnWndProc = windowProc;
 		wc.hInstance = m_HInstance;
@@ -294,7 +314,7 @@ namespace psio
 				(HBRUSH)GetStockObject(BLACK_BRUSH),
 				0, PSIO_WIN_CLASS_NAME };
 				*/
-		if (!RegisterClassEx(&wc))
+		if (!RegisterClassExW(&wc))
 		{
 			DWORD dwError = GetLastError();
 			if (dwError != ERROR_CLASS_ALREADY_EXISTS)
@@ -322,14 +342,14 @@ namespace psio
 		int posY = mi.rcMonitor.top + (screen_height - (wr.bottom - wr.top)) / 2;
 
 		// Create the window for our viewport.
-		m_HWnd = CreateWindowEx(dwStyle, PSIO_WIN_CLASS_NAME, m_name.c_str(), WS_OVERLAPPEDWINDOW, posX, posY, wr.right - wr.left, wr.bottom - wr.top,
+		m_HWnd = CreateWindowExW(dwStyle, PSIO_WIN_CLASS_NAME, title.c_str(), WS_OVERLAPPEDWINDOW, posX, posY, wr.right - wr.left, wr.bottom - wr.top,
 			parentHWnd,
 			NULL,
 			m_HInstance,
 			this);
 		if (m_HWnd == NULL)
 		{
-			MessageBox(NULL, "Window Creation Failed!", "Error!", MB_ICONEXCLAMATION | MB_OK);
+			MessageBoxW(NULL, L"Window Creation Failed!", L"Error!", MB_ICONEXCLAMATION | MB_OK);
 			return;
 		}
 
@@ -352,7 +372,7 @@ namespace psio
 		m_HWnd = nullptr;
 		if (m_HInstance)
 		{
-			UnregisterClass(
+			UnregisterClassW(
 				PSIO_WIN_CLASS_NAME,
 				m_HInstance
 			);

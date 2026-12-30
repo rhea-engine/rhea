@@ -49,8 +49,6 @@ namespace psio
     std::unique_ptr<Input> Win32Backend::CreateInput(Engine* engine)
     {
         auto input = std::make_unique<InputWin32>();
-        initHwKey();
-
         return input;
     }
 

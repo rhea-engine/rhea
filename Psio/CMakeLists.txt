@@ -102,7 +102,7 @@ if (WIN32)
 	target_sources(Psio PRIVATE 
 	"src/Platform/Win32/Window/Win32Window.cpp" "src/Platform/Win32/Input/Win32Input.cpp" "src/Platform/Win32/Input/Win32KeyTranslation.cpp" "src/Platform/Win32/Win32Timer.cpp" 
 	"src/Platform/Win32/Net/Win32TCPSocket.cpp" "src/Platform/Win32/Net/Win32Socket.cpp" "src/Platform/Win32/Win32Backend.cpp" "src/Platform/Win32/Net/Win32Network.cpp"
-	"src/Platform/Win32/Fs/Win32Fs.cpp" "src/Platform/Win32/Window/Win32Clipboard.cpp")
+	"src/Platform/Win32/Fs/Win32Fs.cpp" "src/Platform/Win32/Window/Win32Clipboard.cpp" "src/Platform/Win32/Win32Encoding.h" "src/Platform/Win32/Win32Encoding.cpp")
 	target_link_libraries(Psio PRIVATE Winmm wsock32 ws2_32)
 elseif(UNIX)
 	target_sources(Psio PRIVATE 
@@ -145,6 +145,10 @@ if(NOT PSIO_ENABLE_OPENSSL OR NOT OpenSSL_FOUND)
 endif()
 add_executable(psio_test ${test_sources})
 target_link_libraries(psio_test GTest::gtest_main GTest::gmock_main Psio)
+if(PSIO_ENABLE_SDL)
+    target_compile_definitions(psio_test PRIVATE PSIO_TEST_HAS_SDL=1)
+    target_link_libraries(psio_test SDL3::SDL3)
+endif()
 if(WIN32)
 	target_link_libraries(psio_test Winmm wsock32 Ws2_32.lib)
 endif()

@@ -13,7 +13,7 @@ namespace rhea::client
 {
 	WindowRegistryService* PsioInputAdapter::m_window_service = nullptr;
 
-    Key PsioInputAdapter::translateKey(uint32_t code)
+    Key PsioInputAdapter::translateKey(psio::Key code)
     {
         switch (code) {
         case psio::CODE_A: return Key::A;
@@ -58,6 +58,7 @@ namespace rhea::client
         case psio::CODE_RIGHT: return Key::Right;
         case psio::CODE_UP: return Key::Up;
         case psio::CODE_DOWN: return Key::Down;
+        case psio::CODE_KP_ENTER:
         case psio::CODE_ENTER: return Key::Enter;
         case psio::CODE_ESC: return Key::Escape;
         case psio::CODE_TAB: return Key::Tab;
@@ -109,8 +110,8 @@ namespace rhea::client
             auto* e = dynamic_cast<const psio::KeyInputEvent*>(&src);
             if (!e) return false;
             dst.type = InputEventType::KeyPressed;
-            dst.key = translateKey(e->getKeyCode());
-            dst.codepoint = e->getCode();
+            dst.key = translateKey(e->getKey());
+            dst.physical_key = translateKey(e->getPhysicalKey());
             return true;
         }
 
@@ -118,8 +119,8 @@ namespace rhea::client
             auto* e = dynamic_cast<const psio::KeyInputEvent*>(&src);
             if (!e) return false;
             dst.type = InputEventType::KeyReleased;
-            dst.key = translateKey(e->getKeyCode());
-            dst.codepoint = e->getCode();
+            dst.key = translateKey(e->getKey());
+            dst.physical_key = translateKey(e->getPhysicalKey());
             return true;
         }
 

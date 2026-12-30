@@ -16,15 +16,14 @@ namespace psio
 
     std::shared_ptr<KeyInputEvent> BuildKeyEvent(
         InputEventId id,
-        uint32_t keycode,
-        uint32_t physicalKeycode,
-        uint8_t unicode,
+        Key key,
+        Key physical_key,
         bool shift,
         bool alt,
         bool ctrl)
     {
         auto evt = std::static_pointer_cast<KeyInputEvent>(InputEvent::createEvent(id));
-        evt->set(keycode, physicalKeycode, unicode);
+        evt->set(key, physical_key);
         evt->setModifiers(shift, alt, ctrl);
         return evt;
     }

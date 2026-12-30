@@ -9,6 +9,7 @@
 #include <Psio/Psio.h>
 #include <Psio/Window/Window.h>
 #include "../Win32Backend.h"
+#include "../Win32Encoding.h"
 
 namespace psio
 {
@@ -34,6 +35,8 @@ namespace psio
 			return (void*)m_HWnd;
 		}
 		HINSTANCE get_instance() { return m_HInstance; };
+		std::string consumeCharacter(wchar_t character) { return m_text_decoder.consume(character); }
+		void resetTextDecoder() { m_text_decoder.reset(); }
 
 		void ApplyCurrentCursor() {
 			if (m_backend)
@@ -48,5 +51,6 @@ namespace psio
 		std::string m_name;
 		WindowDesc desc;
 		Win32Backend* m_backend = nullptr;
+		Win32TextDecoder m_text_decoder;
 	};
 }

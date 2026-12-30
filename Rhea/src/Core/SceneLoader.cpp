@@ -7,13 +7,16 @@
 
 #include <memory>
 
+#define NOMINMAX
 #include "Rhea/UnitTree.h"
 #include "Rhea/Core/SceneLoader.h"
 #include "Rhea/Application.h"
 #include "SimpleParser/IniFileParser.h"
 #include <Psio/Log.h>
 #include <Rhea/Core/SceneResource.h>
+#include <Rhea/Core/SceneFormat.h>
 #include <Rhea/Resources/ResourceService.h>
+#include <limits>
 
 namespace rhea
 {	
@@ -64,18 +67,49 @@ namespace rhea
 
 		// initialize the scene
 		scene_def.root.name = name;
-		std::string type_name = "//rhea/scene";
-		if (sections.size() > 0 && sections[0].section_name == "scene") {
-			if (sections[0].values["type"].length()) {
-				type_name = sections[0].values["type"].toString();
-			}
+		scene_def.root.type_name = "//rhea/scene";
+
+		// The optional root section must occur exactly once and first.
+		for (size_t i = 1; i < sections.size(); ++i) {
+			if (sections[i].section_name == "scene")
+				return Error(Error::Code::INVALID_DATA, "The [scene] section must be the first section and must not be repeated.", name);
 		}
-		scene_def.root.type_name = type_name;
-		if (sections.size() > 0 && sections[0].section_name == "scene") {
-			if (sections[0].values.find("name") != sections[0].values.end() && sections[0].values["name"].length())
-				scene_def.root.name = sections[0].values["name"].toString();
-			scene_def.root.attributes = sections[0].attributes;
-			scene_def.root.values = sections[0].values;
+
+		if (!sections.empty() && sections.front().section_name == "scene")
+		{
+			const auto& section = sections.front();
+
+			// Read and validate format version
+			auto error = readSceneFormatVersion(section.values, scene_def.format_version);
+
+			if (error.isError()) {
+				error.setResourceId(name);
+				return error;
+			}
+
+			const auto type_it = section.values.find("type");
+
+			if (type_it != section.values.end() && type_it->second.length())
+			{
+				scene_def.root.type_name = type_it->second.toString();
+			}
+
+			const auto name_it = section.values.find("name");
+
+			if (name_it != section.values.end() && name_it->second.length())
+			{
+				scene_def.root.name = name_it->second.toString();
+			}
+
+			scene_def.root.attributes = section.attributes;
+			scene_def.root.values = section.values;
+
+			// Reserved document metadata, not a root property
+			scene_def.root.values.erase("format_version");
+		}
+		if (scene_def.format_version == sceneformat::UnspecifiedVersion)
+		{
+			LOG(LOG_WARNING) << "Scene file has no format version: " << name;
 		}
 		
 		// get all resources packed in this file 
@@ -127,5 +161,41 @@ namespace rhea
 		return Error();
 	}
 
-	
+	Error SceneLoader::readSceneFormatVersion(const std::unordered_map<std::string, simpleparser::Variant>& values, uint32_t& version)
+	{
+		version = sceneformat::UnspecifiedVersion;
+
+		const auto it = values.find("format_version");
+
+		if (it == values.end())
+			return {};
+
+		const auto& value = it->second;
+
+		if (value.getType() != simpleparser::Type::get(simpleparser::Type::BaseType::INT))
+		{
+			return Error(Error::Code::INVALID_DATA, "Scene format version must be an integer.");
+		}
+
+		const auto number = value.toInt64();
+
+		if (number <= 0 || number > std::numeric_limits<uint32_t>::max())
+		{
+			return Error(Error::Code::INVALID_DATA, "Invalid scene format version.");
+		}
+
+		version = static_cast<uint32_t>(number);
+
+		if (!sceneformat::isSupported(version))
+		{
+			Error error(Error::Code::UNSUPPORTED_FORMAT, "Unsupported scene format version: " + std::to_string(version));
+
+			error.addContext("format_version", std::to_string(version));
+			error.addContext("min_supported_version", std::to_string(sceneformat::MinSupportedVersion));
+			error.addContext("max_supported_version",std::to_string(sceneformat::CurrentVersion));
+			return error;
+		}
+
+		return {};
+	}
 }

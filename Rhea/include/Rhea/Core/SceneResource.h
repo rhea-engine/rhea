@@ -16,6 +16,7 @@
 #include <string>
 #include <Rhea/Resources/ResourceContext.h>
 #include <Rhea/Core/SceneResourcePath.h>
+#include <Rhea/Core/SceneFormat.h>
 
 namespace rhea
 {
@@ -39,6 +40,7 @@ namespace rhea
 		struct SceneDefinition {
 			NodeDefinition root;
 			std::vector<NodeDefinition> nodes;
+			uint32_t format_version = sceneformat::UnspecifiedVersion;
 		};
 
 		using SpawnHandler = std::function<void(ErrorReport, Unit*)>;

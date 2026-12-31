@@ -90,7 +90,7 @@ int PoseidonApp::run(unsigned int frame_limit) {
                 }
             }
             if (!onInput(*event) && event->getId() == psio::InputEventId::KEY_PRESSED &&
-                static_cast<psio::KeyInputEvent*>(event.get())->getKeyCode() == psio::Key::CODE_ESC)
+                static_cast<psio::KeyInputEvent*>(event.get())->getKey() == psio::Key::CODE_ESC)
                 running = false;
         }
         if (!running)

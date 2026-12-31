@@ -22,11 +22,12 @@ Using the CMake build system, Rhea can be built and linked as a single library o
 
 ## Status
 
-See the [v0.4.0 release notes](docs/releases/v0.4.0.md) for Ceto world reload,
-GUI docking, and SDK changes. The [migration guide](docs/MIGRATING_TO_0_4.md)
-covers scene type IDs, C++ resource loading, and service registration. The
-[v0.3.3 release notes](docs/releases/v0.3.3.md) describe SmallCove Harbour,
-water rendering, and collision meshes.
+See the [v0.5.0 engine release notes](docs/releases/v0.5.0.md) for offscreen
+rendering, material and resource changes, GUI improvements, and scene format
+versioning. The [v0.5 migration guide](docs/MIGRATING_TO_0_5.md) explains how to
+update existing applications and worlds. The [v0.4.0 release notes](docs/releases/v0.4.0.md)
+and [v0.4 migration guide](docs/MIGRATING_TO_0_4.md) cover earlier SDK changes
+and Ceto world reload.
 
 > ⚠️ Rhea is currently experimental and under active development.
 >

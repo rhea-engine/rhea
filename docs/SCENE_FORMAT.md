@@ -83,7 +83,7 @@ contract is:
 | Format version | Status |
 | --- | --- |
 | 1 | Historical reference for the Rhea 0.4.0 scene conventions; not supported by the versioned loader |
-| 2 | Current format, introduced for the engine changes following Rhea 0.4.0 (planned Rhea 0.5.0 release) |
+| 2 | Current format, introduced in the Rhea 0.5.0 engine release |
 
 Rhea 0.4.0 and earlier releases did not implement this format-version check.
 The historical assignment of version 1 does **not** imply that every
@@ -242,6 +242,8 @@ material="crate_material"
 
 For content older than Rhea 0.4.0, also consult the
 [v0.4.0 migration guide](MIGRATING_TO_0_4.md) for earlier type-ID changes.
+See the [v0.5.0 migration guide](MIGRATING_TO_0_5.md) for additional examples
+and C++ API changes required when upgrading to format 2.
 
 There is currently no automatic format migration. Load the migrated world
 with the target engine, check resources and rendering, and test scene

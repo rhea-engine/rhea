@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(Rhea VERSION 0.1.0 LANGUAGES C CXX)
+project(Rhea VERSION 0.5.0 LANGUAGES C CXX)
 
 # Require C++17 standard
 set(CMAKE_CXX_STANDARD 17)

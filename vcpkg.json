@@ -1,6 +1,6 @@
 {
   "name": "rhea",
-  "version-string": "0.1.0",
+  "version-string": "0.5.0",
   "dependencies": [
     "bullet3",
     "openssl",

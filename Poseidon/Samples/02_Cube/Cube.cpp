@@ -18,7 +18,7 @@ public:
     bool onInput(const psio::InputEvent& event) override {
         if (event.getId() != psio::InputEventId::KEY_PRESSED)
             return false;
-        const auto key = static_cast<const psio::KeyInputEvent&>(event).getKeyCode();
+        const auto key = static_cast<const psio::KeyInputEvent&>(event).getKey();
         switch (key) {
         case psio::Key::CODE_LEFT: m_camera_position.x -= 0.2f; break;
         case psio::Key::CODE_RIGHT: m_camera_position.x += 0.2f; break;

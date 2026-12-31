@@ -86,9 +86,20 @@ bool Ceto::onInput(rhea::EventInput* e, rhea::Unit* unit)
 {
 	rhea::InputEvent evt = e->getEvent();
 
+	if (evt.type != rhea::InputEventType::KeyPressed)
+		return false;
+
+	auto* focus = m_gui_controller ? m_gui_controller->getFocusedWidget() : nullptr;
+	const bool editing_text = focus && focus->acceptsTextInput();
+	const bool global_shortcut = evt.isKeyPressed(rhea::Key::Escape) ||	evt.isKeyPressed(rhea::Key::F5);
+
+	if (editing_text && !global_shortcut)
+		return false;
+
 	if (handleAppShortcuts(evt)) {
 		e->stopPropagation();
-		e->consumeTextForKeyPress(true);
+		if (!global_shortcut)
+			e->consumeTextForKeyPress(true);
 		return false;
 	}
 
@@ -191,16 +202,20 @@ bool Ceto::handleAppShortcuts(const rhea::InputEvent& evt)
 	if (evt.isKeyPressed(rhea::Key::X)) {
 		auto* controllers = getService<rhea::ControllerService>();
 		if (controllers) {
-			if (auto* spectator = doCast<rhea::SpectatorController>(controllers->getPrimaryController()))
+			if (auto* spectator = doCast<rhea::SpectatorController>(controllers->getPrimaryController())) {
 				spectator->recenterOrbit();
+				return true;
+			}
 		}
 		return false;
 	}
 
 	if (evt.isKeyPressed(rhea::Key::Y)) {
 		m_display_coordinates = !m_display_coordinates;
-		if (!m_display_coordinates && m_map_text)
+		if (!m_display_coordinates && m_map_text) {
 			m_map_text->setText("");
+			return true;
+		}
 	}
 
 	if (evt.isKeyPressed(rhea::Key::F5)) {
